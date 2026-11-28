@@ -26,17 +26,18 @@ async function check(browser,profile,label,url,after,expected){
   const group=page.locator('.profile-action-cluster'),links=group.locator('a');
   await group.scrollIntoViewIfNeeded();await page.waitForTimeout(650);
   const hrefs=await links.evaluateAll(els=>els.map(e=>[e.getAttribute('href'),e.getAttribute('target'),e.getAttribute('aria-label')]));
-  assert.equal(links?await links.count():0,2);
-  if(after)assert.deepEqual(hrefs,expected);
+  assert.equal(await links.count(),after?3:2);
+  if(after){assert.deepEqual(hrefs.slice(0,2),expected);assert.deepEqual(hrefs[2],['https://www.instagram.com/fejelude/','_blank','Instagram Profile']);}
   await group.screenshot({path:path.join(out,label+'-buttons.png'),animations:'disabled'});
   await page.screenshot({path:path.join(out,label+'-viewport.png'),animations:'disabled'});
   if(!after){await page.waitForTimeout(4500);return hrefs;}
   const boxes=await links.evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height,r.left,r.right,r.top]}));
   for(const b of boxes)assert.ok(Math.abs(b[0]-52)<=1&&Math.abs(b[1]-52)<=1,JSON.stringify(b));
-  assert.ok(boxes[1][2]>boxes[0][3]&&Math.abs(boxes[0][4]-boxes[1][4])<=1);
+  for(let i=1;i<boxes.length;i++){assert.ok(boxes[i][2]>boxes[i-1][3]&&Math.abs(boxes[i][4]-boxes[0][4])<=1,JSON.stringify(boxes));}
+  assert.ok(Math.abs((boxes[1][2]-boxes[0][3])-(boxes[2][2]-boxes[1][3]))<=1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   const states=()=>links.evaluateAll(els=>els.map(e=>[...e.querySelectorAll('[data-shortcut-frame]')].map(f=>Number(getComputedStyle(f).opacity))));
-  await page.waitForFunction(()=>document.querySelectorAll('[data-shortcut-active]').length===2);
+  await page.waitForFunction(()=>document.querySelectorAll('[data-shortcut-active]').length===3);
   const a=await states();assert.ok(a.every(s=>s.filter(n=>n===1).length===1));await page.waitForTimeout(1250);
   const b=await states();assert.ok(b.every(s=>s.filter(n=>n===1).length===1));assert.ok(b.every((s,i)=>s.join()!==a[i].join()));
   await page.waitForTimeout(3500);
@@ -47,17 +48,22 @@ async function check(browser,profile,label,url,after,expected){
    await links.first().tap();await page.locator('.mobile-echo[data-mobile-effect="stars"]:not([hidden])').waitFor();
    await page.waitForTimeout(500);
    await group.evaluate(el=>el.addEventListener('click',e=>e.preventDefault(),{once:true}));
-   await links.last().tap();await page.locator('.mobile-echo[data-mobile-effect="signal"]:not([hidden])').waitFor();
+   await links.nth(1).tap();await page.locator('.mobile-echo[data-mobile-effect="signal"]:not([hidden])').waitFor();
+   await page.waitForTimeout(500);
+   await group.evaluate(el=>el.addEventListener('click',e=>e.preventDefault(),{once:true}));
+   await links.nth(2).tap();await page.locator('.mobile-echo[data-mobile-effect="stars"]:not([hidden])').waitFor();
+   await group.screenshot({path:path.join(out,label+'-instagram-touch.png')});
   }else if(profile.viewport.width>900){
    await page.waitForSelector('body[data-living-desktop]',{state:'attached'});
-   for(const link of [links.first(),links.last()]){
+   for(const link of [links.first(),links.nth(1),links.nth(2)]){
     await link.hover();await link.locator('.living-decoration[data-living-effect="shortcut"][data-lit]').waitFor({state:'attached'});
    }
+   await group.screenshot({path:path.join(out,label+'-instagram-hover.png')});
   }
-  await links.first().focus();assert.equal(await links.first().evaluate(e=>document.activeElement===e),true);
+  await links.nth(2).focus();assert.equal(await links.nth(2).evaluate(e=>document.activeElement===e),true);
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForFunction(()=>!document.querySelector('[data-shortcut-active]'));
-  assert.deepEqual(await states(),[[1,0,0,0],[1,0,0,0]]);
+  assert.deepEqual(await states(),[[1,0,0,0],[1,0,0,0],[1,0,0,0]]);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.evaluate(()=>scrollTo({top:document.body.scrollHeight,behavior:'instant'}));
   await page.waitForFunction(()=>!document.querySelector('[data-shortcut-active]'));
@@ -65,9 +71,11 @@ async function check(browser,profile,label,url,after,expected){
   // The external link's real popup navigation is intercepted at the network boundary.
   await context.route('https://www.roblox.com/**',r=>r.fulfill({contentType:'text/html',body:'Test-only Roblox destination'}));
   const popupPromise=page.waitForEvent('popup');await links.first().click();const popup=await popupPromise;await popup.waitForLoadState();assert.equal(popup.url(),hrefs[0][0]);await popup.close();
-  await Promise.all([page.waitForURL('**/admin'),links.last().click()]);
+  await context.route('https://www.instagram.com/**',r=>r.fulfill({contentType:'text/html',body:'Test-only Instagram destination'}));
+  await links.nth(2).focus();const igPromise=page.waitForEvent('popup');await links.nth(2).press('Enter');const ig=await igPromise;await ig.waitForLoadState();assert.equal(ig.url(),hrefs[2][0]);await ig.close();
+  await Promise.all([page.waitForURL('**/admin'),links.nth(1).click()]);
   assert.equal(new URL(page.url()).pathname,'/admin');
-  console.log(label,JSON.stringify({boxes,frames:4,reducedMotion:true,offscreen:true,originalDestinations:true,interaction:profile.hasTouch?'touch':'mouse',pageErrors:errors}));
+  console.log(label,JSON.stringify({boxes,frames:4,reducedMotion:true,offscreen:true,originalDestinations:true,instagramDestination:true,interaction:profile.hasTouch?'touch':'mouse',pageErrors:errors}));
   return hrefs;
  }finally{await context.close();await video?.saveAs(path.join(out,label+'.webm'));}
 }
