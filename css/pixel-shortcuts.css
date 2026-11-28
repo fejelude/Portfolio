@@ -10,6 +10,9 @@
 .feje-world-home #home .profile-action-cluster .pixel-shortcut--vault{
  --shortcut-accent:#91e6f1;--shortcut-edge:#477e94;--shortcut-surface:#203b50;--shortcut-base:#141d30;
 }
+.feje-world-home #home .profile-action-cluster .pixel-shortcut--instagram{
+ --shortcut-accent:#f4a0cb;--shortcut-edge:#a45883;--shortcut-surface:#40243d;--shortcut-base:#211527;
+}
 .feje-world-home #home .profile-action-cluster .pixel-shortcut::before{
  content:"";position:absolute;inset:3px;pointer-events:none;border-radius:0;transform:none;opacity:1;
  background:linear-gradient(var(--shortcut-accent),var(--shortcut-accent)) left top/9px 2px no-repeat,

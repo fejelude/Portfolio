@@ -1,4 +1,4 @@
-// Shared visibility observer for the two decorative sprites. No input listeners,
+// Shared visibility observer for the decorative sprites. No input listeners,
 // navigation interception, credentials, authorization state, or animation loop.
 export function mountPixelShortcuts(doc=document,win=window){
  const links=[...doc.querySelectorAll('#home .pixel-shortcut')];
