@@ -27,8 +27,10 @@
 .dw-city-paint,.dw-city-still,.dw-city-canvas,.dw-city-vignette{
   position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
 }
-.dw-city-paint{background:#101425}
-.dw-city-still{background:center center/cover no-repeat url('../assets/digital-workshop/city-32026-wide.png')}
+/* Dawn is the shared fallback and first WebGL phase. This lightweight sky
+   also covers the interval before the generated still has decoded. */
+.dw-city-paint{background:linear-gradient(180deg,#39465f 0%,#905c66 42%,#312b40 76%,#181b2a 100%)}
+.dw-city-still{background:center center/cover no-repeat url('../assets/digital-workshop/city-32026-wide.png?phase=dawn')}
 .dw-city-canvas{display:block;opacity:0}
 .dw-city-paint[data-city-ready] .dw-city-canvas{opacity:1}
 .dw-city-paint[data-city-ready] .dw-city-still{visibility:hidden;background-image:none}
@@ -37,7 +39,7 @@
     linear-gradient(180deg,transparent 43%,#080b1630 70%,#080b1680);
 }
 @media(max-aspect-ratio:4/5){
-  .dw-city-still{background-image:url('../assets/digital-workshop/city-32026-portrait.png')}
+  .dw-city-still{background-image:url('../assets/digital-workshop/city-32026-portrait.png?phase=dawn')}
 }
 .dw-content { position: relative; width: min(92%,1116px); }
 .dw-entrance {

@@ -254,3 +254,32 @@ test('camera preserves the skyline at edges and reveals the boulevard between ex
   const v=camera(aspect,c);assert.ok(v.eye[1]>6&&v.eye.every(Number.isFinite));
  }
 });
+
+
+import {INITIAL_CITY_TIME} from '../js/digital-workshop-city-lighting.mjs';
+import {createCityClock} from '../js/digital-workshop-city.mjs';
+import {rasterStill} from '../verification/digital-workshop-city-still.mjs';
+test('the offline default and live initial phase are both dawn, with a clear sky',()=>{
+ assert.equal(INITIAL_CITY_TIME,0);
+ assert.equal(cityLighting(INITIAL_CITY_TIME).phase,'dawn');
+ assert.deepEqual(cityWeather(INITIAL_CITY_TIME),cityWeather(0));
+ assert.deepEqual(rasterStill(32,24),rasterStill(32,24,'hybrid',0,INITIAL_CITY_TIME));
+ assert.notDeepEqual(rasterStill(32,24),rasterStill(32,24,'hybrid',0,90));
+});
+test('city time starts on presentation, excludes initialization and suspends without jumping',()=>{
+ const clock=createCityClock();
+ assert.equal(clock.sample(100,true),0);
+ assert.equal(clock.sample(5000,true),0);
+ assert.equal(clock.sample(6500,false),0);
+ clock.presented(7000,true);
+ assert.equal(clock.sample(6500,true),0);
+ assert.ok(Math.abs(clock.sample(7100,true)-.1)<1e-9);
+ clock.stop();
+ assert.ok(Math.abs(clock.sample(40000,true)-.1)<1e-9);
+ assert.ok(Math.abs(clock.sample(40100,true)-.2)<1e-9);
+ assert.ok(Math.abs(clock.sample(40200,false)-.2)<1e-9);
+ assert.ok(Math.abs(clock.sample(90000,true)-.2)<1e-9);
+ assert.ok(Math.abs(clock.sample(90100,true)-.3)<1e-9);
+ clock.presented(100000,true); // context restoration must not reset phase
+ assert.ok(Math.abs(clock.sample(100000,false)-.3)<1e-9);
+});

@@ -1,6 +1,8 @@
 // Periodic art-directed lighting driven by the Workshop active-viewing clock.
 import {unit,TAU} from './digital-workshop-city-geometry.mjs';
 export const CYCLE_SECONDS=120;
+// Shared first-visible-frame phase for live rendering and offline fallback art.
+export const INITIAL_CITY_TIME=0;
 export const PHASES=[
  {name:'dawn',horizon:[.68,.40,.46],zenith:[.20,.29,.48],fog:[.48,.36,.44],ambient:[.57,.51,.61],key:[.95,.56,.38],day:.46,neon:.54,cloud:[.75,.49,.49],disk:[1,.83,.57]},
  {name:'daylight',horizon:[.63,.76,.85],zenith:[.13,.37,.64],fog:[.49,.64,.75],ambient:[.68,.78,.91],key:[1,.94,.80],day:1,neon:.13,cloud:[.92,.95,1],disk:[1,.96,.79]},

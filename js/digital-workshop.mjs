@@ -45,7 +45,7 @@ export function mountWorkshop(section){
   const pointer={x:0,y:0},pan={x:0,y:0};
   let visible=false,paused=false,departing=false,frame=0,previous=null,drawAt=-Infinity;
   let budget=16.7,slowFor=0,fastFor=0,economy=false,lastScroll=-Infinity,maskValue='';
-  let time=0,scene=null,needsMeasure=true,intersection,resize;
+  let scene=null,needsMeasure=true,intersection,resize;
   let city=null,cityLoading=false,cityFailed=false,cityView=null,cityDirty=true;
   function draw(entry,index,time,resting){
     if(!entry.ctx)return;
@@ -125,7 +125,6 @@ export function mountWorkshop(section){
     const entry=scene.nearest;
     for(const item of entries){const active=animate&&item===(scene.choiceNearest||entry);if(item.el.hasAttribute('data-dw-active')!==active)item.el.toggleAttribute('data-dw-active',active);}
     if(animate){
-      time+=dt;
       if(entry)entry.seconds+=dt;
       if(!section.hasAttribute('data-dw-running'))section.dataset.dwRunning='';
       if(dt>0){
@@ -147,7 +146,7 @@ export function mountWorkshop(section){
     const resized=cityView.width!==scene.width||cityView.height!==scene.height;
     cityView.width=scene.width;cityView.height=scene.height;
     if(city&&(animate||cityDirty||resized)){
-      city.draw(now,{...cityView,time,scrolling:now-lastScroll<180},animate,budget,cityDirty||resized);cityDirty=false;
+      city.draw(now,{...cityView,scrolling:now-lastScroll<180},animate,budget,cityDirty||resized);cityDirty=false;
     }
     if(!animate)city?.stop();
     // Keep the foreground art sharp on any display. Constrain work by paint cadence.

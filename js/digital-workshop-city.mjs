@@ -1,6 +1,6 @@
 import {buildCity,camera,viewProjection,unit,sub,cross} from './digital-workshop-city-geometry.mjs';
 import {trainMesh,shuttleMesh,rotorMesh,innerRotorMesh,trafficAt,modelMatrix,groundCarMesh,groundTrafficAt} from './digital-workshop-city-traffic.mjs';
-import {cityLighting} from './digital-workshop-city-lighting.mjs';
+import {cityLighting,INITIAL_CITY_TIME} from './digital-workshop-city-lighting.mjs';
 import {cityWeather,rainSeeds} from './digital-workshop-city-weather.mjs';
 import {CityPipeline,CityGpuTimer,mirrorProjection,pipelineConfig} from './digital-workshop-city-pipeline.mjs';
 import {SURFACE_GLSL,RAIN_VERTEX,RAIN_FRAGMENT} from './digital-workshop-city-surface.mjs';
@@ -88,7 +88,7 @@ export class CityRenderer{
   for(let i=0,o=0;i<src.length;i+=30)for(const j of [0,10,10,20,20,0]){lines.set(src.subarray(i+j,i+j+10),o);o+=10;}
   return this.wireBatch=this.upload(lines);
  }
- render({width,height,dpr=1,chapter=0,px=0,py=0,time=0,desktop=width>=1000&&width/height>=1.15,phaseOffset=0,weatherOffset=0,pipelineMode='auto'}){
+ render({width,height,dpr=1,chapter=0,px=0,py=0,time=INITIAL_CITY_TIME,desktop=width>=1000&&width/height>=1.15,phaseOffset=0,weatherOffset=0,pipelineMode='auto'}){
   const gl=this.gl;if(gl.isContextLost())return false;
   const [w,h]=bufferSize(width,height,dpr,this.tier,desktop);
   if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h;}
@@ -169,6 +169,21 @@ export class CityRenderer{
   this.buffers=[];this.programs=[];
  }
 }
+// The city clock begins only when its first complete frame has been presented.
+// Module loading, shader compilation, paused and offscreen intervals do not
+// contribute to the first pose or to elapsed active-viewing time.
+export function createCityClock(initial=INITIAL_CITY_TIME){
+ let time=initial,last=null,started=false;
+ return {
+  sample(now,animate){
+   if(started&&animate&&last!==null)time+=Math.min(.5,Math.max(0,(now-last)/1000));
+   last=started&&animate?Math.max(last??now,now):null;
+   return time;
+  },
+  presented(now,animate){if(!started){started=true;last=animate?now:null;}},
+  stop(){last=null;}
+ };
+}
 // The owning Workshop scheduler calls draw; no second animation loop.
 export function mountCity(sky,win,invalidate){
  const canvas=sky.querySelector('.dw-city-canvas'),paint=sky.querySelector('.dw-city-paint');
@@ -179,15 +194,17 @@ export function mountCity(sky,win,invalidate){
  const prototype=['metropolis','megastructure','hybrid'].includes(params.get('cityPrototype'))?params.get('cityPrototype'):'hybrid';
  const forced=['0','1','2'].includes(params.get('cityTier'))?Number(params.get('cityTier')):null;
  let renderer=null,failed=false,lost=false,last=-Infinity,slow=0,fast=0,tier=forced??1,ready=false,lastBudget=null;
+ const clock=createCityClock();
  const phaseOffset=local&&params.has('cityPhase')?Math.max(0,Math.min(119.99,Number(params.get('cityPhase'))||0)):0;
  const weatherOffset=local&&params.has('cityWeather')?Math.max(0,Math.min(173.99,Number(params.get('cityWeather'))||0)):0;
  const pipelineMode=local&&['direct','post','auto'].includes(params.get('cityPipeline'))?params.get('cityPipeline'):'auto';
  const desktopPointer=win.matchMedia('(hover: hover) and (pointer: fine)');
  const fallback=reason=>{ready=false;paint.removeAttribute('data-city-ready');canvas.dataset.cityState=reason;};
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;renderer?.pendingCapture?.(null);delete canvas.cityCapture;renderer=null;fallback('context-lost');},{signal});
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;clock.stop();renderer?.pendingCapture?.(null);delete canvas.cityCapture;renderer=null;fallback('context-lost');},{signal});
  canvas.addEventListener('webglcontextrestored',()=>{lost=false;failed=false;last=-Infinity;invalidate();},{signal});
  function draw(now,scene,animate,budget,force=false){
   if(lost||failed||!scene.width||!scene.height)return;
+  const time=clock.sample(now,animate);
   if(!renderer){
    try{renderer=new CityRenderer(canvas,{prototype,tier});renderer.wire=params.get('cityWire')==='1';}
    catch(e){failed=true;fallback('fallback');console.warn('Workshop 3D unavailable',e);return;}
@@ -202,13 +219,17 @@ export function mountCity(sky,win,invalidate){
    const interval=Math.max(TIERS[tier].interval,scene.scrolling?100:0,budget>55?125:0);
    if(!force&&now-last<interval)return;
    const desktop=desktopPointer.matches&&scene.width>=1000&&scene.width/scene.height>=1.15;
-   if(renderer.render({...scene,dpr:win.devicePixelRatio||1,desktop,phaseOffset,weatherOffset,pipelineMode})){
+   if(renderer.render({...scene,time,dpr:win.devicePixelRatio||1,desktop,phaseOffset,weatherOffset,pipelineMode})){
     last=now;canvas.dataset.cityState=animate?'running':'still';
-    if(!ready){ready=true;paint.setAttribute('data-city-ready','');}
+    if(!ready){
+     // Publish readiness only after both geometry/sky passes and post-composite.
+     clock.presented(win.performance.now(),animate);
+     ready=true;paint.setAttribute('data-city-ready','');
+    }
    }
   }catch(e){renderer.dispose();renderer=null;failed=true;fallback('fallback');console.warn('Workshop city draw failed',e);}
  }
- function stop(){lastBudget=null;slow=fast=0;if(ready)canvas.dataset.cityState='still';}
+ function stop(){clock.stop();lastBudget=null;slow=fast=0;if(ready)canvas.dataset.cityState='still';}
  function dispose(){life.abort();renderer?.dispose();renderer=null;fallback('disposed');}
  return {draw,stop,dispose};
 }
