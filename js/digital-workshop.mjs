@@ -74,16 +74,18 @@ export function mountWorkshop(section){
       const b=el.getBoundingClientRect();
       return b.top+b.height*.5;
     });
-    let nearest=null,distance=Infinity;
+    let nearest=null,distance=Infinity,choiceNearest=null,choiceDistance=Infinity;
     for(const [i,entry] of entries.entries()){
       const bounds=entry.el.getBoundingClientRect();
       if(bounds.bottom<=0||bounds.top>=viewport){entry.manual=false;continue;}
+      const choices=entry.el.querySelector('.dw-choices').getBoundingClientRect();
+      if(choices.bottom>0&&choices.top<viewport){const gap=Math.abs((choices.top+choices.bottom)*.5-viewport*.53);if(gap<choiceDistance){choiceNearest=entry;choiceDistance=gap;}}
       const stage=entry.canvas.parentElement.getBoundingClientRect();
       if(stage.bottom<=0||stage.top>=viewport)continue;
       const gap=Math.abs(anchors[i+1]-viewport*.53);
       if(gap<distance){nearest=entry;distance=gap;}
     }
-    scene={nearest,top,viewport,width:box.width,height:box.height,chapter:chapterProgress(viewport*.53,anchors)};
+    scene={nearest,choiceNearest,top,viewport,width:box.width,height:box.height,chapter:chapterProgress(viewport*.53,anchors)};
     const entry=Math.max(0,Math.round(top-box.top+100));
     const exit=Math.max(0,Math.round(box.bottom-bottom+180));
     // Mask only one viewport-sized layer near the boundaries. Middle scenes
@@ -120,11 +122,11 @@ export function mountWorkshop(section){
     const dt=previous===null?0:Math.min(.5,(now-previous)/1000);
     previous=now;
     const entry=scene.nearest;
-    for(const item of entries){const active=animate&&item===entry;if(item.el.hasAttribute('data-dw-active')!==active)item.el.toggleAttribute('data-dw-active',active);}
+    for(const item of entries){const active=animate&&item===(scene.choiceNearest||entry);if(item.el.hasAttribute('data-dw-active')!==active)item.el.toggleAttribute('data-dw-active',active);}
     if(animate){
       time+=dt;
       if(entry)entry.seconds+=dt;
-      section.dataset.dwRunning='';
+      if(!section.hasAttribute('data-dw-running'))section.dataset.dwRunning='';
       if(dt>0){
         budget=mix(budget,Math.min(75,dt*1000),.08);
         slowFor=budget>27?slowFor+dt:0;

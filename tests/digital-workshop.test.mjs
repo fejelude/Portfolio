@@ -125,3 +125,33 @@ test('only a real canvas and generated stills replace the old scenery',()=>{
     assert.match(read('css/digital-workshop.css'),new RegExp('city-32026-'+n+'\\.png'));
   }
 });
+
+
+test('all sixteen choices have unique original decorative artwork and unchanged labels',()=>{
+ const html=read('index.html'),section=html.match(/<section id="learning"[\s\S]+?<\/section>/)[0];
+ const choices=[...section.matchAll(/<button type="button" data-dw-identity="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g)];
+ assert.equal(choices.length,16);assert.equal(new Set(choices.map(m=>m[1])).size,16);
+ const shapes=choices.map(m=>m[2].match(/<svg[\s\S]+?<\/svg>/)[0]);
+ assert.equal(new Set(shapes).size,16);
+ assert.ok(shapes.every(s=>s.includes('aria-hidden="true"')&&s.includes('viewBox="0 0 36 36"')));
+ assert.doesNotMatch(section,/dw-experiment-mark|marks\/vscode\.png|>Pause workshop motion</);
+ assert.match(section,/Random Experiments/);
+ assert.match(section,/aria-label="Pause workshop motion"/);
+ assert.match(section,/not sponsored by or affiliated with Unity Technologies/);
+ assert.match(section,/I like making random stuff and figuring out how things work/);
+ const css=read('css/digital-workshop.css'),js=read('js/digital-workshop.mjs');
+ assert.match(css,/data-dw-running\].*data-dw-active\].*aria-pressed="true"/);
+ assert.match(css,/prefers-reduced-motion:no-preference/);
+ assert.match(js,/motion\.title=paused/);
+});
+test('refinement reduces low and balanced triangle budgets while preserving real geometry',()=>{
+ assert.ok(buildCity(0).length/30<24660);
+ assert.ok(buildCity(1).length/30<27596);
+ assert.ok(buildCity(2).length/30<32000);
+ assert.ok(TIERS[0].pixels<300000&&TIERS[1].pixels<650000&&TIERS[2].pixels<1100000);
+ assert.ok(trafficAt(0,0).some(v=>v.mesh==='liner'));
+ const renderer=read('js/digital-workshop-city.mjs');
+ assert.match(renderer,/preserveDrawingBuffer:false/);
+ assert.doesNotMatch(renderer,/gl\.isEnabled\(/);
+ assert.match(renderer,/innerRotorMesh/);
+});

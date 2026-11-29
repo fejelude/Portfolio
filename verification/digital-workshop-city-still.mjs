@@ -1,5 +1,5 @@
 import {buildCity,camera,viewProjection,unit,dot,sub,mix} from '../js/digital-workshop-city-geometry.mjs';
-import {trainMesh,shuttleMesh,trafficAt,modelMatrix} from '../js/digital-workshop-city-traffic.mjs';
+import {trainMesh,shuttleMesh,trafficAt,modelMatrix,rotorMesh,innerRotorMesh} from '../js/digital-workshop-city-traffic.mjs';
 
 // Offline depth-buffered still renderer for the identical city geometry.
 // Deliberately approximates the GPU lighting without relying on WebGL.
@@ -9,7 +9,7 @@ export function rasterStill(width,height,prototype='hybrid',chapter=0){
  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
  const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
  const hash=(x,y)=>{const f=v=>v-Math.floor(v),a=[f(x*.1031),f(y*.1031),f(x*.1031)];const d=a[0]*(a[1]+33.33)+a[1]*(a[2]+33.33)+a[2]*(a[0]+33.33);return f((a[0]+a[1]+2*d)*(a[2]+d));};
- const fogColor=[mix(.085,.16,chapter/3),mix(.105,.09,chapter/3),.19];
+ const fogColor=[mix(.076,.15,chapter/3),mix(.096,.092,chapter/3),mix(.17,.18,chapter/3)];
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
   const u=x/width,v=1-y/height,f=smooth((v-.05)/.95),cloud=Math.sin(u*8+v*13)+.45*Math.sin(u*14-v*23);
   const glow=Math.exp(-Math.hypot((u-.74)*aspect,v-.82)*8),c=smooth((cloud-.56)/.34)*smooth((v-.25)/.43)*(1-smooth((v-.7)/.3));
@@ -66,5 +66,6 @@ export function rasterStill(width,height,prototype='hybrid',chapter=0){
  }
  draw(buildCity(1,prototype));const models={train:trainMesh(),shuttle:shuttleMesh(),liner:shuttleMesh(true)};
  for(const v of trafficAt(0,1))draw(models[v.mesh],modelMatrix(v.p,v.dir));
+ if(prototype!=='metropolis'){draw(rotorMesh(),modelMatrix([9,108,-124.3],[0,0,1]));draw(innerRotorMesh(),modelMatrix([9,108,-123],[0,0,1]));}
  return rgb;
 }
