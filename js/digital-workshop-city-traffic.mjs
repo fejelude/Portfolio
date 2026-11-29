@@ -1,0 +1,51 @@
+import {batch,C,TAU,RAIL,onRoute,arcTable,unit,sub,cross,add,mul} from './digital-workshop-city-geometry.mjs';
+// All vehicles are volumetric local-space meshes. Local +Z is the nose.
+export function trainMesh(){
+ const b=batch();
+ b.tower(0,0,[[0,2.2,6.1],[.3,2.8,7],[2.1,2.8,7],[2.6,2.3,6.2]],C.white);
+ b.box(0,.53,0,2.85,.32,6.8,C.metal);
+ for(const s of [-1,1]){
+  for(let i=0;i<5;i++)b.box(s*1.43,1.58,-2.6+i*1.28,.075,.85,.93,i===2?C.gold:0x7cd9e9,2);
+  b.box(s*1.44,.9,0,.08,.18,6.2,C.cyan,2);
+ }
+ b.box(0,1.6,3.53,1.6,.8,.08,C.glass);b.box(0,.67,3.54,1.9,.2,.1,C.gold,2);
+ b.box(0,2.61,0,1.2,.16,4.7,C.metal);
+ return b.finish();
+}
+export function shuttleMesh(large=false){
+ const b=batch(),w=large?5.8:3.4,l=large?13:8;
+ // Faceted hull, broad shoulders, raised cabin and slender lateral nacelles.
+ b.loft([b.section(0,-.65,0,w*.8,l*.78,.65),b.section(0,0,0,w,l,.85),b.section(0,.65,.25,w*.8,l*.75,.8),b.section(0,1.15,.75,w*.36,l*.38,.8)],large?C.metal:C.white);
+ b.tower(0,.9,[[.63,w*.5,l*.49],[1.5,w*.36,l*.32]],C.glass);
+ b.box(0,1.48,1.05,w*.32,.12,l*.22,0x80b7d2,2);
+ for(const s of [-1,1]){
+  b.beam([s*w*.33,.1,1],[s*w*.95,-.2,-1.6],1.2,.48,C.metal);
+  b.tower(s*w*.84,-1.4,[[-.6,1.05,l*.42],[.45,1.2,l*.48],[.7,.75,l*.4]],C.metal);
+  b.box(s*w*.84,-.14,-1.4,1.24,.14,l*.42,s<0?C.rose:C.cyan,2);
+  b.box(s*w*.84,-.15,-1.4-l*.25,.7,.35,.12,C.amber,2);
+ }
+ b.box(0,-.65,-1.8,w*.5,.15,l*.38,C.cyan,2);
+ return b.finish();
+}
+const routes=[
+ {period:28,offset:.12,fn:t=>[120*Math.cos(t*TAU),43+28*Math.pow(Math.abs(Math.cos(t*TAU)),2),-12+18*Math.sin(t*TAU)]},
+ {period:43,offset:.6,fn:t=>[-145*Math.cos(t*TAU),83+54*Math.pow(Math.abs(Math.cos(t*TAU)),2),-76+15*Math.sin(t*TAU)]},
+ {period:65,offset:.22,fn:t=>[170*Math.cos(t*TAU),156+7*Math.sin(t*TAU*2),-205+44*Math.sin(t*TAU)]},
+ {period:35,offset:.82,fn:t=>[-100*Math.cos(t*TAU),34+23*Math.pow(Math.abs(Math.cos(t*TAU)),2),35+12*Math.sin(t*TAU)]}
+].map(v=>({...v,route:arcTable(v.fn)}));
+export function trafficAt(time,quality){
+ const vehicles=[];
+ for(let i=0;i<4;i++){const a=onRoute(RAIL,time*12+RAIL.total*.18-i*7.65);vehicles.push({...a,p:add(a.p,[0,.25,0]),mesh:'train'});}
+ for(let i=0;i<(quality===0?2:4);i++){const v=routes[i],a=onRoute(v.route,(time/v.period+v.offset)*v.route.total);vehicles.push({...a,mesh:i===2?'liner':'shuttle'});}
+ return vehicles;
+}
+export function modelMatrix(p,dir){
+ const z=unit(dir),x=unit(cross([0,1,0],z)),y=cross(z,x);
+ return new Float32Array([x[0],x[1],x[2],0,y[0],y[1],y[2],0,z[0],z[1],z[2],0,...p,1]);
+}
+export function rotorMesh(){
+ const b=batch();b.hoop([0,0,0],33,1.4,1.1,C.metal,0,'z',72);
+ for(let i=0;i<12;i++){const a=i*TAU/12;
+  b.beam([Math.cos(a)*32,Math.sin(a)*32,0],[Math.cos(a)*34,Math.sin(a)*34,0],1.7,1.2,i%3?C.cyan:C.gold,2);}
+ return b.finish();
+}

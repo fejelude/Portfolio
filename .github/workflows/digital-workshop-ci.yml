@@ -1,5 +1,7 @@
 name: Digital Workshop CI
 on:
+  push:
+    branches: [feat/digital-workshop-realtime-metropolis-32026]
   pull_request:
     paths:
       - index.html
@@ -28,7 +30,7 @@ jobs:
       - run: npx playwright install --with-deps chromium firefox webkit
       - name: Verify responsive views and capture animations against main
         env:
-          BASE_REVISION: ${{ github.event.pull_request.base.sha }}
+          BASE_REVISION: ${{ github.event.pull_request.base.sha || '276acffd5d0cb130a945b83624d200c45ccbbf06' }}
         run: |
           git worktree add --detach "$RUNNER_TEMP/workshop-base" "$BASE_REVISION"
           node verification/digital-workshop-smoke.cjs "$RUNNER_TEMP/workshop-base" --cross-engine --record
