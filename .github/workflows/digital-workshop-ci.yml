@@ -87,3 +87,25 @@ jobs:
         with:
           name: metropolis-next-generation-evidence
           path: verification/digital-workshop-results/
+
+  engine-prototypes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false playwright@1.62.1 three@0.186.1
+      - run: npx playwright install --with-deps chromium
+      - name: Render actual Three.js and raw WebGPU representative prototypes in homepage
+        run: node verification/metropolis-engine-prototypes.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: metropolis-engine-prototypes
+          path: verification/metropolis-research-results/
