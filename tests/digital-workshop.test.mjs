@@ -155,3 +155,15 @@ test('refinement reduces low and balanced triangle budgets while preserving real
  assert.doesNotMatch(renderer,/gl\.isEnabled\(/);
  assert.match(renderer,/innerRotorMesh/);
 });
+
+
+test('Roblox Studio uses the recognizable blue tilted-square study with a stable hollow center',()=>{
+ const html=read('index.html');
+ const button=html.match(/<button type="button" data-dw-identity="roblox-studio"[^>]*>[\s\S]*?<\/button>/)[0];
+ assert.match(button,/rotate\(15 18 18\)/);
+ assert.match(button,/fill="#26b4ff" fill-rule="evenodd"/);
+ assert.match(button,/M14 14H22V22H14Z/);
+ assert.match(button,/class="dw-icon-move dw-blink"/);
+ assert.match(button,/<span>Roblox Studio<\/span>/);
+ assert.match(button,/aria-hidden="true"/);
+});
