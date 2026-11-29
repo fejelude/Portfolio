@@ -61,3 +61,67 @@ test('every study plays, wraps in the requested order and has unique artwork',()
     assert.equal(studyFrame(studies.length*STUDY_SECONDS+.01,studies.length).index,0);
   }
 });
+
+ 
+import {buildCity,railPoint,RAIL,onRoute,camera,viewProjection,dot,sub} from '../js/digital-workshop-city-geometry.mjs';
+import {trafficAt,trainMesh,shuttleMesh,rotorMesh,modelMatrix} from '../js/digital-workshop-city-traffic.mjs';
+import {bufferSize,TIERS} from '../js/digital-workshop-city.mjs';
+import {chapterProgress} from '../js/digital-workshop.mjs';
+
+test('32026 has deterministic volumetric geometry, distinct studies and bounded quality tiers',()=>{
+  const low=buildCity(0),mid=buildCity(1),high=buildCity(2);
+  assert.ok(low.length<mid.length&&mid.length<high.length);
+  for(const geometry of [low,mid,high,trainMesh(),shuttleMesh(),shuttleMesh(true),rotorMesh()]){
+    assert.equal(geometry.length%30,0);assert.ok(geometry.length>300);
+    assert.ok(geometry.every(Number.isFinite));
+    const axes=[0,1,2].map(k=>{
+      let min=Infinity,max=-Infinity;
+      for(let i=k;i<geometry.length;i+=10){min=Math.min(min,geometry[i]);max=Math.max(max,geometry[i]);}
+      return max-min;
+    });
+    assert.ok(axes.every(n=>n>0),JSON.stringify(axes));
+  }
+  assert.deepEqual(mid,buildCity(1));
+  assert.notEqual(buildCity(1,'metropolis').length,buildCity(1,'megastructure').length);
+  assert.notEqual(buildCity(1,'megastructure').length,mid.length);
+  assert.ok(high.length/30<40000);
+});
+test('the train travels on the same closed physical railway at fixed arc-length spacing',()=>{
+  assert.ok(Math.hypot(...sub(railPoint(0),railPoint(1)))<1e-8);
+  for(const time of [0,1,7,19,50]){
+    const cars=trafficAt(time,1).filter(v=>v.mesh==='train');
+    assert.equal(cars.length,4);
+    for(const [i,car] of cars.entries()){
+      const sample=onRoute(RAIL,time*12+RAIL.total*.18-i*7.65);
+      assert.ok(Math.hypot(...sub(car.p,[sample.p[0],sample.p[1]+.25,sample.p[2]]))<1e-7);
+      assert.ok(Math.abs(Math.hypot(...car.dir)-1)<1e-6);
+      const matrix=modelMatrix(car.p,car.dir);
+      assert.ok(Math.abs(dot(Array.from(matrix.slice(0,3)),Array.from(matrix.slice(8,11))))<1e-6);
+    }
+    assert.ok(Math.hypot(...sub(cars[0].p,cars[1].p))>6.9);
+  }
+  assert.notDeepEqual(trafficAt(0,1),trafficAt(3,1));
+  assert.ok(trafficAt(0,0).length<trafficAt(0,2).length);
+});
+test('portrait has its own perspective and city quality limits backing buffers',()=>{
+  assert.notDeepEqual(camera(390/844),camera(1440/900));
+  assert.notDeepEqual(viewProjection(camera(1.6),1.6),viewProjection(camera(1.6,2,1),1.6));
+  for(const [w,h,dpr] of [[390,844,3],[1440,900,2],[844,390,2],[820,1024,2]]){
+    for(let tier=0;tier<TIERS.length;tier++){
+      const [x,y]=bufferSize(w,h,dpr,tier),q=TIERS[tier];
+      assert.ok(x>0&&y>0&&Math.max(x,y)<=q.cap+1&&x*y<=q.pixels+Math.max(x,y));
+      assert.ok(Math.abs(x/y-w/h)<.02);
+    }
+  }
+  assert.deepEqual([0,50,100,150,200,400].map(n=>chapterProgress(n,[50,100,200,400])),[0,0,1,1.5,2,3]);
+});
+test('only a real canvas and generated stills replace the old scenery',()=>{
+  const html=read('index.html'),scenery=html.slice(html.indexOf('<div class="dw-scenery"'),html.indexOf('<div class="container dw-content"'));
+  assert.match(scenery,/class="dw-city-canvas"/);
+  assert.doesNotMatch(scenery,/dw-flight|dw-skyline|city-wide\.webp|city-portrait\.webp/);
+  for(const n of ['wide','portrait']){
+    const p='assets/digital-workshop/city-32026-'+n+'.png';
+    assert.ok(statSync(new URL('../'+p,import.meta.url)).size>1000);
+    assert.match(read('css/digital-workshop.css'),new RegExp('city-32026-'+n+'\\.png'));
+  }
+});

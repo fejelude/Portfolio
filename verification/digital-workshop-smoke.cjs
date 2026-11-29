@@ -39,31 +39,40 @@ const position=(page,selector,fraction)=>page.locator(selector).evaluate((node,p
   top:scrollY+node.getBoundingClientRect().top-innerHeight*p,behavior:'instant'
 }),fraction);
 const photo=(page,name)=>page.screenshot({path:path.join(output,name+'.jpg'),type:'jpeg',quality:86,scale:'css'});
-const skylineReady=page=>page.waitForFunction(()=>{
-  const image=document.querySelector('.dw-skyline img');
-  return image?.complete&&image.naturalWidth>0;
-});
+const canvasSelector='.dw-city-canvas';
+const cityReady=page=>page.waitForFunction(()=>{
+ const c=document.querySelector('.dw-city-canvas');
+ return c?.cityDiagnostics?.frames>0 || c?.dataset.cityState==='fallback';
+},null,{timeout:25000,polling:100});
+const diagnostic=page=>page.locator(canvasSelector).evaluate(c=>c.cityDiagnostics||null);
+const captureCity=async(page,name)=>{
+ const data=await page.locator(canvasSelector).evaluate(c=>c.toDataURL('image/png'));
+ await fs.writeFile(path.join(output,name+'.png'),Buffer.from(data.split(',')[1],'base64'));
+};
+const staticState=page=>page.locator(canvasSelector).evaluate(c=>({state:c.dataset.cityState,time:c.cityDiagnostics?.time,frames:c.cityDiagnostics?.frames}));
+
 const quantile=(values,q)=>+values.sort((a,b)=>a-b)[Math.floor((values.length-1)*q)].toFixed(2);
 
-async function performanceSample(page){
-  const data=await page.evaluate(()=>new Promise(resolve=>{
+async function performanceSample(page,scroll=false){
+  const data=await page.evaluate(scroll=>new Promise(resolve=>{
     const intervals=[],longTasks=[];
     const observer=PerformanceObserver.supportedEntryTypes.includes('longtask')?
       new PerformanceObserver(list=>longTasks.push(...list.getEntries().map(e=>e.duration))):null;
     observer?.observe({type:'longtask'});
-    const started=performance.now();
+    const started=performance.now(),initial=scrollY;
     let last;
     function tick(now){
       if(last!==undefined)intervals.push(now-last);
       last=now;
-      if(now-started<1200)requestAnimationFrame(tick);
+      if(scroll)scrollTo({top:initial+Math.min(200,Math.max(0,(now-started)*.085)),behavior:'instant'});
+      if(now-started<2400)requestAnimationFrame(tick);
       else{
         observer?.disconnect();
         resolve({intervals,longTasks,heapBytes:performance.memory?.usedJSHeapSize??null});
       }
     }
     requestAnimationFrame(tick);
-  }));
+  }),scroll);
   return {samples:data.intervals.length,medianMs:quantile(data.intervals,.5),p95Ms:quantile(data.intervals,.95),
     longTasks:data.longTasks.length,heapBytes:data.heapBytes};
 }
@@ -77,27 +86,42 @@ async function verify(browser,name,profile,engine){
   page.on('pageerror',error=>errors.push(error.message));
   try{
     const metrics={engine,name};
-    if(base&&engine==='chromium'){
+    if(base){
       await page.goto(url(routes[1]),{waitUntil:'domcontentloaded'});
       await position(page,'#learning',.08);
       await page.waitForTimeout(1900);
       metrics.before=await performanceSample(page);
-      await photo(page,name+'-before');
+      await photo(page,engine+'-'+name+'-before');
+      metrics.beforeScroll=await performanceSample(page,true);
     }
     await page.goto(url(routes[0]),{waitUntil:'domcontentloaded'});
     await position(page,'#learning',.08);
-    await skylineReady(page);
+    await cityReady(page);
     await page.waitForFunction(()=>document.querySelector('#learning').hasAttribute('data-dw-running'));
-    assert.equal(await page.locator('.dw-flight svg').count(),4);
-    const orientation=mobile&&height>width&&width<=650?'portrait':'wide';
-    assert.match(await page.locator('.dw-skyline img').evaluate(img=>img.currentSrc),new RegExp('city-'+orientation+'\\.webp$'));
-    const plane=page.locator('.dw-aircraft').first();
-    const start=await plane.getAttribute('style');
-    await page.waitForFunction(start=>document.querySelector('.dw-aircraft').getAttribute('style')!==start,start);
-    await page.waitForTimeout(1900);
+    assert.equal(await page.locator('.dw-flight svg').count(),0);
+    const start=await diagnostic(page),live=!!start;
+    metrics.webgl=live;
+    if(!live&&engine==='chromium')throw Error('Chromium must render real WebGL');
+    if(live){
+      assert.ok(start.staticTriangles>20000&&start.drawCalls>=8&&start.depthTest);
+      await page.waitForFunction(time=>document.querySelector('.dw-city-canvas').cityDiagnostics.time>time+.2,start.time);
+      const end=await diagnostic(page);
+      assert.notDeepEqual(end.traffic,start.traffic);
+      assert.ok(start.traffic.some(v=>v.mesh==='train')&&start.traffic.some(v=>v.mesh==='shuttle'));
+      if(!mobile){
+        const eye=end.eye;
+        await page.mouse.move(width*.88,height*.35);
+        await page.waitForTimeout(700);
+        assert.notDeepEqual((await diagnostic(page)).eye,eye);
+      }
+      await captureCity(page,engine+'-'+name+'-geometry');
+    }
+    await page.waitForTimeout(700);
     metrics.after=await performanceSample(page);
-    if(engine==='chromium')await photo(page,name+'-after-entrance');
-    const tints=[];
+    metrics.afterScroll=await performanceSample(page,true);
+    metrics.city=await diagnostic(page);
+    await photo(page,engine+'-'+name+'-after-entrance');
+    const chapters=[];
     for(const [i,group] of groups.entries()){
       const card=page.locator('#dw-'+group);
       await position(page,'#dw-'+group,.17);
@@ -127,13 +151,14 @@ async function verify(browser,name,profile,engine){
           await card.locator('.dw-display').screenshot({path:path.join(output,group+'-'+j+'.png')});
         }
       }
-      tints.push(await page.locator('.dw-city').evaluate(el=>el.style.getPropertyValue('--dw-tint')));
-      if(engine==='chromium')await photo(page,name+'-after-'+group);
+      if(live)chapters.push((await diagnostic(page)).chapter);
+      await photo(page,engine+'-'+name+'-after-'+group);
     }
-    assert.ok(new Set(tints).size>1);
+    if(live)assert.ok(new Set(chapters.map(n=>Math.round(n*10))).size>1);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
     await position(page,'#goals',-.1);
     await page.waitForFunction(()=>!document.querySelector('#learning').hasAttribute('data-dw-running'));
+    const offscreen=await staticState(page);await page.waitForTimeout(350);assert.deepEqual(await staticState(page),offscreen);
     await position(page,'#learning',.08);
     await page.waitForFunction(()=>document.querySelector('#learning').hasAttribute('data-dw-running'));
     const pause=page.locator('.dw-motion');
@@ -141,9 +166,9 @@ async function verify(browser,name,profile,engine){
     assert.equal(await pause.getAttribute('aria-pressed'),'true');
     await page.waitForFunction(()=>!document.querySelector('#learning').hasAttribute('data-dw-running'));
     await page.waitForTimeout(100);
-    const still=await plane.getAttribute('style');
-    await page.waitForTimeout(250);
-    assert.equal(await plane.getAttribute('style'),still);
+    const still=await staticState(page);
+    await page.waitForTimeout(350);
+    assert.deepEqual(await staticState(page),still);
     await pause.click();
     assert.equal(await pause.getAttribute('aria-pressed'),'false');
     await page.waitForFunction(()=>document.querySelector('#learning').hasAttribute('data-dw-running'));
@@ -152,6 +177,7 @@ async function verify(browser,name,profile,engine){
       document.dispatchEvent(new Event('visibilitychange'));
     });
     await page.waitForFunction(()=>!document.querySelector('#learning').hasAttribute('data-dw-running'));
+    const hidden=await staticState(page);await page.waitForTimeout(350);assert.deepEqual(await staticState(page),hidden);
     await page.evaluate(()=>{
       delete document.hidden;
       document.dispatchEvent(new Event('visibilitychange'));
@@ -163,7 +189,8 @@ async function verify(browser,name,profile,engine){
       await quietPage.route('**/*',route=>route.request().url().startsWith(url(routes[0]))?route.continue():route.abort());
       await quietPage.goto(url(routes[0]),{waitUntil:'domcontentloaded'});
       await position(quietPage,'#dw-engines',.16);
-      await quietPage.locator('.dw-aircraft').first().waitFor();
+      await cityReady(quietPage);
+      const quietCity=await staticState(quietPage);
       assert.ok(await quietPage.locator('.dw-motion').isHidden());
       const rest=quietPage.locator('#dw-engines canvas');
       await rest.waitFor();
@@ -171,6 +198,8 @@ async function verify(browser,name,profile,engine){
       await quietPage.waitForTimeout(300);
       assert.equal(await rest.evaluate(canvas=>canvas.toDataURL()),pixels);
       assert.equal(await quietPage.locator('#learning').getAttribute('data-dw-running'),null);
+      assert.deepEqual(await staticState(quietPage),quietCity);
+      await photo(quietPage,engine+'-'+name+'-reduced-motion');
     }finally{await quiet.close();}
     assert.deepEqual(errors,[]);
     return metrics;
@@ -186,26 +215,19 @@ async function scrollRecording(browser,name,profile){
   try{
     await page.goto(url(routes[0]),{waitUntil:'domcontentloaded'});
     await position(page,'#learning',.76);
-    await skylineReady(page);
+    await cityReady(page);
     const scroll=async(selector,fraction,delay)=>{
       await page.locator(selector).evaluate((el,fraction)=>window.scrollTo({
         top:scrollY+el.getBoundingClientRect().top-innerHeight*fraction,behavior:'smooth'
       }),fraction);
       await page.waitForTimeout(delay);
     };
-    await scroll('#learning',.12,2400);
-    for(const [index,group] of groups.entries()){
-      await scroll('#dw-'+group,mobile?.02:.16,1100);
-      // Engine time advances only as the currently visible canvas is painted.
-      // Watch the real auto-cycle return to the first item before continuing.
-      for(const label of [...expected[index].slice(1),expected[index][0]]){
-        await page.locator('#dw-'+group+' button').filter({hasText:label})
-          .and(page.locator('[aria-pressed=true]')).waitFor({timeout:12000});
-      }
-    }
-    await scroll('#goals',.10,1800);
-    for(const group of [...groups].reverse())await scroll('#dw-'+group,mobile?.09:.18,1550);
-    await scroll('#learning',.76,2400);
+    await scroll('#learning',.12,6500);
+    if(!mobile){await page.mouse.move(width*.85,height*.32);await page.waitForTimeout(1500);await page.mouse.move(width*.2,height*.35);await page.waitForTimeout(1500);}
+    for(const group of groups)await scroll('#dw-'+group,mobile?.02:.16,6500);
+    await scroll('#goals',.10,2200);
+    for(const group of [...groups].reverse())await scroll('#dw-'+group,mobile?.09:.18,2300);
+    await scroll('#learning',.76,2200);
   }finally{
     await context.close();
     await video.saveAs(path.join(output,name+'-full-scroll.webm'));
@@ -213,12 +235,61 @@ async function scrollRecording(browser,name,profile){
   }
 }
 
+
+async function prototypeEvidence(browser){
+ for(const [name,profile] of [['desktop',profiles.desktop],['phone',profiles.phone]]){
+  for(const prototype of ['metropolis','megastructure','hybrid']){
+   const {width,height,mobile=false}=profile;
+   const context=await browser.newContext({viewport:{width,height},hasTouch:mobile,isMobile:mobile,
+    recordVideo:{dir:output,size:{width:mobile?390:960,height:mobile?844:600}}});
+   const page=await context.newPage(),video=page.video();
+   try{
+    await page.route('**/*',r=>r.request().url().startsWith(url(routes[0]))?r.continue():r.abort());
+    await page.goto(url(routes[0])+'/?cityPrototype='+prototype+'&cityTier=1',{waitUntil:'domcontentloaded'});
+    await position(page,'#learning',.04);await cityReady(page);
+    const info=await diagnostic(page);assert.equal(info.prototype,prototype);
+    await page.waitForTimeout(3500);await photo(page,name+'-prototype-'+prototype);await captureCity(page,name+'-prototype-'+prototype+'-geometry');
+    await position(page,'#dw-experiments',.2);await page.waitForTimeout(1700);
+    await fs.writeFile(path.join(output,name+'-prototype-'+prototype+'.json'),JSON.stringify(await diagnostic(page),null,2));
+   }finally{await context.close();await video.saveAs(path.join(output,name+'-prototype-'+prototype+'.webm'));await video.delete();}
+  }
+ }
+}
+async function specialEvidence(browser){
+ const context=await browser.newContext({viewport:{width:1440,height:900}});
+ try{
+  const page=await context.newPage();await page.route('**/*',r=>r.request().url().startsWith(url(routes[0]))?r.continue():r.abort());
+  await page.goto(url(routes[0])+'/?cityWire=1&cityTier=0',{waitUntil:'domcontentloaded'});
+  await position(page,'#learning',.04);await cityReady(page);const diag=await diagnostic(page);
+  assert.ok(diag.wire&&diag.tier==='low');await photo(page,'wireframe-low');await captureCity(page,'wireframe-geometry');
+  const loss=await page.locator(canvasSelector).evaluate(c=>{const ext=c.getContext('webgl').getExtension('WEBGL_lose_context');if(!ext)return false;c.testContextLoss=ext;ext.loseContext();return true;});
+  if(loss){
+   await page.waitForFunction(()=>document.querySelector('.dw-city-canvas').dataset.cityState==='context-lost');
+   await photo(page,'context-lost-fallback');
+   await page.locator(canvasSelector).evaluate(c=>c.testContextLoss.restoreContext());
+   await page.waitForFunction(()=>document.querySelector('.dw-city-canvas').dataset.cityState==='running');
+   assert.ok(await diagnostic(page));await photo(page,'context-restored');
+  }
+  console.log('context-loss extension available:',loss);
+ }finally{await context.close();}
+ const fallback=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ try{
+  await fallback.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){if(this.classList.contains('dw-city-canvas')&&type==='webgl')return null;return get.call(this,type,...args);};});
+  const page=await fallback.newPage();await page.route('**/*',r=>r.request().url().startsWith(url(routes[0]))?r.continue():r.abort());
+  await page.goto(url(routes[0]),{waitUntil:'domcontentloaded'});await position(page,'#learning',.04);await cityReady(page);
+  assert.equal((await staticState(page)).state,'fallback');assert.equal(await diagnostic(page),null);
+  await page.waitForTimeout(500);await photo(page,'phone-no-webgl-fallback');
+  await position(page,'#dw-engines',.15);await page.waitForFunction(()=>!document.querySelector('#dw-engines canvas').hidden);
+  await page.locator('#dw-engines button').nth(1).tap();assert.equal(await page.locator('#dw-engines button').nth(1).getAttribute('aria-pressed'),'true');
+ }finally{await fallback.close();}
+}
+
 (async()=>{
   await fs.mkdir(output,{recursive:true});
   await Promise.all(routes.map(server=>new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))));
   const engines=cross?{chromium,firefox,webkit}:{chromium};
   if(process.argv.includes('--local-cross'))delete engines.webkit;
-  const results=[];
+  const results=[],failures=[];
   try{
     for(const [engine,launcher] of Object.entries(engines)){
       const browser=await launcher.launch(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{});
@@ -226,18 +297,22 @@ async function scrollRecording(browser,name,profile){
         if(!process.argv.includes('--record-only')){
           const selected=engine==='chromium'?Object.entries(profiles):Object.entries(profiles).slice(0,2);
           for(const [name,profile] of selected){
-            results.push(await verify(browser,name,profile,engine));
-            console.log(JSON.stringify(results.at(-1)));
+            try{results.push(await verify(browser,name,profile,engine));console.log(JSON.stringify(results.at(-1)));}
+            catch(e){failures.push(engine+' '+name+': '+e.stack);console.error(failures.at(-1));}
+            await fs.writeFile(path.join(output,'metrics.json'),JSON.stringify(results,null,2)+'\n');
           }
         }
         if(record&&engine==='chromium'){
-          await scrollRecording(browser,'desktop',profiles.desktop);
-          await scrollRecording(browser,'phone',profiles.phone);
+          for(const [name,fn] of [['desktop recording',()=>scrollRecording(browser,'desktop',profiles.desktop)],['phone recording',()=>scrollRecording(browser,'phone',profiles.phone)],['prototypes',()=>prototypeEvidence(browser)],['fallback/wireframe',()=>specialEvidence(browser)]]){
+            try{await fn();}catch(e){failures.push(name+': '+e.stack);console.error(failures.at(-1));}
+          }
         }
       }finally{await browser.close();}
     }
   }finally{
     await fs.writeFile(path.join(output,'metrics.json'),JSON.stringify(results,null,2)+'\n');
     for(const server of routes)server.close();
+    await fs.writeFile(path.join(output,'failures.json'),JSON.stringify(failures,null,2));
   }
+  if(failures.length)throw Error(failures.length+' browser checks failed');
 })().catch(error=>{console.error(error);process.exitCode=1;});
