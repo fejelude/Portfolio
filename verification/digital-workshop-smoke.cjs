@@ -309,6 +309,40 @@ async function specialEvidence(browser){
  }finally{await fallback.close();}
 }
 
+
+// Real-time desktop cycle; exact phase anchors on portrait and landscape.
+// Offset is a localhost-only diagnostic and never used on the production site.
+async function cycleEvidence(browser,name,profile,full){
+ const {width,height,mobile=false,dpr=1}=profile;
+ for(const offset of full?[0]:[0,30,60,90]){
+  const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:mobile,isMobile:mobile,
+   ...(full?{recordVideo:{dir:output,size:{width:960,height:600}}}:{})});
+  const page=await context.newPage(),video=page.video(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.route('**/*',r=>r.request().url().startsWith(url(routes[0]))?r.continue():r.abort());
+   await page.goto(url(routes[0])+'/?cityPhase='+offset+(full?'&cityTier=2':'&cityTier=1'),{waitUntil:'domcontentloaded'});
+   await position(page,'#learning',.04);await cityReady(page);
+   assert.ok(await diagnostic(page),'phase evidence requires WebGL');
+   const targets=full?[0,30,60,90,120]:[0],observations=[];
+   for(const target of targets){
+    await page.waitForFunction(t=>document.querySelector('.dw-city-canvas').cityDiagnostics?.time>=t,target,{timeout:180000,polling:100});
+    const d=await diagnostic(page),phase=['dawn','daylight','sunset','midnight'][Math.floor(((target+offset)%120)/30)];
+    assert.equal(d.phase,phase);
+    await photo(page,name+'-cycle-'+phase+'-'+target+'-'+offset);
+    await captureCity(page,name+'-cycle-'+phase+'-'+target+'-'+offset+'-geometry');
+    observations.push(d);
+   }
+   if(full){const before=await diagnostic(page);assert.ok(before.time>=120);
+    await page.locator('.dw-motion').click();await page.waitForTimeout(350);
+    const frozen=await staticState(page);await page.waitForTimeout(800);assert.deepEqual(await staticState(page),frozen);
+   }
+   assert.deepEqual(errors,[]);
+   await fs.writeFile(path.join(output,name+'-cycle-'+offset+'.json'),JSON.stringify(observations,null,2));
+  }finally{await context.close();if(video){await video.saveAs(path.join(output,name+'-full-day-night.webm'));await video.delete();}}
+ }
+}
+
 (async()=>{
   await fs.mkdir(output,{recursive:true});
   await Promise.all(routes.map(server=>new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))));
@@ -316,7 +350,13 @@ async function specialEvidence(browser){
   if(process.argv.includes('--local-cross'))delete engines.webkit;
   const results=[],failures=[];
   try{
-    for(const [engine,launcher] of Object.entries(engines)){
+    if(process.argv.includes('--cycle-only')){
+      const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+      try{for(const [name,profile,full] of [['desktop',profiles.desktop,true],['phone',profiles.phone,false],['landscape',profiles.landscape,false]]){
+        try{await cycleEvidence(browser,name,profile,full);}catch(e){failures.push(name+' cycle: '+e.stack);console.error(failures.at(-1));}
+      }}finally{await browser.close();}
+    }
+    for(const [engine,launcher] of (process.argv.includes('--cycle-only')?[]:Object.entries(engines))){
       const browser=await launcher.launch(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:engine==='firefox'?{firefoxUserPrefs:{'webgl.disabled':false,'webgl.force-enabled':true,'webgl.disable-fail-if-major-performance-caveat':true,'gfx.webrender.software':true}}:{});
       try{
         if(!process.argv.includes('--record-only')){
