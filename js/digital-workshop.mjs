@@ -96,6 +96,7 @@ export function mountWorkshop(section){
   });
   const pointer={x:0,y:0},pan={x:0,y:0};
   let visible=false,paused=false,departing=false,frame=0,previous=null,drawAt=-Infinity;
+  let budget=16.7,slowFor=0,fastFor=0,economy=false;
   let time=0,scene=null,vehicles=null,needsMeasure=true,intersection,resize;
   function draw(entry,index,time,resting){
     if(!entry.ctx)return;
@@ -142,7 +143,6 @@ export function mountWorkshop(section){
       ? 'linear-gradient('+ (entry?'transparent':'#000') +',#000 '+entry+'px,#000 calc(100% - '+exit+'px),'+(exit?'transparent':'#000')+')'
       : 'none';
     section.dataset.dwEnhanced='';
-    flight.style.opacity=(entry||exit)?.88:1;
     needsMeasure=false;
   }
   function stop(){
@@ -169,19 +169,28 @@ export function mountWorkshop(section){
       time+=dt;
       if(entry)entry.seconds+=dt;
       section.dataset.dwRunning='';
+      if(dt>0){
+        budget=mix(budget,Math.min(75,dt*1000),.08);
+        slowFor=budget>27?slowFor+dt:0;
+        fastFor=budget<20?fastFor+dt:0;
+        if(!economy&&slowFor>.5)economy=true;
+        if(economy&&fastFor>4)economy=false;
+      }
     }else{
       delete section.dataset.dwRunning;
     }
     // Keep the art sharp on any display. Constrain work by paint cadence.
-    const interval=scene.width<=650?39:32;
+    const interval=economy?58:scene.width<=650?39:32;
     if(!animate||now-drawAt>=interval){
       drawAt=now;
       const gain=.19;
       const scroll=clamp((-scene.top+scene.viewport)/scene.viewport/2)-.5;
-      if(motionPreference.matches){pan.x=0;pan.y=0;}
+      if(motionPreference.matches||economy){pan.x=0;pan.y=0;}
       else if(animate){pan.x=mix(pan.x,pointer.x,gain);pan.y=mix(pan.y,pointer.y+scroll*15,gain);}
-      sky.style.setProperty('--dw-pan-x',pan.x.toFixed(1)+'px');
-      sky.style.setProperty('--dw-pan-y',pan.y.toFixed(1)+'px');
+      for(const [axis,value] of Object.entries(pan)){
+        const property='--dw-pan-'+axis,pixels=value.toFixed(1)+'px';
+        if(sky.style.getPropertyValue(property)!==pixels)sky.style.setProperty(property,pixels);
+      }
       positionTraffic(vehicles,time,scene.width,scene.height,art,pan,scene.portrait);
       if(entry && (animate||entry.index<0)){
         const count=entry.buttons.length;

@@ -76,7 +76,7 @@ async function verify(browser,name,profile,engine){
     if(base&&engine==='chromium'){
       await page.goto(url(routes[1]),{waitUntil:'domcontentloaded'});
       await position(page,'#learning',.08);
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(1900);
       metrics.before=await performanceSample(page);
       await photo(page,name+'-before');
     }
@@ -90,6 +90,7 @@ async function verify(browser,name,profile,engine){
     const plane=page.locator('.dw-aircraft').first();
     const start=await plane.getAttribute('style');
     await page.waitForFunction(start=>document.querySelector('.dw-aircraft').getAttribute('style')!==start,start);
+    await page.waitForTimeout(1900);
     metrics.after=await performanceSample(page);
     if(engine==='chromium')await photo(page,name+'-after-entrance');
     const tints=[];
