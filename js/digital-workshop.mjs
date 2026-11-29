@@ -82,6 +82,7 @@ function positionTraffic(vehicles,time,w,h,art,pan,portrait){
 export function mountWorkshop(section){
   const doc=section.ownerDocument,win=doc.defaultView;
   const sky=section.querySelector('.dw-city'),art=sky.querySelector('img');
+  const backdrop=sky.querySelector('.dw-city-paint');
   const flight=sky.querySelector('[data-dw-flight]'),motion=section.querySelector('.dw-motion');
   const entrance=section.querySelector('.dw-entrance');
   const motionPreference=win.matchMedia('(prefers-reduced-motion: reduce)');
@@ -126,6 +127,8 @@ export function mountWorkshop(section){
     for(const [i,entry] of entries.entries()){
       const bounds=entry.el.getBoundingClientRect();
       if(bounds.bottom<=0||bounds.top>=viewport){entry.manual=false;continue;}
+      const stage=entry.canvas.parentElement.getBoundingClientRect();
+      if(stage.bottom<=0||stage.top>=viewport)continue;
       const gap=Math.abs(anchors[i+1]-viewport*.53);
       if(gap<distance){nearest=entry;distance=gap;}
     }
@@ -135,10 +138,11 @@ export function mountWorkshop(section){
     const exit=Math.max(0,Math.round(box.bottom-bottom+180));
     // Mask only one viewport-sized layer near the boundaries. Middle scenes
     // need no mask, avoiding a section-height compositing surface.
-    sky.style.maskImage=entry||exit
+    backdrop.style.maskImage=entry||exit
       ? 'linear-gradient('+ (entry?'transparent':'#000') +',#000 '+entry+'px,#000 calc(100% - '+exit+'px),'+(exit?'transparent':'#000')+')'
       : 'none';
     section.dataset.dwEnhanced='';
+    flight.style.opacity=(entry||exit)?.88:1;
     needsMeasure=false;
   }
   function stop(){
@@ -237,7 +241,7 @@ export function mountWorkshop(section){
   function dispose(){
     life.abort();stop();intersection?.disconnect();resize?.disconnect();flight.replaceChildren();
     delete section.dataset.dwEnhanced;
-    sky.style.removeProperty('mask-image');
+    backdrop.style.removeProperty('mask-image');
   }
   refreshMotion();
   return dispose;
