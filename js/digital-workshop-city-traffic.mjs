@@ -28,10 +28,10 @@ export function shuttleMesh(large=false){
  return b.finish();
 }
 const routes=[
- {period:28,offset:.12,fn:t=>[120*Math.cos(t*TAU),46+5*Math.sin(t*TAU*2),-58+65*Math.sin(t*TAU)]},
- {period:43,offset:.6,fn:t=>[-145*Math.cos(t*TAU),70+8*Math.sin(t*TAU),-124+89*Math.sin(t*TAU)]},
- {period:65,offset:.22,fn:t=>[170*Math.cos(t*TAU),105+7*Math.sin(t*TAU*2),-205+84*Math.sin(t*TAU)]},
- {period:35,offset:.82,fn:t=>[-100*Math.cos(t*TAU),36+5*Math.sin(t*TAU),-28+47*Math.sin(t*TAU)]}
+ {period:28,offset:.12,fn:t=>[120*Math.cos(t*TAU),43+28*Math.pow(Math.abs(Math.cos(t*TAU)),2),-12+18*Math.sin(t*TAU)]},
+ {period:43,offset:.6,fn:t=>[-145*Math.cos(t*TAU),83+54*Math.pow(Math.abs(Math.cos(t*TAU)),2),-76+15*Math.sin(t*TAU)]},
+ {period:65,offset:.22,fn:t=>[170*Math.cos(t*TAU),156+7*Math.sin(t*TAU*2),-205+44*Math.sin(t*TAU)]},
+ {period:35,offset:.82,fn:t=>[-100*Math.cos(t*TAU),34+23*Math.pow(Math.abs(Math.cos(t*TAU)),2),35+12*Math.sin(t*TAU)]}
 ].map(v=>({...v,route:arcTable(v.fn)}));
 export function trafficAt(time,quality){
  const vehicles=[];

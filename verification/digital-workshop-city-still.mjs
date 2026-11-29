@@ -28,7 +28,7 @@ export function rasterStill(width,height,prototype='hybrid',chapter=0){
   const xmin=Math.max(0,Math.floor(Math.min(A.x,B.x,D.x))),xmax=Math.min(width-1,Math.ceil(Math.max(A.x,B.x,D.x)));
   const ymin=Math.max(0,Math.floor(Math.min(A.y,B.y,D.y))),ymax=Math.min(height-1,Math.ceil(Math.max(A.y,B.y,D.y)));
   if(xmin>xmax||ymin>ymax)return;
-  const l=unit([-.6,.9,.45]),diff=Math.max(0,dot(n,l)),base=col.map(v=>v*(.64+diff*.57));
+  const l=unit([-.6,.9,.45]),diff=Math.max(0,dot(n,l)),base=col.map(v=>v*(.80+diff*.72));
   for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){
    const a=edge(B,D,x+.5,y+.5)/area,b=edge(D,A,x+.5,y+.5)/area,c=1-a-b;
    if(a<0||b<0||c<0)continue;
@@ -45,8 +45,8 @@ export function rasterStill(width,height,prototype='hybrid',chapter=0){
     const lamp=h<.55?[.93,.68,.38]:[.19,.69,.84],on=fx>.19&&fx<.79&&fy>.24&&fy<.73&&h>.33;
     v=base.map((v,k)=>v*.8+(on?lamp[k]*(.38+.46*h)*.95:0));
    }
-   if(m===2)v=col.map(k=>k*.89);
-   const fog=clamp(1-Math.exp(-Math.hypot(...sub(cam.eye,p))*.0035),0,.92);
+   if(m===2)v=col.map(k=>k*.99);
+   const fog=clamp(1-Math.exp(-Math.hypot(...sub(cam.eye,p))*.0028),0,.92);
    for(let k=0;k<3;k++)rgb[i*3+k]=Math.round(clamp(mix(v[k],fogColor[k],fog))*255);
   }
  }

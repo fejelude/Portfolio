@@ -7,7 +7,6 @@ const smooth=n=>{const x=clamp(n);return x*x*(3-2*x);};
 const mix=(a,b,t)=>a+(b-a)*t;
 const rgba=hex=>hex.slice(1).match(/../g).map(n=>parseInt(n,16));
 const paletteChannels=PALETTES.map(rgba);
-const wrap=(n,max)=>((n%max)+max)%max;
 
 export function chapterColor(line,anchors){
   const next=anchors.findIndex(anchor=>anchor>line);
@@ -134,10 +133,11 @@ export function mountWorkshop(section){
       delete section.dataset.dwRunning;
     }
     // City and foreground share the owning scheduler but retain independent paint budgets.
+    if(!cityView)cityView={chapter:scene.chapter,px:0,py:0,width:0,height:0};
     if(animate){
       pan.x=mix(pan.x,pointer.x*.095,.12);pan.y=mix(pan.y,pointer.y*.12,.12);
-      cityView={chapter:scene.chapter,px:pan.x,py:pan.y};
-    }else if(!cityView||motionPreference.matches){cityView={chapter:scene.chapter,px:0,py:0};}
+      cityView.chapter=scene.chapter;cityView.px=pan.x;cityView.py=pan.y;
+    }
     const resized=cityView.width!==scene.width||cityView.height!==scene.height;
     cityView.width=scene.width;cityView.height=scene.height;
     if(city&&(animate||cityDirty||resized)){
