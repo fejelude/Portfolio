@@ -343,6 +343,50 @@ async function cycleEvidence(browser,name,profile,full){
  }
 }
 
+
+// Matched rainy-night pipeline studies on the actual page. The local diagnostics
+// select the same phase, weather and fixed quality; production remains adaptive.
+async function nextGenEvidence(browser){
+ const metrics=[];
+ for(const [name,profile] of [['desktop',profiles.desktop],['phone',profiles.phone],['landscape',profiles.landscape],['tablet',profiles.tablet]]){
+  const {width,height,mobile=false,dpr=1}=profile;
+  const modes=name==='desktop'?['baseline','direct','post','auto']:['auto'];
+  for(const mode of modes){
+   if(mode==='baseline'&&!base)continue;
+   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:mobile,isMobile:mobile,
+     ...(mode==='auto'&&name==='desktop'?{recordVideo:{dir:output,size:{width:960,height:600}}}:{})});
+   const page=await context.newPage(),video=page.video(),errors=[],warnings=[];
+   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')warnings.push(m.text());});
+   try{
+    const server=mode==='baseline'?routes[1]:routes[0];
+    await page.route('**/*',r=>r.request().url().startsWith(url(server))?r.continue():r.abort());
+    await page.goto(url(server)+'/?cityPhase=90&cityWeather=80&cityTier='+(name==='desktop'?2:1)+'&cityPipeline='+mode,{waitUntil:'domcontentloaded'});
+    await position(page,'#learning',.04);await cityReady(page);
+    const d=await diagnostic(page);assert.ok(d,'WebGL is required for pipeline evidence');
+    if(mode!=='baseline'){
+     assert.ok(d.weather.rain>.9&&d.weather.wetness>.9&&d.rainLines>0&&d.traffic.some(v=>v.mesh==='car'));
+     assert.equal(d.post,mode!=='direct');
+     if(name==='desktop'&&mode==='auto')assert.ok(d.reflection?.width>0&&d.reflection?.height>0);
+     if(mode==='post'||mode==='direct')assert.equal(d.reflection,null);
+    }
+    await photo(page,name+'-rain-'+mode);
+    await captureCity(page,name+'-rain-'+mode+'-geometry');
+    const stationary=await performanceSample(page),scroll=await performanceSample(page,true);
+    await position(page,'#dw-workflow',.10);await page.waitForTimeout(1400);
+    await photo(page,name+'-street-'+mode);
+    await captureCity(page,name+'-street-'+mode+'-geometry');
+    if(mode==='auto'&&name==='desktop'){
+     await page.waitForTimeout(6500);await position(page,'#dw-experiments',.12);await page.waitForTimeout(2000);
+     await position(page,'#goals',.15);await page.waitForTimeout(1200);await position(page,'#learning',.10);await page.waitForTimeout(1500);
+    }
+    assert.deepEqual(errors,[]);
+    metrics.push({name,mode,initial:d,final:await diagnostic(page),stationary,scroll,warnings});
+    console.log(JSON.stringify({name,mode,stationary,scroll,initial:d}));
+   }finally{await context.close();if(video){await video.saveAs(path.join(output,'rainy-night-scroll.webm'));await video.delete();}await fs.writeFile(path.join(output,'next-gen-metrics.json'),JSON.stringify(metrics,null,2));}
+  }
+ }
+}
+
 (async()=>{
   await fs.mkdir(output,{recursive:true});
   await Promise.all(routes.map(server=>new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))));
@@ -350,13 +394,17 @@ async function cycleEvidence(browser,name,profile,full){
   if(process.argv.includes('--local-cross'))delete engines.webkit;
   const results=[],failures=[];
   try{
+    if(process.argv.includes('--nextgen-only')){
+      const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+      try{await nextGenEvidence(browser);}catch(e){failures.push('next-generation: '+e.stack);console.error(failures.at(-1));}finally{await browser.close();}
+    }
     if(process.argv.includes('--cycle-only')){
       const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
       try{for(const [name,profile,full] of [['desktop',profiles.desktop,true],['phone',profiles.phone,false],['landscape',profiles.landscape,false]]){
         try{await cycleEvidence(browser,name,profile,full);}catch(e){failures.push(name+' cycle: '+e.stack);console.error(failures.at(-1));}
       }}finally{await browser.close();}
     }
-    for(const [engine,launcher] of (process.argv.includes('--cycle-only')?[]:Object.entries(engines))){
+    for(const [engine,launcher] of (process.argv.includes('--cycle-only')||process.argv.includes('--nextgen-only')?[]:Object.entries(engines))){
       const browser=await launcher.launch(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:engine==='firefox'?{firefoxUserPrefs:{'webgl.disabled':false,'webgl.force-enabled':true,'webgl.disable-fail-if-major-performance-caveat':true,'gfx.webrender.software':true}}:{});
       try{
         if(!process.argv.includes('--record-only')){
