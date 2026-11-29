@@ -723,14 +723,10 @@
       <div class="dw-scenery" aria-hidden="true">
         <div class="dw-city">
           <div class="dw-city-paint">
-            <picture class="dw-skyline">
-              <source media="(max-width: 650px) and (orientation: portrait)" srcset="assets/digital-workshop/city-portrait.webp">
-              <img src="assets/digital-workshop/city-wide.webp" alt="" decoding="async" loading="lazy" width="1440" height="960">
-            </picture>
-            <div class="dw-city-tint"></div>
+            <div class="dw-city-still"></div>
+            <canvas class="dw-city-canvas" aria-hidden="true" width="1" height="1"></canvas>
             <div class="dw-city-vignette"></div>
           </div>
-          <div class="dw-flight" data-dw-flight></div>
         </div>
       </div>
       <div class="container dw-content">

@@ -24,35 +24,20 @@
   isolation: isolate;
 }
 .dw-workshop[data-dw-enhanced] .dw-scenery { mask-image: none; }
-.dw-city-paint, .dw-skyline, .dw-skyline img, .dw-city-tint, .dw-flight, .dw-city-vignette {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.dw-city-paint,.dw-city-still,.dw-city-canvas,.dw-city-vignette{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
 }
-.dw-city-paint { background: #0d182c; }
-.dw-skyline img {
-  object-fit: cover;
-  object-position: 50% 45%;
-  transform: translate(var(--dw-pan-x, 0px), var(--dw-pan-y, 0px)) scale(1.055);
+.dw-city-paint{background:#101425}
+.dw-city-still{background:center center/cover no-repeat url('../assets/digital-workshop/city-32026-wide.png')}
+.dw-city-canvas{display:block;opacity:0}
+.dw-city-paint[data-city-ready] .dw-city-canvas{opacity:1}
+.dw-city-paint[data-city-ready] .dw-city-still{visibility:hidden;background-image:none}
+.dw-city-vignette{
+  background:linear-gradient(90deg,#080b1620,transparent 38%,transparent 76%,#080b1629),
+    linear-gradient(180deg,transparent 43%,#080b1630 70%,#080b1680);
 }
-.dw-city-tint {
-  background: linear-gradient(112deg, var(--dw-tint, #0b4872), transparent 69%);
-  opacity: .24;
-}
-.dw-city-vignette {
-  background: linear-gradient(90deg,#06132140,transparent 30%,transparent 70%,#0d122244),
-    linear-gradient(180deg,transparent 44%, #0b112672 76%, #0b1126ac 100%);
-}
-.dw-flight { overflow: hidden; }
-.dw-flight svg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: clamp(54px,11vw,166px);
-  height: auto;
-  pointer-events: none;
-  transform-origin: center;
+@media(max-aspect-ratio:4/5){
+  .dw-city-still{background-image:url('../assets/digital-workshop/city-32026-portrait.png')}
 }
 .dw-content { position: relative; width: min(92%,1116px); }
 .dw-entrance {
@@ -207,13 +192,11 @@
   }
   .dw-exhibits { gap: 86px; }
   .dw-choices button { flex: 1 1 115px; justify-content: start; }
-  .dw-flight svg { width: clamp(53px,23vw,104px); }
 }
 @media (max-height: 510px) and (orientation: landscape) {
   .dw-entrance { min-height: 390px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dw-skyline img { transform: none; }
   .dw-exhibit { transition:none; }
 }
 .dw-credit {
