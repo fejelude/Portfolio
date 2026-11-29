@@ -12,7 +12,7 @@ const surfaces = [
   ['.profile-header', 'motto', 'bottom'],
   ['.rc-image-frame', 'preview', 'inside'],
   ['.svc-row', 'workbench', 'bottom'],
-  ['#learning .bento-card', 'curriculum', 'top'],
+  ['#learning .dw-exhibit', 'curriculum', 'top'],
   ['#goals .goal-item', 'milestone', 'bottom'],
   ['#contact .method-card', 'contact', 'top'],
   ['.iw-card .iw-art-stage', 'world', 'inside'],

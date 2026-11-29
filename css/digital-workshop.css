@@ -1,0 +1,228 @@
+/* The shared home atmosphere owns the document wash. This sticky artwork is
+   clipped and dissolved inside the workshop chapter. */
+.feje-world-home .dw-workshop {
+  position: relative;
+  isolation: isolate;
+  padding-block: 0 clamp(96px, 12vw, 170px);
+  --dw-cyan: #82eaff;
+  --dw-ink: #f0f6ff;
+  --dw-muted: #c6d5e7;
+}
+.dw-scenery {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 100px, #000 calc(100% - 180px), transparent);
+}
+.dw-city {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+  isolation: isolate;
+}
+.dw-workshop[data-dw-enhanced] .dw-scenery { mask-image: none; }
+.dw-city-paint, .dw-skyline, .dw-skyline img, .dw-city-tint, .dw-flight, .dw-city-vignette {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dw-city-paint { background: #0d182c; }
+.dw-skyline img {
+  object-fit: cover;
+  object-position: 50% 45%;
+  transform: translate(var(--dw-pan-x, 0px), var(--dw-pan-y, 0px)) scale(1.055);
+}
+.dw-city-tint {
+  background: linear-gradient(112deg, var(--dw-tint, #0b4872), transparent 69%);
+  opacity: .24;
+}
+.dw-city-vignette {
+  background: linear-gradient(90deg,#06132140,transparent 30%,transparent 70%,#0d122244),
+    linear-gradient(180deg,transparent 44%, #0b112672 76%, #0b1126ac 100%);
+}
+.dw-flight { overflow: hidden; }
+.dw-flight svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(54px,11vw,166px);
+  height: auto;
+  pointer-events: none;
+  transform-origin: center;
+}
+.dw-content { position: relative; width: min(92%,1116px); }
+.dw-entrance {
+  display: grid;
+  justify-items: start;
+  align-content: end;
+  min-height: clamp(430px,72svh,760px);
+  padding: 38px 0 clamp(48px,8vw,102px);
+  color: var(--dw-ink);
+}
+.dw-kicker {
+  margin: 0 0 13px;
+  color: var(--dw-accent,var(--dw-cyan));
+  font: 650 .78rem/1.4 'Space Grotesk',system-ui,sans-serif;
+  letter-spacing: .16em;
+}
+.dw-entrance h2 {
+  max-width: 10ch;
+  margin: 0;
+  font: 750 clamp(3.35rem,8.8vw,8rem)/.90 'Space Grotesk',system-ui,sans-serif;
+  letter-spacing: -.075em;
+  text-wrap: balance;
+  text-shadow: 0 3px 24px #030817;
+}
+.dw-intro {
+  max-width: 33rem;
+  margin: 21px 0 0;
+  color: #eff6ff;
+  font-size: clamp(1rem,1.8vw,1.21rem);
+  line-height: 1.55;
+  text-shadow: 0 2px 12px #040816, 0 2px 3px #040816;
+}
+.dw-motion {
+  margin-top: 16px;
+  min-height: 42px;
+  padding: 7px 12px;
+  border: 1px solid #7091ac;
+  border-radius: 5px;
+  color: #e9f7ff;
+  background: #0b1929ee;
+  font: inherit;
+  cursor: pointer;
+}
+.dw-exhibits { display: grid; gap: clamp(44px,9vw,120px); }
+.dw-exhibit {
+  --dw-accent: #83defd;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr);
+  grid-template-areas: "copy art" "choices choices";
+  align-items: center;
+  gap: clamp(18px,3vw,36px);
+  padding: clamp(18px,3.2vw,40px);
+  border: 1px solid #6888a879;
+  border-inline-start: 3px solid var(--dw-accent);
+  background: linear-gradient(121deg,#101b2bf7,#11182cea);
+  box-shadow: 0 24px 55px #03081938;
+  border-radius: 7px;
+  transition: border-color .25s;
+  scroll-margin-block-start: 86px;
+}
+.dw-exhibit:hover, .dw-exhibit:focus-within { border-color: var(--dw-accent); }
+.dw-exhibit[data-dw-exhibit="workflow"] {
+  --dw-accent: #c9b1fd;
+  grid-template-columns: minmax(0,1.1fr) minmax(0,.9fr);
+  grid-template-areas: "art copy" "choices choices";
+}
+.dw-exhibit[data-dw-exhibit="experiments"] { --dw-accent: #f8b68e; }
+.dw-copy { grid-area: copy; }
+.dw-copy h3 {
+  color: var(--dw-ink);
+  font: 700 clamp(1.75rem,4vw,3rem)/1.03 'Space Grotesk',system-ui,sans-serif;
+  letter-spacing: -.045em;
+  margin: 0 0 14px;
+}
+.dw-copy > p:last-child { margin: 0; color: var(--dw-muted); line-height: 1.62; }
+.dw-display {
+  grid-area: art;
+  margin: 0;
+  min-width: 0;
+  border: 1px solid #627b9b95;
+  background: #090f20;
+  clip-path: polygon(0 0, calc(100% - 11px) 0,100% 11px,100% 100%,11px 100%,0 calc(100% - 11px));
+}
+.dw-stage {
+  position: relative;
+  aspect-ratio: 216/112;
+  background: center / cover no-repeat url('../assets/digital-workshop/engines.webp'), #0c1729;
+}
+[data-dw-exhibit="workflow"] .dw-stage { background-image: url('../assets/digital-workshop/workflow.webp'); }
+[data-dw-exhibit="experiments"] .dw-stage { background-image: url('../assets/digital-workshop/experiments.webp'); }
+.dw-stage canvas { position:absolute; inset:0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events:none; }
+.dw-stage:has(canvas:not([hidden])) { background-image:none; }
+.dw-display figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap:12px;
+  min-height: 34px;
+  align-items:center;
+  padding: 5px 12px;
+  border-top: 1px solid #435370;
+  color: var(--dw-muted);
+  font-family: ui-monospace,monospace;
+  font-size: .79rem;
+}
+.dw-display [data-dw-count] { color: var(--dw-accent); white-space: nowrap; }
+.dw-choices {
+  grid-area: choices;
+  display:flex;
+  flex-wrap:wrap;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid #49577189;
+}
+.dw-choices button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 10px;
+  min-height: 44px;
+  border: 1px solid #54677f;
+  border-radius: 4px;
+  background: #0a1425;
+  color: #dbe8f8;
+  font: 600 .84rem/1.15 'Space Grotesk',system-ui,sans-serif;
+  cursor: pointer;
+}
+.dw-choices button:not(:disabled):hover,
+.dw-choices button[aria-pressed="true"] {
+  color: #fff;
+  border-color: var(--dw-accent);
+  background: #253652;
+}
+.dw-choices button:active, .dw-motion:active { translate: 0 1px; }
+.dw-choices button:disabled { cursor: default; }
+.dw-choices img { width: 19px; height: 19px; object-fit: contain; flex: none; }
+.dw-experiment-mark {
+  width: 8px; height: 8px;
+  background: var(--dw-accent);
+  clip-path: polygon(0 0,65% 0,100% 35%,100% 100%,35% 100%,0 65%);
+}
+.dw-choices button:focus-visible,.dw-motion:focus-visible { outline: 2px solid var(--dw-accent,#82eaff); outline-offset: 3px; }
+.dw-motion[hidden], .dw-stage canvas[hidden] { display:none; }
+@media (max-width: 650px) {
+  .dw-content { width: min(91%, 540px); }
+  .dw-entrance { min-height: clamp(380px,70svh,600px); padding-bottom: 49px; }
+  .dw-entrance h2 { font-size: clamp(3rem,13vw,5.2rem); }
+  .dw-exhibit,.dw-exhibit[data-dw-exhibit="workflow"] {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-areas: "copy" "art" "choices";
+  }
+  .dw-exhibits { gap: 86px; }
+  .dw-choices button { flex: 1 1 115px; justify-content: start; }
+  .dw-flight svg { width: clamp(53px,23vw,104px); }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .dw-entrance { min-height: 390px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dw-skyline img { transform: none; }
+  .dw-exhibit { transition:none; }
+}
+.dw-credit {
+  grid-column: 1 / -1;
+  margin: -6px 0 0;
+  color: #aebbd0;
+  font-size: .76rem;
+  line-height: 1.4;
+}
+#dw-engines .dw-choices button:first-child { color: #a6e5ff; }
+#dw-engines .dw-choices button:nth-child(2) { color: #e3ebf3; }
+#dw-engines .dw-choices button:nth-child(3) { color: #e0d1ff; }
