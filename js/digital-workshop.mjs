@@ -63,7 +63,8 @@ export function mountWorkshop(section){
     motion.setAttribute('aria-pressed',String(paused));
     motion.title=paused?'Resume workshop motion':'Pause workshop motion';
     previous=null;drawAt=-Infinity;
-    if(motionPreference.matches){cityView=null;cityDirty=true;}
+    cityDirty=true;
+    if(motionPreference.matches){cityView=null;}
     request();
   }
   function measure(){

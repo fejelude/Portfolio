@@ -1,19 +1,22 @@
 import {buildCity,camera,viewProjection,unit,dot,sub,mix} from '../js/digital-workshop-city-geometry.mjs';
 import {trainMesh,shuttleMesh,trafficAt,modelMatrix,rotorMesh,innerRotorMesh} from '../js/digital-workshop-city-traffic.mjs';
 
+import {cityLighting} from '../js/digital-workshop-city-lighting.mjs';
+
 // Offline depth-buffered still renderer for the identical city geometry.
 // Deliberately approximates the GPU lighting without relying on WebGL.
-export function rasterStill(width,height,prototype='hybrid',chapter=0){
+export function rasterStill(width,height,prototype='hybrid',chapter=0,time=90){
+ const light=cityLighting(time);
  const aspect=width/height,cam=camera(aspect,chapter),vp=viewProjection(cam,aspect);
  const rgb=new Uint8Array(width*height*3),depth=new Float32Array(width*height);depth.fill(Infinity);
  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
  const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
  const hash=(x,y)=>{const f=v=>v-Math.floor(v),a=[f(x*.1031),f(y*.1031),f(x*.1031)];const d=a[0]*(a[1]+33.33)+a[1]*(a[2]+33.33)+a[2]*(a[0]+33.33);return f((a[0]+a[1]+2*d)*(a[2]+d));};
- const fogColor=[mix(.076,.15,chapter/3),mix(.096,.092,chapter/3),mix(.17,.18,chapter/3)];
+ const fogColor=light.fog;
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
   const u=x/width,v=1-y/height,f=smooth((v-.05)/.95),cloud=Math.sin(u*8+v*13)+.45*Math.sin(u*14-v*23);
   const glow=Math.exp(-Math.hypot((u-.74)*aspect,v-.82)*8),c=smooth((cloud-.56)/.34)*smooth((v-.25)/.43)*(1-smooth((v-.7)/.3));
-  const sky=[mix(.17,.035,f)+.06*c+.16*glow,mix(.19,.043,f)+.045*c+.13*glow,mix(.30,.09,f)+.09*c+.10*glow];
+  const sky=light.horizon.map((v,k)=>mix(v,light.zenith[k],f)+light.cloud[k]*c*.19+light.disk[k]*glow*.13);
   for(let k=0;k<3;k++)rgb[(y*width+x)*3+k]=Math.round(clamp(sky[k])*255);
  }
  const project=p=>{
@@ -28,7 +31,7 @@ export function rasterStill(width,height,prototype='hybrid',chapter=0){
   const xmin=Math.max(0,Math.floor(Math.min(A.x,B.x,D.x))),xmax=Math.min(width-1,Math.ceil(Math.max(A.x,B.x,D.x)));
   const ymin=Math.max(0,Math.floor(Math.min(A.y,B.y,D.y))),ymax=Math.min(height-1,Math.ceil(Math.max(A.y,B.y,D.y)));
   if(xmin>xmax||ymin>ymax)return;
-  const diff=Math.max(0,dot(n,[-.48,.73,.48])),base=col.map(v=>v*(.73+diff*.65));
+  const diff=Math.max(0,dot(n,light.direction)),base=col.map((v,k)=>v*(light.ambient[k]+light.key[k]*diff*.92)*1.32);
   for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){
    const a=edge(B,D,x+.5,y+.5)/area,b=edge(D,A,x+.5,y+.5)/area,c=1-a-b;
    if(a<0||b<0||c<0)continue;
@@ -43,10 +46,11 @@ export function rasterStill(width,height,prototype='hybrid',chapter=0){
     const gx=u/spacing,gy=p[1]/story,fx=gx-Math.floor(gx),fy=gy-Math.floor(gy);
     const h=hash(Math.floor(gx)+Math.floor(p[2]*.035),Math.floor(gy)+Math.floor(p[0]*.035));
     const lamp=h<.57?[.95,.68,.37]:[.23,.73,.85],edge=type===0?.20:type===1?.12:.27,on=fx>edge&&fx<1-edge&&fy>.22&&fy<(type<3?.75:.56)&&h>.37;
-    v=base.map((v,k)=>v*.8+(on?lamp[k]*(.38+.46*h)*.95:0));
+    v=base.map((v,k)=>v*.8+(on?lamp[k]*(.38+.46*h)*.95*light.neon:0));
    }
-   if(m>1.5)v=col.map(k=>k*(m===3?.78:1));
-   const distance=Math.hypot(...sub(cam.eye,p)),fog=clamp(1-1/(1+distance*.0031+distance*distance*.000004),0,.91);
+   if(m>1.5&&m<4.5)v=col.map(k=>k*(m===3?.78:1)*(.24+.76*light.neon));
+   if(m>4.5)v=col.map((k,i)=>k*(light.ambient[i]+light.key[i]*diff*.74)*(.82+.18*light.day));
+   const distance=Math.hypot(...sub(cam.eye,p)),fog=clamp((1-1/(1+distance*.0022+distance*distance*.0000025))*(m>4.5?.86:1)+(m>5.05?.11:0),0,.91);
    for(let k=0;k<3;k++)rgb[i*3+k]=Math.round(clamp(mix(v[k],fogColor[k],fog))*255);
   }
  }

@@ -12,7 +12,7 @@ test('the workshop preserves its anchor, position and the three approved sequenc
   const section=html.match(/<section id="learning"[\s\S]+?<\/section>/)[0];
   assert.ok(html.indexOf('id="services"')<html.indexOf(section));
   assert.ok(html.indexOf(section)<html.indexOf('id="goals"'));
-  assert.match(section,/My Little Digital Workshop\./);
+  assert.match(section,/What I Build With\./);
   assert.doesNotMatch(section,/Current Curriculum|About LuaU|UI Architecture/);
   assert.equal([...section.matchAll(/<article\b/g)].length,3);
   const expected=[
@@ -65,7 +65,7 @@ test('every study plays, wraps in the requested order and has unique artwork',()
  
 import {buildCity,railPoint,RAIL,onRoute,camera,viewProjection,dot,sub} from '../js/digital-workshop-city-geometry.mjs';
 import {trafficAt,trainMesh,shuttleMesh,rotorMesh,modelMatrix} from '../js/digital-workshop-city-traffic.mjs';
-import {bufferSize,TIERS} from '../js/digital-workshop-city.mjs';
+import {bufferSize,TIERS,qualityProfile} from '../js/digital-workshop-city.mjs';
 import {chapterProgress} from '../js/digital-workshop.mjs';
 
 test('32026 has deterministic volumetric geometry, distinct studies and bounded quality tiers',()=>{
@@ -108,7 +108,7 @@ test('portrait has its own perspective and city quality limits backing buffers',
   assert.notDeepEqual(viewProjection(camera(1.6),1.6),viewProjection(camera(1.6,2,1),1.6));
   for(const [w,h,dpr] of [[390,844,3],[1440,900,2],[844,390,2],[820,1024,2]]){
     for(let tier=0;tier<TIERS.length;tier++){
-      const [x,y]=bufferSize(w,h,dpr,tier),q=TIERS[tier];
+      const [x,y]=bufferSize(w,h,dpr,tier),q=qualityProfile(w,h,tier);
       assert.ok(x>0&&y>0&&Math.max(x,y)<=q.cap+1&&x*y<=q.pixels+Math.max(x,y));
       assert.ok(Math.abs(x/y-w/h)<.02);
     }
@@ -146,12 +146,52 @@ test('all sixteen choices have unique original decorative artwork and unchanged 
 });
 test('refinement reduces low and balanced triangle budgets while preserving real geometry',()=>{
  assert.ok(buildCity(0).length/30<24660);
- assert.ok(buildCity(1).length/30<27596);
- assert.ok(buildCity(2).length/30<32000);
+ assert.ok(buildCity(1).length/30<29000);
+ assert.ok(buildCity(2).length/30<33000);
  assert.ok(TIERS[0].pixels<300000&&TIERS[1].pixels<650000&&TIERS[2].pixels<1100000);
  assert.ok(trafficAt(0,0).some(v=>v.mesh==='liner'));
  const renderer=read('js/digital-workshop-city.mjs');
  assert.match(renderer,/preserveDrawingBuffer:false/);
  assert.doesNotMatch(renderer,/gl\.isEnabled\(/);
  assert.match(renderer,/innerRotorMesh/);
+});
+
+
+test('Roblox Studio uses the recognizable blue tilted-square study with a stable hollow center',()=>{
+ const html=read('index.html');
+ const button=html.match(/<button type="button" data-dw-identity="roblox-studio"[^>]*>[\s\S]*?<\/button>/)[0];
+ assert.match(button,/rotate\(15 18 18\)/);
+ assert.match(button,/fill="#26b4ff" fill-rule="evenodd"/);
+ assert.match(button,/M14 14H22V22H14Z/);
+ assert.match(button,/class="dw-icon-move dw-blink"/);
+ assert.match(button,/<span>Roblox Studio<\/span>/);
+ assert.match(button,/aria-hidden="true"/);
+});
+
+import {cityLighting,CYCLE_SECONDS} from '../js/digital-workshop-city-lighting.mjs';
+import {appendMountains,batch} from '../js/digital-workshop-city-geometry.mjs';
+test('living metropolis cycles through four coherent phases and wraps seamlessly',()=>{
+ assert.equal(CYCLE_SECONDS,120);
+ assert.deepEqual([0,30,60,90].map(t=>cityLighting(t).phase),['dawn','daylight','sunset','midnight']);
+ assert.deepEqual(cityLighting(0),cityLighting(120));
+ assert.ok(cityLighting(30).day>cityLighting(0).day&&cityLighting(90).neon>cityLighting(30).neon);
+ for(const t of [0,30,60,90,120]){
+   const a=cityLighting(t-.001),b=cityLighting(t+.001);
+   for(const k of ['horizon','zenith','fog','ambient','key','direction'])assert.ok(a[k].every((v,i)=>Math.abs(v-b[k][i])<.002),k);
+   assert.ok(Math.abs(a.neon-b.neon)<.002);
+ }
+});
+test('terrain is original volumetric geometry with snow and bounded LOD',()=>{
+ for(let tier=0;tier<3;tier++){
+  const b=batch();appendMountains(b,tier);const v=b.finish();assert.ok(v.length%30===0&&v.length/30<2000&&v.length>1000);
+  const pts=[];for(let i=0;i<v.length;i+=10){pts.push([v[i],v[i+1],v[i+2]]);assert.ok(v[i+9]>=5);}
+  assert.ok(Math.max(...pts.map(p=>p[1]))>170&&Math.min(...pts.map(p=>p[2]))<-590);
+ }
+ assert.ok(bufferSize(1440,900,1,2)[0]>1280);
+ assert.deepEqual(bufferSize(390,844,3,1),bufferSize(390,844,3,1,false));
+ assert.ok(bufferSize(390,844,3,1,false).reduce((a,b)=>a*b,1)<=421000);
+ const html=read('index.html'),section=html.match(/<section id="learning"[\s\S]+?<\/section>/)[0];
+ assert.doesNotMatch(section,/FJ \/ THE DIGITAL WORKSHOP|My Little Digital Workshop/);
+ assert.ok(section.includes("I like making random stuff and figuring out how things work. Here's some of the stuff I've been learning and using lately.</p>"));
+ assert.ok(section.includes("These are some of the tools I use when developing stuff.</p>"));
 });

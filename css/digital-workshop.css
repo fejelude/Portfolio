@@ -268,3 +268,10 @@
 }
 @media(max-width:360px){.dw-choices button{font-size:.69rem;gap:4px;padding-inline:4px;grid-template-columns:28px minmax(0,1fr)}.dw-choices button:has(.dw-reference-mark){grid-template-columns:28px minmax(0,1fr)}.dw-choice-art{width:28px;height:28px}}
 @media(prefers-reduced-motion:reduce){.dw-choices button,.dw-motion{transition:none}.dw-choices button:active,.dw-motion:active{translate:none}}
+
+/* Living Metropolis: retain the accessible motion toggle beside the heading. */
+.dw-entrance .dw-entrance-line{align-items:center;gap:10px;max-width:100%;margin:0;min-height:0}
+.dw-entrance .dw-entrance-line h2{max-width:16ch;font-size:clamp(3rem,6.4vw,6.4rem);line-height:.98;color:#edf7fb;text-shadow:0 2px 4px #060b15,0 3px 20px #060b15,0 0 45px #060b15}
+.dw-entrance .dw-motion{align-self:flex-end;color:#e0f5ff;background:#0a1525b3;box-shadow:0 2px 10px #060b1566}
+.dw-entrance .dw-intro{text-shadow:0 2px 3px #040816,0 0 12px #040816,0 0 24px #040816}
+@media(max-width:650px){.dw-entrance .dw-entrance-line{gap:4px}.dw-entrance .dw-entrance-line h2{font-size:clamp(2.65rem,10.8vw,4.3rem);max-width:12ch}}

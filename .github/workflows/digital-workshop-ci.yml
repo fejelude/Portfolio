@@ -35,7 +35,7 @@ jobs:
       - run: npx playwright install --with-deps chromium firefox webkit
       - name: Verify responsive views and capture animations against main
         env:
-          BASE_REVISION: ${{ github.event.pull_request.base.sha || '4dffcc0881bd5ce70d144aa0251023bab1b5ae87' }}
+          BASE_REVISION: ${{ github.event.pull_request.base.sha || '98d509e1648cf296002946ebd3d436d9014b634b' }}
         run: |
           git worktree add --detach "$RUNNER_TEMP/workshop-base" "$BASE_REVISION"
           node verification/digital-workshop-smoke.cjs "$RUNNER_TEMP/workshop-base" --cross-engine --record
@@ -43,4 +43,22 @@ jobs:
         if: always()
         with:
           name: digital-workshop-browser-evidence
+          path: verification/digital-workshop-results/
+
+  atmospheric-cycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Record real-time atmospheric cycle and responsive phase captures
+        run: node verification/digital-workshop-smoke.cjs . --cycle-only
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: living-metropolis-atmospheric-cycle
           path: verification/digital-workshop-results/
