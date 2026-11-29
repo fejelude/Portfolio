@@ -58,6 +58,26 @@ export function appendUrban(b,quality){
   for(let x=-142;x<=142;x+=10)if(Math.abs(x)>15)flat(x,z,3,.14,.025,0xc0c7ce,0);
   for(const s of [-1,1])for(let i=0;i<12;i++)flat(-9.4+i*1.7,z+s*7,.77,2.7,.03,0xc9c8be,0);
  }
+ // Commercial arcade: a continuous, lane-facing building frontage at the base of the civic terraces.
+ for(const side of [-1,1])for(let i=0;i<5;i++){
+  const z=35-i*19,facade=side*14.3,h=5.7+(i%3)*1.55,d=12+(i%2)*2.4,x=side*18.0;
+  box(x,h*.5,z,6.6,h,d,0x4b5360);
+  // Window bays on the real frontage. Dark reveals, glazed rooms, structural mullions.
+  box(facade,h*.37,z,.33,h*.64,d*.89,0x344c60,1.1+(i%3)*.1);
+  box(facade-side*.21,.14,z,.43,.28,d*.94,0x8c98a2);
+  for(const k of [-1,1])box(facade-side*.18,h*.37,z+k*d*.44,.46,h*.74,.45,0x78818b);
+  const signColor=[0x4acde8,0xe8b46b,0xca63c8,0x8a9ff0,0x84e3c5][(i+(side>0?2:0))%5];
+  box(facade-side*.15,h*.75,z,.40,1.05,d*.84,0x171f30);
+  box(facade-side*.38,h*.75,z,.13,.72,d*.77,signColor,2.2);
+  // Recessed canopy and a lit underside frame the sheltered sidewalk.
+  box(facade-side*.92,h*.56,z,2.3,.24,d*.96,0x394655);
+  box(facade-side*1.9,h*.54,z,.16,.12,d*.93,signColor,2.2);
+  if(quality>0){
+   for(const k of [-1,1])box(facade-side*.1,h*.13,z+k*d*.27,.25,1.28,.92,0x94a0ab);
+   box(x,h+.48,z,3.2,.9,3.9,0x65717e);
+   for(const k of [-1,0,1])box(x,h+.99,z+k*.9,2.8,.16,.35,0x374653);
+  }
+ }
  // Pedestrian safety islands and tactile boarding ramps outside both lanes.
  for(const z of [ROAD.front,ROAD.back])for(const s of [-1,1]){
   box(s*14,.16,z,3,.32,5,0x727a83,6.1);

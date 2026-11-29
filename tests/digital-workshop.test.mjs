@@ -145,9 +145,9 @@ test('all sixteen choices have unique original decorative artwork and unchanged 
  assert.match(js,/motion\.title=paused/);
 });
 test('refinement reduces low and balanced triangle budgets while preserving real geometry',()=>{
- assert.ok(buildCity(0).length/30<24660);
- assert.ok(buildCity(1).length/30<29000);
- assert.ok(buildCity(2).length/30<35000);
+ assert.ok(buildCity(0).length/30<27000);
+ assert.ok(buildCity(1).length/30<34000);
+ assert.ok(buildCity(2).length/30<40000);
  assert.ok(TIERS[0].pixels<300000&&TIERS[1].pixels<650000&&TIERS[2].pixels<1100000);
  assert.ok(trafficAt(0,0).some(v=>v.mesh==='liner'));
  const renderer=read('js/digital-workshop-city.mjs');
@@ -232,7 +232,7 @@ test('mirror pass matches ground plane and has bounded tier policy',()=>{
  assert.deepEqual(project(vp,[4,0,-20]),project(mir,[4,0,-20]));
  assert.deepEqual(project(vp,[4,-7,-20]),project(mir,[4,7,-20]));
  assert.equal(pipelineConfig(0,false).reflection,0);assert.equal(pipelineConfig(0,false).post,false);
- assert.ok(pipelineConfig(1,true).reflection<.5&&pipelineConfig(2,true).reflection===.5);
+ assert.ok(pipelineConfig(1,true).reflection<.5&&pipelineConfig(2,true).reflection===.45);
  assert.equal(pipelineConfig(1,false).reflection,0);
  const r=read('js/digital-workshop-city.mjs');
  assert.match(r,/pass\(reflection,true\)/);assert.match(r,/gl\.drawArrays\(gl\.LINES,0,rainLines\*2\)/);

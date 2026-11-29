@@ -4,7 +4,7 @@ export function mirrorProjection(vp){
  const out=new Float32Array(vp);for(let i=4;i<8;i++)out[i]=-out[i];return out;
 }
 export function pipelineConfig(tier,desktop){
- return {reflection:tier===2?.5:tier===1&&desktop?.32:0,post:tier>0,bloom:tier===2?.32:.20,hdr:tier===2&&desktop};
+ return {reflection:tier===2?(desktop?.45:.25):tier===1&&desktop?.28:0,post:tier===2||tier===1&&desktop,bloom:tier===2?.36:.20,hdr:tier===2&&desktop};
 }
 export class CityPipeline{
  constructor(gl,program){

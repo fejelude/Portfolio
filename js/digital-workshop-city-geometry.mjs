@@ -130,6 +130,14 @@ export function buildCity(quality=1,prototype='hybrid'){
   }
   beam([x,h+5,z],[x,h+22,z],1,1,C.roof);box(x,h+22,z,2,.8,2,a,4);
   for(const s of [-1,1]){beam([x+s*w*.24,h*.71,z+d*.27],[x+s*w*.35,h*.93,z+d*.29],1.1,1.1,C.roof);box(x+s*w*.34,h*.94,z+d*.30,.5,2.7,.65,a,3);}
+  if(quality>0){
+   // Landmark-specific framed transit / civic information panels, not imported ads.
+   const signX=x-Math.sign(x)*w*.29,signZ=z+d*.51;
+   box(signX,h*.48,signZ,3.7,13,.7,C.base);
+   box(signX,h*.48,signZ+.39,2.8,11.8,.18,a,2.2);
+   for(const k of [0,1,2])box(x+w*.30,h*.13+k*1.8,signZ,3.1,.45,.65,C.roof);
+   if(quality===2){for(const k of [-1,1]){box(x+k*w*.17,h+1,z,2.8,3.2,3.6,C.metal);box(x+k*w*.17,h+2.7,z,2.5,.22,3,C.gold,2.2);}}
+  }
   // Floating exchange platforms, underside trusses and docking lights.
   if(dense){const px=x+Math.sign(x)*13,y=h*.42;
    tower(px,z,[[y-7,8,9],[y-3,21,19],[y,25,22],[y+2,25,22]],C.metal);
@@ -215,10 +223,12 @@ export function buildCity(quality=1,prototype='hybrid'){
 // Camera is deliberately framed for portrait rather than cropping the wide view.
 export function camera(aspect,chapter=0,px=0,py=0){
  const portrait=aspect<.8,wide=aspect>1.8;
- const descent=Math.sin(Math.PI*Math.min(3,Math.max(0,chapter))/3);
- const eye=[(portrait?-3:4)+chapter*3.2+px*2.6, (portrait?48:54)-descent*(portrait?12:25)+chapter*2+py, (portrait?153:wide?118:125)-descent*16];
- const target=[portrait?4:10+chapter*2,(portrait?56:48)-descent*22+chapter*2,-100-chapter*13];
- return {eye,target,fov:portrait?61:wide?48:48,near:.8,far:1050};
+ // The middle exhibits descend into the civic avenue, exposing road reflections,
+ // storefronts and underside of the rail exchange. Entrance/exit retain the gate skyline.
+ const descent=Math.pow(Math.max(0,Math.sin(Math.PI*Math.min(3,Math.max(0,chapter))/3)),.8);
+ const eye=[(portrait?-3:4)*(1-descent)+chapter*1.35+px*1.5,(portrait?48:54)-descent*(portrait?38:48)+chapter*1.6+py*.5,(portrait?153:wide?118:125)-descent*(portrait?62:66)];
+ const target=[(portrait?4:10)*(1-descent)+chapter*1.3,(portrait?56:48)-descent*23+chapter*1.5,-100-chapter*10];
+ return {eye,target,fov:(portrait?61:48)+descent*(portrait?5:10),near:.65,far:1050};
 }
 export function viewProjection(cam,aspect){
  const z=unit(sub(cam.eye,cam.target)),x=unit(cross([0,1,0],z)),y=cross(z,x);
