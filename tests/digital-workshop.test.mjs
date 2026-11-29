@@ -21,7 +21,7 @@ test('the workshop preserves its anchor, position and the three approved sequenc
     ['Automotive Engineering','Horology','Architecture','Interactive Worlds','Digital Construction']
   ];
   for(const [i,article] of [...section.matchAll(/<article[\s\S]+?<\/article>/g)].entries()){
-    const labels=[...article[0].matchAll(/<button[^>]*>[\s\S]*?<span>([^<]+)<\/span><\/button>/g)].map(match=>match[1]);
+    const labels=[...article[0].matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map(match=>match[1].match(/<span>([^<]+)<\/span>/)?.[1]);
     assert.deepEqual(labels,expected[i]);
   }
   for(const [,file] of section.matchAll(/(?:src|srcset)="(assets\/digital-workshop\/[^"]+)"/g)){
