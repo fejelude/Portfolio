@@ -61,7 +61,7 @@ export function mountWorkshop(section){
   function refreshMotion(){
     motion.hidden=motionPreference.matches;
     motion.setAttribute('aria-pressed',String(paused));
-    motion.textContent=paused?'Resume workshop motion':'Pause workshop motion';
+    motion.title=paused?'Resume workshop motion':'Pause workshop motion';
     previous=null;drawAt=-Infinity;
     if(motionPreference.matches){cityView=null;cityDirty=true;}
     request();
@@ -95,6 +95,7 @@ export function mountWorkshop(section){
     needsMeasure=false;
   }
   function stop(){
+    for(const entry of entries)entry.el.removeAttribute('data-dw-active');
     if(frame)win.cancelAnimationFrame(frame);
     frame=0;previous=null;
     delete section.dataset.dwRunning;city?.stop();
@@ -118,6 +119,7 @@ export function mountWorkshop(section){
     const dt=previous===null?0:Math.min(.5,(now-previous)/1000);
     previous=now;
     const entry=scene.nearest;
+    for(const item of entries)item.el.toggleAttribute('data-dw-active',animate&&item===entry);
     if(animate){
       time+=dt;
       if(entry)entry.seconds+=dt;
