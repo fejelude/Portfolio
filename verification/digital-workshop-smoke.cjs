@@ -104,6 +104,13 @@ async function verify(browser,name,profile,engine){
       await page.waitForFunction(group=>!document.querySelector('#dw-'+group+' canvas').hidden,group);
       const buttons=card.locator('button');
       assert.deepEqual((await buttons.allTextContents()).map(x=>x.trim()),expected[i]);
+      if(name==='desktop'&&i===0){
+        await page.waitForFunction(()=>document.body.hasAttribute('data-living-desktop'));
+        await card.hover({position:{x:20,y:20}});
+        const hover=card.locator('.living-decoration[data-lit]');
+        await hover.waitFor({state:'attached'});
+        assert.equal(await hover.evaluate(el=>el.offsetParent===el.parentElement),true);
+      }
       for(const [j,label] of expected[i].entries()){
         const button=buttons.nth(j);
         if(mobile)await button.tap();

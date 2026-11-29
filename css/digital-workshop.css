@@ -99,6 +99,7 @@
 .dw-exhibits { display: grid; gap: clamp(44px,9vw,120px); }
 .dw-exhibit {
   --dw-accent: #83defd;
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr);
   grid-template-areas: "copy art" "choices choices";
