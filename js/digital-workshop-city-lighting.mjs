@@ -20,5 +20,13 @@ export function cityLighting(time){
  out.sunVisible=clamp((out.sun[1]+.025)/.12);
  out.moonVisible=(1-out.day)*(1-out.day)*clamp((out.moon[1]+.02)/.14);
  out.direction=unit(out.sun.map((v,j)=>lerp(out.moon[j],v,out.sunVisible)));
+ // Independent periodic circuits. Office occupancy peaks in daylight, homes after work.
+ // Navigation and station infrastructure never switch off.
+ const pulse=(t,c,w)=>{const d=Math.abs(((t-c+60+120)%120)-60);return 1-clamp(d/w)**2;};
+ out.interior=.53+.18*pulse(seconds,28,49)+.18*pulse(seconds,67,39);
+ out.transit=.68+.20*pulse(seconds,18,38)+.22*pulse(seconds,65,38);
+ out.signage=.52+.42*(1-out.day);
+ out.street=.22+.72*(1-out.day);
+ out.exterior=.40+.58*(1-out.day);
  return out;
 }

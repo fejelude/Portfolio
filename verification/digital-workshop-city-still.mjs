@@ -1,5 +1,5 @@
 import {buildCity,camera,viewProjection,unit,dot,sub,mix} from '../js/digital-workshop-city-geometry.mjs';
-import {trainMesh,shuttleMesh,trafficAt,modelMatrix,rotorMesh,innerRotorMesh} from '../js/digital-workshop-city-traffic.mjs';
+import {trainMesh,shuttleMesh,trafficAt,modelMatrix,rotorMesh,innerRotorMesh,groundTrafficAt,groundCarMesh} from '../js/digital-workshop-city-traffic.mjs';
 
 import {cityLighting} from '../js/digital-workshop-city-lighting.mjs';
 
@@ -45,12 +45,13 @@ export function rasterStill(width,height,prototype='hybrid',chapter=0,time=90){
     const type=Math.round((m-1)*10),u=Math.abs(n[2])>.65?p[0]:p[2],spacing=[2.6,4.2,2,6.1][type]||2.6,story=[3.8,3.8,5.5,4.7][type]||3.8;
     const gx=u/spacing,gy=p[1]/story,fx=gx-Math.floor(gx),fy=gy-Math.floor(gy);
     const h=hash(Math.floor(gx)+Math.floor(p[2]*.035),Math.floor(gy)+Math.floor(p[0]*.035));
-    const lamp=h<.57?[.95,.68,.37]:[.23,.73,.85],edge=type===0?.20:type===1?.12:.27,on=fx>edge&&fx<1-edge&&fy>.22&&fy<(type<3?.75:.56)&&h>.37;
-    v=base.map((v,k)=>v*.8+(on?lamp[k]*(.38+.46*h)*.95*light.neon:0));
+    const lamp=h<.57?[.95,.68,.37]:[.23,.73,.85],edge=type===0?.20:type===1?.12:.27,on=fx>edge&&fx<1-edge&&fy>.22&&fy<(type<3?.75:.56)&&h<.46+.39*light.neon;
+    v=base.map((v,k)=>v*.8+(on?lamp[k]*(.49+.76*light.neon)*.72:0));
    }
-   if(m>1.5&&m<4.5)v=col.map(k=>k*(m===3?.78:1)*(.24+.76*light.neon));
-   if(m>4.5)v=col.map((k,i)=>k*(light.ambient[i]+light.key[i]*diff*.74)*(.82+.18*light.day));
-   const distance=Math.hypot(...sub(cam.eye,p)),fog=clamp((1-1/(1+distance*.0022+distance*distance*.0000025))*(m>4.5?.86:1)+(m>5.05?.11:0),0,.91);
+   if(m>1.5&&m<4.5)v=col.map(k=>k*(m===3?.78:1)*(.49+.93*light.neon));
+   if(m>4.5&&m<5.5)v=col.map((k,i)=>k*(light.ambient[i]+light.key[i]*diff*.74)*(.82+.18*light.day));
+   if(m>5.5){const grain=hash(Math.floor(p[0]*2),Math.floor(p[2]*2));v=base.map(k=>k*(.71+grain*.33));}
+   const distance=Math.hypot(...sub(cam.eye,p)),fog=clamp((1-1/(1+distance*.0022+distance*distance*.0000025))*(m>4.5&&m<5.5?.86:1)+(m>5.05&&m<5.5?.11:0),0,.91);
    for(let k=0;k<3;k++)rgb[i*3+k]=Math.round(clamp(mix(v[k],fogColor[k],fog))*255);
   }
  }
@@ -68,8 +69,8 @@ export function rasterStill(width,height,prototype='hybrid',chapter=0,time=90){
    for(let k=1;k<poly.length-1;k++)triangle(poly[0],poly[k],poly[k+1],n,col,m);
   }
  }
- draw(buildCity(1,prototype));const models={train:trainMesh(),shuttle:shuttleMesh(),liner:shuttleMesh(true)};
- for(const v of trafficAt(0,1))draw(models[v.mesh],modelMatrix(v.p,v.dir));
+ draw(buildCity(1,prototype));const models={train:trainMesh(),shuttle:shuttleMesh(),liner:shuttleMesh(true),car:groundCarMesh()};
+ for(const v of [...trafficAt(0,1),...groundTrafficAt(0,1)])draw(models[v.mesh],modelMatrix(v.p,v.dir));
  if(prototype!=='metropolis'){draw(rotorMesh(),modelMatrix([9,108,-124.3],[0,0,1]));draw(innerRotorMesh(),modelMatrix([9,108,-123],[0,0,1]));}
  return rgb;
 }

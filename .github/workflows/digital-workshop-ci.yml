@@ -1,7 +1,7 @@
 name: Digital Workshop CI
 on:
   push:
-    branches: [feat/digital-workshop-final-artistic-refinement]
+    branches: [feat/digital-workshop-final-artistic-refinement, feat/metropolis-next-generation-rendering]
   pull_request:
     paths:
       - index.html
@@ -35,7 +35,7 @@ jobs:
       - run: npx playwright install --with-deps chromium firefox webkit
       - name: Verify responsive views and capture animations against main
         env:
-          BASE_REVISION: ${{ github.event.pull_request.base.sha || '98d509e1648cf296002946ebd3d436d9014b634b' }}
+          BASE_REVISION: ${{ github.event.pull_request.base.sha || '173978779acfbaa0bf52a6d1019bf9ed1d9fdfee' }}
         run: |
           git worktree add --detach "$RUNNER_TEMP/workshop-base" "$BASE_REVISION"
           node verification/digital-workshop-smoke.cjs "$RUNNER_TEMP/workshop-base" --cross-engine --record
@@ -62,3 +62,50 @@ jobs:
         with:
           name: living-metropolis-atmospheric-cycle
           path: verification/digital-workshop-results/
+
+  rendering-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/digital-workshop.test.mjs tests/home-atmosphere.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Compare matched rainy-night render pipelines and baseline
+        env:
+          BASE_REVISION: ${{ github.event.pull_request.base.sha || '173978779acfbaa0bf52a6d1019bf9ed1d9fdfee' }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/workshop-base" "$BASE_REVISION"
+          node verification/digital-workshop-smoke.cjs "$RUNNER_TEMP/workshop-base" --nextgen-only
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: metropolis-next-generation-evidence
+          path: verification/digital-workshop-results/
+
+  engine-prototypes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false playwright@1.62.1 three@0.186.1
+      - run: npx playwright install --with-deps chromium
+      - name: Render actual Three.js and raw WebGPU representative prototypes in homepage
+        run: node verification/metropolis-engine-prototypes.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: metropolis-engine-prototypes
+          path: verification/metropolis-research-results/

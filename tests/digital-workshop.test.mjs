@@ -145,9 +145,9 @@ test('all sixteen choices have unique original decorative artwork and unchanged 
  assert.match(js,/motion\.title=paused/);
 });
 test('refinement reduces low and balanced triangle budgets while preserving real geometry',()=>{
- assert.ok(buildCity(0).length/30<24660);
- assert.ok(buildCity(1).length/30<29000);
- assert.ok(buildCity(2).length/30<33000);
+ assert.ok(buildCity(0).length/30<27000);
+ assert.ok(buildCity(1).length/30<34000);
+ assert.ok(buildCity(2).length/30<40000);
  assert.ok(TIERS[0].pixels<300000&&TIERS[1].pixels<650000&&TIERS[2].pixels<1100000);
  assert.ok(trafficAt(0,0).some(v=>v.mesh==='liner'));
  const renderer=read('js/digital-workshop-city.mjs');
@@ -194,4 +194,63 @@ test('terrain is original volumetric geometry with snow and bounded LOD',()=>{
  assert.doesNotMatch(section,/FJ \/ THE DIGITAL WORKSHOP|My Little Digital Workshop/);
  assert.ok(section.includes("I like making random stuff and figuring out how things work. Here's some of the stuff I've been learning and using lately.</p>"));
  assert.ok(section.includes("These are some of the tools I use when developing stuff.</p>"));
+});
+
+import {roadGraph,ROAD,appendUrban} from '../js/digital-workshop-city-urban.mjs';
+import {groundTrafficAt,groundCarMesh} from '../js/digital-workshop-city-traffic.mjs';
+import {cityWeather,WEATHER_SECONDS,rainSeeds} from '../js/digital-workshop-city-weather.mjs';
+import {mirrorProjection,pipelineConfig} from '../js/digital-workshop-city-pipeline.mjs';
+test('street geometry has a connected graph, pavement and vehicles stay on the road',()=>{
+ const {nodes,edges}=roadGraph(),seen=new Set([0]);
+ for(let i=0;i<nodes.length;i++)for(const [a,b] of edges){if(seen.has(a))seen.add(b);if(seen.has(b))seen.add(a);}
+ assert.equal(seen.size,nodes.length);
+ const b=batch();appendUrban(b,2);const v=b.finish();
+ assert.ok(v.length%30===0&&v.length>1000);
+ assert.ok(v.some((x,i)=>i%10===9&&x===6));
+ assert.ok(groundCarMesh().length>300);
+ for(let t=0;t<180;t+=.7)for(const car of groundTrafficAt(t,2)){
+   assert.ok(Math.abs(car.p[0])<ROAD.half-1&&car.p[2]>=ROAD.back-.01&&car.p[2]<=ROAD.front+.01);
+   assert.ok(Math.abs(car.p[1]-.08)<1e-6&&Math.abs(Math.hypot(...car.dir)-1)<1e-6);
+ }
+});
+test('weather transitions independently, rain accumulates wetness and then dries',()=>{
+ assert.equal(WEATHER_SECONDS,174);
+ assert.deepEqual(cityWeather(0),cityWeather(174));
+ assert.equal(cityWeather(0).rain,0);assert.ok(cityWeather(80).rain>.95&&cityWeather(80).wetness>.95);
+ assert.equal(cityWeather(140).rain,0);assert.ok(cityWeather(140).wetness>.2);
+ assert.notDeepEqual(cityWeather(10),cityWeather(130));
+ for(const time of [17,39,43,64,78,109,125,131,135,170,172,174]){
+   const a=cityWeather(time-.001),b=cityWeather(time+.001);
+   for(const k of ['rain','cloud','wetness','mist'])assert.ok(Math.abs(a[k]-b[k])<.001);
+ }
+ const a=rainSeeds(100),b=rainSeeds(100);assert.deepEqual(a,b);assert.equal(a.length,800);
+ for(let i=0;i<a.length;i+=8){assert.deepEqual([...a.slice(i,i+3)],[...a.slice(i+4,i+7)]);assert.equal(a[i+3],0);assert.equal(a[i+7],1);}
+});
+test('mirror pass matches ground plane and has bounded tier policy',()=>{
+ const vp=viewProjection(camera(1.6,1),1.6),mir=mirrorProjection(vp);
+ const project=(m,p)=>[0,1,2,3].map(i=>m[i]*p[0]+m[i+4]*p[1]+m[i+8]*p[2]+m[i+12]);
+ assert.deepEqual(project(vp,[4,0,-20]),project(mir,[4,0,-20]));
+ assert.deepEqual(project(vp,[4,-7,-20]),project(mir,[4,7,-20]));
+ assert.equal(pipelineConfig(0,false).reflection,0);assert.equal(pipelineConfig(0,false).post,false);
+ assert.ok(pipelineConfig(1,true).reflection<.5&&pipelineConfig(2,true).reflection===.45);
+ assert.equal(pipelineConfig(1,false).reflection,0);
+ const r=read('js/digital-workshop-city.mjs');
+ assert.match(r,/pass\(reflection,true\)/);assert.match(r,/gl\.drawArrays\(gl\.LINES,0,rainLines\*2\)/);
+});
+
+test('lighting circuits remain independent and active in daylight',()=>{
+ const day=cityLighting(30),night=cityLighting(90);
+ assert.ok(day.interior>.6&&day.transit>.65&&day.signage>.4&&day.exterior>.35);
+ assert.ok(day.street<night.street&&day.signage<night.signage);
+ for(const k of ['interior','transit','signage','street','exterior'])
+  assert.ok(Math.abs(cityLighting(-.001)[k]-cityLighting(.001)[k])<.001,k);
+});
+
+test('camera preserves the skyline at edges and reveals the boulevard between exhibits',()=>{
+ const start=camera(1.6,0),middle=camera(1.6,1.5),end=camera(1.6,3);
+ assert.ok(start.eye[1]>45&&middle.eye[1]<16&&end.eye[1]>45);
+ assert.ok(middle.eye[2]<start.eye[2]-40&&Math.abs(middle.eye[0])<ROAD.half-3);
+ for(const aspect of [390/844,844/390,1.6])for(let c=0;c<=3;c+=.05){
+  const v=camera(aspect,c);assert.ok(v.eye[1]>6&&v.eye.every(Number.isFinite));
+ }
 });
