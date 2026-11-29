@@ -15,7 +15,7 @@ const chapterTargets = [
   ['.rc-garage .rc-image-frame', 'preview'],
   ['.rc-build .rc-image-frame', 'preview'],
   ['.svc-row--model', 'workbench'],
-  ['#learning .bento-card', 'curriculum'],
+  ['#learning .dw-exhibit', 'curriculum'],
   ['#goals .goal-item', 'milestone'],
   ['#copy-discord', 'contact'],
 ];

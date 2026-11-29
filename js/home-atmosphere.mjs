@@ -27,7 +27,11 @@ export const CHAPTERS=Object.freeze([
  ['#services .svc-row--model',.5,'#302735'],
  ['#services .svc-row--web',.5,'#192e37'],
  ['#services .svc-footer',.6,'#231a32'],
- ['#learning',.32,'#1c192d'],
+ ['#learning .dw-entrance',.16,'#10152b'],
+ ['#dw-engines',.5,'#0c253a'],
+ ['#dw-workflow',.5,'#1a1c39'],
+ ['#dw-experiments',.52,'#2c1a36'],
+ ['#learning',.98,'#20192d'],
  ['#goals',.45,'#1e192b'],
  ['#contact',.4,'#20172d'],
  ['#contact',.96,'#15121f']

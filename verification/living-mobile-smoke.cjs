@@ -18,7 +18,7 @@ const targets = [
   ['.svc-row--game', 'blocks'],
   ['.svc-row--model', 'dial'],
   ['.svc-row--web', 'signal'],
-  ['#learning .bento-card', 'signal'],
+  ['#learning .dw-exhibit', 'signal'],
   ['#goals .goal-achievement', 'seal'],
   ['#copy-discord', 'relay'],
   ['.footer-bottom', 'signoff'],

@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="css/roblox-creations.css">
   <link rel="stylesheet" href="css/services-directory.css">
   <link rel="stylesheet" href="css/home-atmosphere.css">
+  <link rel="stylesheet" href="css/digital-workshop.css">
   <link rel="stylesheet" href="css/about-tokyo.css">
   <link rel="stylesheet" href="css/about-philosophy.css">
 </head>
@@ -49,7 +50,7 @@
       <nav class="nav-links">
         <a href="#about">About</a>
         <a href="/sofra/about">Sofra</a>
-        <a href="#learning">Learning</a>
+        <a href="#learning">Workshop</a>
         <a href="#goals">Goals</a>
         <a href="#surprise">Click me</a>
         <a href="Gallery.html">Gallery</a>
@@ -75,7 +76,7 @@
             <div class="desktop-nav-group">
               <p id="desktop-nav-portfolio">Portfolio</p>
               <ul aria-labelledby="desktop-nav-portfolio">
-                <li><a href="#learning">Learning</a></li>
+                <li><a href="#learning">Workshop</a></li>
                 <li><a href="#goals">Goals</a></li>
                 <li><a href="#surprise">Click me</a></li>
               </ul>
@@ -718,57 +719,88 @@
       </div>
     </section>
 
-    <section id="learning" class="section-padding scroll-reveal">
-      <div class="container">
-        <div class="section-header reveal">
-          <h2>Current Curriculum</h2>
-          <p>The technologies and concepts I am currently Learning.
-            I might as well Read and Learn books in terms of understanding a girl.</p>
+    <section id="learning" class="section-padding dw-workshop" aria-labelledby="dw-title">
+      <div class="dw-scenery" aria-hidden="true">
+        <div class="dw-city">
+          <picture class="dw-skyline">
+            <source media="(max-width: 650px) and (orientation: portrait)" srcset="assets/digital-workshop/city-portrait.webp">
+            <img src="assets/digital-workshop/city-wide.webp" alt="" decoding="async" loading="lazy" width="1440" height="960">
+          </picture>
+          <div class="dw-city-tint"></div>
+          <div class="dw-flight" data-dw-flight></div>
+          <div class="dw-city-vignette"></div>
         </div>
-
-        <div class="bento-grid reveal">
-          <div class="tilted-card">
-          <article class="bento-card spotlight-card tilted-card-inner">
-            <div class="card-bg" style="background: linear-gradient(45deg, #1a1a1a, #2a2a2a);"></div>
-            <div class="card-content tilted-card-content">
-              <div class="card-tags">
-                <span>Core Language</span>
-                <span>Backend</span>
+      </div>
+      <div class="container dw-content">
+        <header class="dw-entrance">
+          <p class="dw-kicker">FJ / THE DIGITAL WORKSHOP</p>
+          <h2 id="dw-title">My Little Digital Workshop.</h2>
+          <p class="dw-intro">This is pretty much where all my random ideas come from. I enjoy learning different things and seeing what I can actually make with them. xD</p>
+          <button class="dw-motion" type="button" aria-pressed="false" hidden>Pause workshop motion</button>
+        </header>
+        <div class="dw-exhibits">
+          <article class="dw-exhibit" id="dw-engines" data-dw-exhibit="engines" aria-labelledby="dw-engines-title">
+            <div class="dw-copy">
+              <p class="dw-kicker">GAME ENGINES / DEVELOPMENT</p>
+              <h3 id="dw-engines-title">My Main Engines</h3>
+              <p>I’m currently learning and working towards mastering three major game development platforms: Roblox Studio, Unity, and Unreal Engine. Imagine the amount of random things I could make with all three. xD</p>
+            </div>
+            <figure class="dw-display">
+              <div class="dw-stage" aria-hidden="true">
+                <canvas width="216" height="112" hidden></canvas>
               </div>
-              <h3>About LuaU</h3>
-              <p>I'm studying coding in this language so I can be good at it and truly know what I am doing. I'm learning to write clean, modular scripts.</p>
+              <figcaption><span data-dw-caption>Voxel construction</span><span data-dw-count aria-hidden="true">01 / 03</span></figcaption>
+            </figure>
+            <div class="dw-choices" role="group" aria-label="My Main Engines showcase">
+              <button type="button" aria-pressed="true" disabled><span>Roblox Studio</span></button>
+              <button type="button" aria-pressed="false" disabled><span>Unity</span></button>
+              <button type="button" aria-pressed="false" disabled><span>Unreal Engine</span></button>
             </div>
-            <div class="card-icon">
-              <img src="https://cdn.simpleicons.org/lua/white" width="40" height="40" alt="Lua">
+            <p class="dw-credit">This site is not sponsored by or affiliated with Unity Technologies or its affiliates. Unity is a trademark of Unity Technologies or its affiliates in the U.S. and elsewhere.</p>
+          </article>
+          <article class="dw-exhibit" id="dw-workflow" data-dw-exhibit="workflow" aria-labelledby="dw-workflow-title">
+            <div class="dw-copy">
+              <p class="dw-kicker">DEVELOPMENT TOOLS / AI SYSTEMS</p>
+              <h3 id="dw-workflow-title">Professional Workflow</h3>
+              <p>I use a variety of development tools and AI systems to build my projects. AI is incredibly useful, but I still want to understand what I’m making. Otherwise, I’d just be a professional copy-paster. LOL.</p>
+            </div>
+            <figure class="dw-display">
+              <div class="dw-stage" aria-hidden="true">
+                <canvas width="216" height="112" hidden></canvas>
+              </div>
+              <figcaption><span data-dw-caption>Live editor</span><span data-dw-count aria-hidden="true">01 / 08</span></figcaption>
+            </figure>
+            <div class="dw-choices" role="group" aria-label="Professional Workflow showcase">
+              <button type="button" aria-pressed="true" disabled><img src="assets/digital-workshop/marks/vscode.png" alt="" width="20" height="20" loading="lazy"><span>Visual Studio Code</span></button>
+              <button type="button" aria-pressed="false" disabled><img src="assets/digital-workshop/marks/github.svg" alt="" width="20" height="20" loading="lazy"><span>GitHub</span></button>
+              <button type="button" aria-pressed="false" disabled><img src="assets/digital-workshop/marks/rojo.png" alt="" width="20" height="20" loading="lazy"><span>Rojo</span></button>
+              <button type="button" aria-pressed="false" disabled><img src="assets/digital-workshop/marks/threedotjs.svg" alt="" width="20" height="20" loading="lazy"><span>Three.js</span></button>
+              <button type="button" aria-pressed="false" disabled><img src="assets/digital-workshop/marks/cursor.svg" alt="" width="20" height="20" loading="lazy"><span>Cursor</span></button>
+              <button type="button" aria-pressed="false" disabled><img src="assets/digital-workshop/marks/chatgpt.svg" alt="" width="20" height="20" loading="lazy"><span>ChatGPT</span></button>
+              <button type="button" aria-pressed="false" disabled><img src="assets/digital-workshop/marks/claude.svg" alt="" width="20" height="20" loading="lazy"><span>Claude</span></button>
+              <button type="button" aria-pressed="false" disabled><img src="assets/digital-workshop/marks/googlegemini.svg" alt="" width="20" height="20" loading="lazy"><span>Gemini</span></button>
             </div>
           </article>
-          </div>
-
-          <div class="tilted-card">
-          <article class="bento-card spotlight-card tilted-card-inner">
-            <div class="card-content tilted-card-content">
-              <div class="card-tags"><span>Workflow</span><span>Tools</span></div>
-              <h3>Professional Workflow</h3>
-              <p>I am gonna use professional tools soon, particularly <strong>VS Code</strong>, <strong>Rojo</strong>, and a more understanding of <strong>GitHub</strong>.</p>
+          <article class="dw-exhibit" id="dw-experiments" data-dw-exhibit="experiments" aria-labelledby="dw-experiments-title">
+            <div class="dw-copy">
+              <p class="dw-kicker">IMAGINATION / EXPERIMENTS</p>
+              <h3 id="dw-experiments-title">Experimental Engineering</h3>
+              <p>I like making things just because I can. Cars, watches, interactive worlds, and random experiments that probably didn’t need to exist in the first place. If I can imagine it, I might as well try making it. hehe.</p>
             </div>
-            <div class="card-icon">
-              <img src="https://cdn.simpleicons.org/git/white" width="30" height="30" alt="Git">
-            </div>
-          </article>
-          </div>
-
-          <div class="tilted-card">
-          <article class="bento-card spotlight-card tilted-card-inner">
-            <div class="card-content tilted-card-content">
-              <div class="card-tags"><span>User Interface</span><span>Design</span></div>
-              <h3>UI Architecture</h3>
-              <p>I'm upgrading my skills in <strong>UI</strong> and making it even better.</p>
-            </div>
-            <div class="card-icon">
-               <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <figure class="dw-display">
+              <div class="dw-stage" aria-hidden="true">
+                <canvas width="216" height="112" hidden></canvas>
+              </div>
+              <figcaption><span data-dw-caption>Hypercar assembly</span><span data-dw-count aria-hidden="true">01 / 05</span></figcaption>
+            </figure>
+            <div class="dw-choices" role="group" aria-label="Experimental Engineering showcase">
+              <button type="button" aria-pressed="true" disabled><span class="dw-experiment-mark" aria-hidden="true"></span><span>Automotive Engineering</span></button>
+              <button type="button" aria-pressed="false" disabled><span class="dw-experiment-mark" aria-hidden="true"></span><span>Horology</span></button>
+              <button type="button" aria-pressed="false" disabled><span class="dw-experiment-mark" aria-hidden="true"></span><span>Architecture</span></button>
+              <button type="button" aria-pressed="false" disabled><span class="dw-experiment-mark" aria-hidden="true"></span><span>Interactive Worlds</span></button>
+              <button type="button" aria-pressed="false" disabled><span class="dw-experiment-mark" aria-hidden="true"></span><span>Digital Construction</span></button>
             </div>
           </article>
-          </div>
         </div>
       </div>
     </section>
@@ -871,6 +903,7 @@
   <script src="js/surprise.js"></script>
   
   <script type="module" src="js/home-atmosphere.mjs"></script>
+  <script type="module" src="js/digital-workshop.mjs"></script>
   <script type="module" src="js/about-tokyo.mjs"></script>
   <script type="module" src="js/about-philosophy.mjs"></script>
   <script type="module" src="js/home-world.mjs"></script>

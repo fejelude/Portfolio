@@ -1,0 +1,39 @@
+name: Digital Workshop CI
+on:
+  pull_request:
+    paths:
+      - index.html
+      - assets/digital-workshop/**
+      - css/digital-workshop.css
+      - js/digital-workshop*.mjs
+      - js/home-atmosphere.mjs
+      - tests/digital-workshop.test.mjs
+      - verification/digital-workshop-smoke.cjs
+      - .github/workflows/digital-workshop-ci.yml
+permissions:
+  contents: read
+jobs:
+  workshop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/digital-workshop.test.mjs tests/home-atmosphere.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Verify responsive views and capture animations against main
+        env:
+          BASE_REVISION: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/workshop-base" "$BASE_REVISION"
+          node verification/digital-workshop-smoke.cjs "$RUNNER_TEMP/workshop-base" --cross-engine --record
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: digital-workshop-browser-evidence
+          path: verification/digital-workshop-results/

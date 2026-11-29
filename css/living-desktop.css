@@ -241,7 +241,6 @@
 .living-decoration[data-living-effect="milestone"] { --light: var(--achievement-ink); --beam-width: 142px; --beam-height: 1px; }
 .living-decoration[data-living-effect="contact"] { --light: #cdb7f4; --beam-width: 116px; --beam-height: 1px; }
 
-[data-living-mouse] .bento-card:has([data-lit]) .card-icon { transform: translateY(-3px); opacity: 1; }
 [data-living-mouse] .goal-item:has([data-lit]) .goal-achievement svg { transform: scale(1.16); }
 [data-living-mouse] #contact .method-card:has([data-lit]) .icon-circle { transform: translateY(-2px); }
 [data-living-desktop] #contact .method-card:focus-visible { outline: 2px solid #d9b7ff; outline-offset: 4px; }
