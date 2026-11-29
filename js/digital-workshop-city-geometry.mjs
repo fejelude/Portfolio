@@ -76,32 +76,34 @@ export function buildCity(quality=1,prototype='hybrid'){
   if(quality===0&&(row>=4||col===0||col===8))continue;
   if(row===0&&Math.abs(x)<37)continue;
   if(row===0&&RAIL.pts.some(p=>Math.hypot(p[0]-x,p[2]-z)<Math.hypot(w,d)*.5+5))continue;
-  const type=(row+col)%4;
-  if(type===0)tower(x,z,[[0,w,d],[h*.7,w,d],[h*.8,w*.65,d*.75],[h,w*.65,d*.75],[h+5,w*.35,d*.4]],C.glass,1);
-  else if(type===1)tower(x,z,[[0,w,d],[h*.2,w*1.18,d],[h*.25,w,d],[h,w,d],[h+6,w*.48,d*.48]],C.metal,1);
-  else if(type===2)tower(x,z,[[0,w,d],[h*.45,w,d],[h*.48,w*1.3,d],[h*.53,w*1.3,d],[h*.55,w*.75,d],[h,w*.75,d*.75]],C.glass,1);
-  else tower(x,z,[[0,w,d],[h*.6,w,d],[h,w*.54,d*.62,2,0]],C.metal,1,.13);
+  const type=(row+col)%4,material=1+type*.1;
+  if(type===0)tower(x,z,[[0,w,d],[h*.7,w,d],[h*.8,w*.65,d*.75],[h,w*.65,d*.75],[h+5,w*.35,d*.4]],C.glass,material);
+  else if(type===1)tower(x,z,[[0,w,d],[h*.2,w*1.18,d],[h*.25,w,d],[h,w,d],[h+6,w*.48,d*.48]],C.metal,material);
+  else if(type===2)tower(x,z,[[0,w,d],[h*.45,w,d],[h*.48,w*1.3,d],[h*.53,w*1.3,d],[h*.55,w*.75,d],[h,w*.75,d*.75]],C.glass,material);
+  else tower(x,z,[[0,w,d],[h*.6,w,d],[h,w*.54,d*.62,2,0]],C.metal,material,.13);
   if(row<3){box(x,h*.42,z,w*1.08,.65,d*1.08,accent,2);box(x,h*.78,z,w*.8,.45,d*.8,accent,2);
    for(const side of [-1,1]){
     box(x+side*w*.32,h*.25,z+d*.51,.65,h*.42,.45,C.roof);
     if(row===0){box(x+side*w*.26,h*.63,z+d*.51,2.1,h*.12,.42,C.roof);box(x+side*w*.26,h*.63,z+d*.55,.28,h*.105,.2,accent,2);}
    }
   }
-  if(row<2||quality===2){beam([x,h,z],[x,h+13,z],.7,.7,C.roof);box(x,h+12,z,1.5,.5,1.5,accent,2);}
+  if(row<2||quality===2){beam([x,h,z],[x,h+13,z],.7,.7,C.roof);box(x,h+12,z,1.5,.5,1.5,accent,4);}
+  if(row<2&&type===2){tower(x,z,[[h,w*.47,d*.48],[h+4,w*.47,d*.48],[h+10,w*.22,d*.30]],C.roof);box(x,h+4,z,w*.49,.35,d*.5,accent,3);}
  }
  // Four intentionally placed civic landmarks flank the transit basin.
  const landmarks=[[-51,-37,86,22,18,C.cyan],[51,-48,111,25,24,C.rose],[-87,-95,132,28,27,C.violet],[94,-114,118,27,24,C.gold]];
  for(const [x,z,h,w,d,a] of landmarks){
-  tower(x,z,[[0,w*1.4,d*1.4],[13,w*1.4,d*1.4],[18,w,d],[h*.62,w,d],[h*.68,w*.68,d*.8],[h,w*.68,d*.8],[h+11,w*.25,d*.3]],C.glass,1);
+  tower(x,z,[[0,w*1.4,d*1.4],[13,w*1.4,d*1.4],[18,w,d],[h*.62,w,d],[h*.68,w*.68,d*.8],[h,w*.68,d*.8],[h+11,w*.25,d*.3]],C.glass,a===C.cyan?1.1:a===C.rose?1.2:1.3);
   for(const k of [.18,.37,.6,.68,.86]){
-   const y=h*k;box(x,y,z,w*1.03,1.5,d*1.03,C.roof);box(x,y+.85,z,w*1.035,.34,d*1.035,a,2);
+   const y=h*k;box(x,y,z,w*1.03,1.5,d*1.03,C.roof);box(x,y+.85,z,w*1.035,.34,d*1.035,a,3);
   }
   for(const s of [-1,1]){
    beam([x+s*w*.43,12,z+d*.53],[x+s*w*.31,h*.9,z+d*.42],1.4,1.4,C.metal);
    beam([x+s*w*.43,15,z+d*.59],[x+s*w*.31,h*.89,z+d*.48],.27,.27,a,2);
    box(x+s*w*.67,h*.37,z,w*.38,6,d*.76,C.metal,1);
   }
-  beam([x,h+5,z],[x,h+22,z],1,1,C.roof);box(x,h+22,z,2,.8,2,a,2);
+  beam([x,h+5,z],[x,h+22,z],1,1,C.roof);box(x,h+22,z,2,.8,2,a,4);
+  for(const s of [-1,1]){beam([x+s*w*.24,h*.71,z+d*.27],[x+s*w*.35,h*.93,z+d*.29],1.1,1.1,C.roof);box(x+s*w*.34,h*.94,z+d*.30,.5,2.7,.65,a,3);}
   // Floating exchange platforms, underside trusses and docking lights.
   if(dense){const px=x+Math.sign(x)*13,y=h*.42;
    tower(px,z,[[y-7,8,9],[y-3,21,19],[y,25,22],[y+2,25,22]],C.metal);
@@ -131,15 +133,16 @@ export function buildCity(quality=1,prototype='hybrid'){
  for(const s of [-1,1])beam([s*9,-2.3,39],[s*9,-2.3,-62],.32,.2,C.cyan,2);
  // Elevated rail deck and true parallel rails. Every segment uses the same curve
  // as the train. Support columns terminate exactly below the deck.
- for(let i=0;i<160;i++){
-  const a=railPoint(i/160),v=railPoint((i+1)/160),side=unit(cross([0,1,0],sub(v,a)));
+ const segments=[80,112,160][quality];
+ for(let i=0;i<segments;i++){
+  const a=railPoint(i/segments),v=railPoint((i+1)/segments),side=unit(cross([0,1,0],sub(v,a)));
   beam(add(a,[0,-1.3,0]),add(v,[0,-1.3,0]),6.1,1.5,C.metal);
   for(const s of [-1,1]){
    const A=add(a,mul(side,s*1.45)),B=add(v,mul(side,s*1.45));
    beam(A,B,.38,.26,C.white);
-   beam(add(a,mul(side,s*2.88)),add(v,mul(side,s*2.88)),.24,.28,C.cyan,2);
+   beam(add(a,mul(side,s*2.88)),add(v,mul(side,s*2.88)),.24,.28,C.cyan,3);
   }
-  if(i%10===0){box(a[0],(a[1]-2)/2,a[2],2.6,a[1]-2,2.6,C.metal);box(a[0],a[1]-3,a[2],7.3,2,4,C.roof);}
+  if(i%(segments/16)===0){box(a[0],(a[1]-2)/2,a[2],2.6,a[1]-2,2.6,C.metal);box(a[0],a[1]-3,a[2],7.3,2,4,C.roof);}
  }
  // Covered transit exchange: a real platform beside the rail, and a roof high enough for the cars.
  for(const s of [-1,1]){
@@ -148,7 +151,10 @@ export function buildCity(quality=1,prototype='hybrid'){
   for(const x of [-12,-4,4,12])beam([x,27,-9+s*7],[x,35,-9+s*6.5],.75,.8,C.roof);
  }
  tower(0,-9,[[34.8,29,14],[36.2,27,12],[37.1,23,8]],C.metal);
- for(const s of [-1,1])beam([-13,35.3,-9+s*7],[13,35.3,-9+s*7],.3,.32,C.cyan,2);
+ for(const s of [-1,1]){
+  beam([-13,35.3,-9+s*7],[13,35.3,-9+s*7],.3,.32,C.cyan,3);
+  for(const x of [-10,0,10]){box(x,31.5,-9+s*7,.8,2.8,.6,C.metal);box(x,32.8,-9+s*7.4,1.7,.65,.18,C.gold,2);}
+ }
  // Two elevated skybridges connect the civic landmarks at fixed floor heights.
  for(const [a,b,hue] of [[[-51,49,-37],[-87,49,-95],C.gold],[[51,61,-48],[94,61,-114],C.violet]]){
   beam(a,b,5,3.2,C.metal);const side=unit(cross([0,1,0],sub(b,a)));
@@ -162,14 +168,15 @@ export function buildCity(quality=1,prototype='hybrid'){
   // Helix Gate: enormous suspended annulus and structural pylon system.
   const center=[9,108,-128];
   hoop(center,37,5,6,C.metal,0,'z',80);hoop(add(center,[0,0,3.2]),36,1.1,.45,C.gold,2,'z',80);
-  hoop(center,30,1.1,2,C.violet,2,'z',72);
-  hoop(add(center,[0,0,-4]),40,.72,.8,C.cyan,2,'z',80);
-  for(let k=0;k<24;k++){const a=k*TAU/24;const p=add(center,[Math.cos(a)*37,Math.sin(a)*37,3.4]);box(p[0],p[1],p[2],1.35,1.35,.32,k%3===0?C.gold:C.rose,2);}
+  hoop(center,30,1.1,2,C.violet,3,'z',quality===0?48:72);
+  hoop(add(center,[0,0,-4]),40,.72,.8,C.cyan,3,'z',quality===0?48:80);
+  for(let k=0;k<24;k++){const a=k*TAU/24;const p=add(center,[Math.cos(a)*37,Math.sin(a)*37,3.4]);box(p[0],p[1],p[2],1.35,1.35,.32,k%3===0?C.gold:C.rose,3);}
   for(let k=0;k<8;k++){const a=k*TAU/8;
    beam(add(center,[Math.cos(a)*31,Math.sin(a)*31,0]),add(center,[Math.cos(a)*43,Math.sin(a)*43,0]),3,3,C.roof);
    box(center[0]+Math.cos(a)*42,center[1]+Math.sin(a)*42,center[2],5,5,7,C.metal);
+   const p=add(center,[Math.cos(a)*43,Math.sin(a)*43,2.8]);box(p[0],p[1],p[2],2.5,1.2,1.2,C.gold,3);
   }
-  for(const s of [-1,1])beam([center[0]+s*50,0,center[2]-9],[center[0]+s*29,center[1]-20,center[2]],7,7,C.metal);
+  for(const s of [-1,1]){beam([center[0]+s*50,0,center[2]-9],[center[0]+s*29,center[1]-20,center[2]],7,7,C.metal);beam([center[0]+s*50,4,center[2]-5],[center[0]+s*29,center[1]-20,center[2]+4],.45,.45,C.gold,3);}
   // A second horizontal habitat, held by three tapered structural legs.
   const hab=[-44,74,-187];
   hoop(hab,24,7,4,C.metal,0,'y',64);hoop(add(hab,[0,2.2,0]),26,.65,.5,C.rose,2,'y',64);

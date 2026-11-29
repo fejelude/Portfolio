@@ -5,11 +5,13 @@ export function trainMesh(){
  b.tower(0,0,[[0,2.2,6.1],[.3,2.8,7],[2.1,2.8,7],[2.6,2.3,6.2]],C.white);
  b.box(0,.53,0,2.85,.32,6.8,C.metal);
  for(const s of [-1,1]){
-  for(let i=0;i<5;i++)b.box(s*1.43,1.58,-2.6+i*1.28,.075,.85,.93,i===2?C.gold:0x7cd9e9,2);
+  for(let i=0;i<5;i++)b.box(s*1.43,1.58,-2.6+i*1.28,.075,.85,.93,i%3===0?C.gold:0x7cd9e9,2);
+  b.box(s*1.44,1.05,0,.08,.13,6.1,C.roof);
   b.box(s*1.44,.9,0,.08,.18,6.2,C.cyan,2);
  }
  b.box(0,1.6,3.53,1.6,.8,.08,C.glass);b.box(0,.67,3.54,1.9,.2,.1,C.gold,2);
  b.box(0,2.61,0,1.2,.16,4.7,C.metal);
+ b.box(0,.18,0,1.6,.25,7.42,C.metal);
  return b.finish();
 }
 export function shuttleMesh(large=false){
@@ -21,8 +23,9 @@ export function shuttleMesh(large=false){
  for(const s of [-1,1]){
   b.beam([s*w*.33,.1,1],[s*w*.95,-.2,-1.6],1.2,.48,C.metal);
   b.tower(s*w*.84,-1.4,[[-.6,1.05,l*.42],[.45,1.2,l*.48],[.7,.75,l*.4]],C.metal);
-  b.box(s*w*.84,-.14,-1.4,1.24,.14,l*.42,s<0?C.rose:C.cyan,2);
+  b.box(s*w*.84,-.14,-1.4,1.24,.14,l*.42,s<0?C.rose:C.cyan,4);
   b.box(s*w*.84,-.15,-1.4-l*.25,.7,.35,.12,C.amber,2);
+  if(large){for(let k=0;k<4;k++)b.box(s*w*.37,.62,-3+k*1.75,.09,.24,1.15,C.gold,2);}
  }
  b.box(0,-.65,-1.8,w*.5,.15,l*.38,C.cyan,2);
  return b.finish();
@@ -36,7 +39,7 @@ const routes=[
 export function trafficAt(time,quality){
  const vehicles=[];
  for(let i=0;i<4;i++){const a=onRoute(RAIL,time*12+RAIL.total*.18-i*7.65);vehicles.push({...a,p:add(a.p,[0,.25,0]),mesh:'train'});}
- for(let i=0;i<(quality===0?2:4);i++){const v=routes[i],a=onRoute(v.route,(time/v.period+v.offset)*v.route.total);vehicles.push({...a,mesh:i===2?'liner':'shuttle'});}
+ for(const i of quality===0?[0,2]:[0,1,2,3]){const v=routes[i],a=onRoute(v.route,(time/v.period+v.offset)*v.route.total);vehicles.push({...a,mesh:i===2?'liner':'shuttle'});}
  return vehicles;
 }
 export function modelMatrix(p,dir){
@@ -44,8 +47,16 @@ export function modelMatrix(p,dir){
  return new Float32Array([x[0],x[1],x[2],0,y[0],y[1],y[2],0,z[0],z[1],z[2],0,...p,1]);
 }
 export function rotorMesh(){
- const b=batch();b.hoop([0,0,0],33,1.4,1.1,C.metal,0,'z',72);
+ const b=batch();b.hoop([0,0,0],33,1.4,1.1,C.metal,0,'z',64);
  for(let i=0;i<12;i++){const a=i*TAU/12;
-  b.beam([Math.cos(a)*32,Math.sin(a)*32,0],[Math.cos(a)*34,Math.sin(a)*34,0],1.7,1.2,i%3?C.cyan:C.gold,2);}
+  b.beam([Math.cos(a)*32,Math.sin(a)*32,0],[Math.cos(a)*34,Math.sin(a)*34,0],1.7,1.2,i%3?C.cyan:C.gold,3);}
  return b.finish();
+}
+
+export function innerRotorMesh(){
+ const b=batch();b.hoop([0,0,0],25,.8,1.4,C.roof,0,'z',48);
+ for(let i=0;i<6;i++){const a=i*TAU/6,c=Math.cos(a),s=Math.sin(a);
+  b.beam([c*21,s*21,0],[c*28,s*28,0],1.7,1.4,C.metal);
+  b.box(c*26,s*26,1,2.2,1.2,.4,i%2?C.gold:C.violet,3);
+ }return b.finish();
 }

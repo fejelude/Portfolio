@@ -1,6 +1,6 @@
 import {buildCity,camera,viewProjection} from './digital-workshop-city-geometry.mjs';
-import {trainMesh,shuttleMesh,rotorMesh,trafficAt,modelMatrix} from './digital-workshop-city-traffic.mjs';
-const VERT="precision highp float;attribute vec3 aPosition,aNormal,aColor;attribute float aMaterial;uniform mat4 uVP,uModel;varying vec3 vWorld,vNormal,vColor;varying float vMat;void main(){vec4 p=uModel*vec4(aPosition,1.);vWorld=p.xyz;vNormal=mat3(uModel)*aNormal;vColor=aColor;vMat=aMaterial;gl_Position=uVP*p;}",FRAG="precision highp float;\nvarying vec3 vWorld,vNormal,vColor;varying float vMat;\nuniform vec3 uEye;uniform float uTime,uChapter,uWire;\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nvoid main(){\n vec3 n=normalize(vNormal),p=vWorld;\n float diffuse=max(0.,dot(n,normalize(vec3(-.6,.9,.45))));\n float rim=pow(1.-abs(dot(n,normalize(uEye-p))),2.);\n vec3 col=vColor*(.80+diffuse*.72)+vec3(.025,.03,.055)*rim;\n if(vMat>.5&&vMat<1.5&&abs(n.y)<.65){\n  float u=abs(n.z)>.65?p.x:p.z;\n  float spacing=2.35+floor(mod(abs(p.x+p.z)*.035,3.))*.32;\n  vec2 grid=vec2(u/spacing,p.y/3.6),cell=floor(grid),f=fract(grid);\n  float h=hash(cell+floor(vec2(p.z,p.x)*.035));\n  float win=step(.19,f.x)*step(f.x,.79)*step(.24,f.y)*step(f.y,.73);\n  float flick=.92+.08*sin(uTime*.31+h*31.);\n  vec3 amber=vec3(.93,.68,.38),ice=vec3(.19,.69,.84),violet=vec3(.68,.38,.87);\n  vec3 lamp=mix(amber,mix(ice,violet,clamp((uChapter-1.)*.5,0.,1.)),step(.55,h));\n  col=mix(col*.72,col*.88,step(.07,f.x)*step(f.x,.95));\n  col+=win*step(.33,h)*lamp*(.38+.46*h)*flick;\n  col+=vec3(.035,.04,.065)*(1.-step(.09,f.y));\n }\n if(vMat>1.5)col=vColor*(.96+.08*sin(uTime*.63+p.y*.06+p.z*.015));\n float fog=1.-exp(-length(uEye-p)*.0028);\n col=mix(col,mix(vec3(.085,.105,.19),vec3(.16,.09,.19),clamp(uChapter/3.,0.,1.)),min(.92,fog));\n if(uWire>.5)col=mix(col,vec3(.40,.83,.92),.7);\n gl_FragColor=vec4(clamp(col,0.,1.),1.);\n}",SKYV="attribute vec2 aPosition;varying mediump vec2 vUV;void main(){vUV=aPosition*.5+.5;gl_Position=vec4(aPosition,0.,1.);}",SKYF="precision mediump float;varying mediump vec2 vUV;uniform float uTime,uChapter,uAspect;\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(27.17,83.19)))*15731.743);}\nvoid main(){\n vec2 uv=vUV;float c=clamp(uChapter/3.,0.,1.);\n vec3 horizon=mix(vec3(.17,.19,.30),vec3(.25,.13,.26),c);\n vec3 col=mix(horizon,vec3(.035,.043,.09),smoothstep(.05,1.,uv.y));\n float cloud=sin(uv.x*8.+uv.y*13.+uTime*.008)+sin(uv.x*14.-uv.y*23.)*.45;\n col+=vec3(.06,.045,.09)*smoothstep(.56,.9,cloud)*smoothstep(.25,.68,uv.y)*(1.-smoothstep(.7,1.,uv.y));\n float r=length(vec2((uv.x-.74)*uAspect,uv.y-.82));\n col+=vec3(.16,.13,.10)*exp(-r*8.);\n col=mix(col,vec3(.64,.57,.49),.22*(1.-smoothstep(.043,.047,r)));\n col+=vec3(.16,.19,.25)*step(.997,hash(floor(uv*vec2(310.,180.))))*step(.7,uv.y);\n gl_FragColor=vec4(col,1.);\n}";
+import {trainMesh,shuttleMesh,rotorMesh,innerRotorMesh,trafficAt,modelMatrix} from './digital-workshop-city-traffic.mjs';
+const VERT="precision highp float;\nattribute vec3 aPosition,aNormal,aColor;attribute float aMaterial;\nuniform mat4 uVP,uModel;uniform vec3 uEye;\nvarying vec3 vWorld,vColor,vNormal;varying float vMat,vFog,vLight;\nvoid main(){\n vec4 p=uModel*vec4(aPosition,1.);vWorld=p.xyz;vNormal=normalize(mat3(uModel)*aNormal);vColor=aColor;vMat=aMaterial;\n float d=length(uEye-p.xyz);\n vFog=1.-1./(1.+d*.0031+d*d*.000004);\n vLight=.73+max(0.,dot(vNormal,vec3(-.48,.73,.48)))*.65;\n gl_Position=uVP*p;\n}",FRAG="precision highp float;\nvarying vec3 vWorld,vColor,vNormal;varying float vMat,vFog,vLight;\nuniform float uTime,uChapter,uWire;\nfloat hash(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}\nvoid main(){\n vec3 n=vNormal,p=vWorld;\n vec3 col=vColor*vLight;\n if(vMat>.5&&vMat<1.5&&abs(n.y)<.65){\n  float type=floor((vMat-1.)*10.+.5);\n  float u=abs(n.z)>.65?p.x:p.z;\n  float pitch=type<.5?2.6:type<1.5?4.2:type<2.5?2.0:6.1;\n  float story=type<1.5?3.8:type<2.5?5.5:4.7;\n  vec2 grid=vec2(u/pitch,p.y/story),cell=floor(grid),f=fract(grid);\n  float h=hash(cell+floor(vec2(p.z,p.x)*.035));\n  float edge=type<.5?.20:type<1.5?.12:.27;\n  float win=step(edge,f.x)*step(f.x,1.-edge)*step(.22,f.y)*step(f.y,type<2.5?.75:.56);\n  float flick=.88+.12*step(.45,fract(uTime*.045+h));\n  vec3 amber=vec3(.95,.68,.37),ice=vec3(.23,.73,.85),violet=vec3(.66,.39,.89);\n  vec3 lamp=mix(amber,mix(ice,violet,clamp((uChapter-1.)*.5,0.,1.)),step(.57,h));\n  col=col*.82+win*step(.37,h)*lamp*(.40+.47*h)*flick;\n  col+=vec3(.043,.048,.070)*(1.-step(.08,f.y));\n  if(type>1.5&&type<2.5)col+=vec3(.05,.07,.10)*(1.-step(.12,f.x));\n }\n if(vMat>1.5)col=vColor;\n if(vMat>2.5&&vMat<3.5){\n   // Traveling light along fixed machinery; no extra particles or draw calls.\n   float beat=fract((p.x+p.y*.6+p.z*.18)*.014-uTime*.095);\n   col*=.52+.48*step(.73,beat);\n }\n if(vMat>3.5)col*=.64+.36*step(.5,fract(uTime*.65+p.z*.18));\n vec3 haze=mix(vec3(.076,.096,.17),vec3(.15,.092,.18),clamp(uChapter/3.,0.,1.));\n col=mix(col,haze,min(.91,vFog));\n if(uWire>.5)col=mix(col,vec3(.40,.83,.92),.7);\n gl_FragColor=vec4(clamp(col,0.,1.),1.);\n}",SKYV="attribute vec2 aPosition;varying mediump vec2 vUV;void main(){vUV=aPosition*.5+.5;gl_Position=vec4(aPosition,0.,1.);}",SKYF="precision mediump float;varying mediump vec2 vUV;uniform float uTime,uChapter,uAspect;\nfloat hash(vec2 p){return fract(sin(dot(p,vec2(27.17,83.19)))*15731.743);}\nvoid main(){\n vec2 uv=vUV;float c=clamp(uChapter/3.,0.,1.);\n vec3 horizon=mix(vec3(.17,.19,.30),vec3(.25,.13,.26),c);\n vec3 col=mix(horizon,vec3(.035,.043,.09),smoothstep(.05,1.,uv.y));\n float cloud=sin(uv.x*8.+uv.y*13.+uTime*.008)+sin(uv.x*14.-uv.y*23.)*.45;\n col+=vec3(.06,.045,.09)*smoothstep(.56,.9,cloud)*smoothstep(.25,.68,uv.y)*(1.-smoothstep(.7,1.,uv.y));\n float r=length(vec2((uv.x-.74)*uAspect,uv.y-.82));\n col+=vec3(.16,.13,.10)*exp(-r*8.);\n col=mix(col,vec3(.64,.57,.49),.22*(1.-smoothstep(.043,.047,r)));\n col+=vec3(.16,.19,.25)*step(.997,hash(floor(uv*vec2(310.,180.))))*step(.7,uv.y);\n gl_FragColor=vec4(col,1.);\n}";
 
 const ID=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
 function compile(gl,type,source){
@@ -15,9 +15,9 @@ function program(gl,v,f){
  }catch(e){if(p)gl.deleteProgram(p);throw e;}finally{if(a)gl.deleteShader(a);if(b)gl.deleteShader(b);}
 }
 export const TIERS=[
- {name:'low',scale:.48,cap:640,pixels:300000,interval:64},
- {name:'balanced',scale:.66,cap:1000,pixels:650000,interval:43},
- {name:'high',scale:.83,cap:1440,pixels:1100000,interval:34}
+ {name:'low',scale:.38,cap:512,pixels:170000,interval:92},
+ {name:'balanced',scale:.57,cap:864,pixels:420000,interval:58},
+ {name:'high',scale:.76,cap:1280,pixels:850000,interval:43}
 ];
 export function bufferSize(w,h,dpr,tier){
  const q=TIERS[tier],scale=Math.min(q.scale*Math.min(1.5,dpr||1),q.cap/Math.max(w,h),Math.sqrt(q.pixels/(w*h)));
@@ -25,8 +25,8 @@ export function bufferSize(w,h,dpr,tier){
 }
 export class CityRenderer{
  constructor(canvas,{prototype='hybrid',tier=1}={}){
-  this.canvas=canvas;this.prototype=prototype;this.tier=tier;this.buffers=[];this.programs=[];this.frames=0;this.wire=false;
-  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:true,stencil:false,preserveDrawingBuffer:true,powerPreference:'low-power'});
+  this.canvas=canvas;this.prototype=prototype;this.tier=tier;this.buffers=[];this.programs=[];this.frames=0;this.wire=false;this.pendingCapture=null;
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:true,stencil:false,preserveDrawingBuffer:false,powerPreference:'low-power'});
   if(!gl)throw Error('WebGL unavailable');this.gl=gl;
   const started=performance.now();
   try{
@@ -39,8 +39,10 @@ export class CityRenderer{
    this.sa=gl.getAttribLocation(this.sky,'aPosition');
    this.skyBuffer=gl.createBuffer();this.buffers.push(this.skyBuffer);gl.bindBuffer(gl.ARRAY_BUFFER,this.skyBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
    this.static=this.upload(buildCity(tier,prototype));
-   this.models={train:this.upload(trainMesh()),shuttle:this.upload(shuttleMesh()),liner:this.upload(shuttleMesh(true)),rotor:this.upload(rotorMesh())};
+   this.models={train:this.upload(trainMesh()),shuttle:this.upload(shuttleMesh()),liner:this.upload(shuttleMesh(true)),rotor:this.upload(rotorMesh()),innerRotor:this.upload(innerRotorMesh())};
    this.initMs=performance.now()-started;
+   // Evidence readback occurs only on explicit localhost requests, in the drawing turn.
+   if(/^(127\.0\.0\.1|localhost)$/.test(canvas.ownerDocument?.location?.hostname||''))canvas.cityCapture=()=>new Promise(resolve=>{this.pendingCapture?.(null);this.pendingCapture=resolve;});
   }catch(e){this.dispose();throw e;}
  }
  upload(data){
@@ -85,14 +87,17 @@ export class CityRenderer{
   if(this.prototype!=='metropolis'){
    const a=time*.042,c=Math.cos(a),s=Math.sin(a);
    draw(this.models.rotor,new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,9,108,-124.3,1]));
+   if(this.tier>0){const a2=-time*.026,c2=Math.cos(a2),s2=Math.sin(a2);draw(this.models.innerRotor,new Float32Array([c2,s2,0,0,-s2,c2,0,0,0,0,1,0,9,108,-123,1]));}
   }
   for(const a of this.attr)gl.disableVertexAttribArray(a);
   this.canvas.cityDiagnostics={frames:++this.frames,tier:TIERS[this.tier].name,width:w,height:h,triangles,drawCalls:calls,
    staticTriangles:this.static.count/3,bufferBytes:this.static.bytes+Object.values(this.models).reduce((n,v)=>n+v.bytes,0),
-   time,chapter,eye:cam.eye,depthTest:gl.isEnabled(gl.DEPTH_TEST),traffic:traffic.map(v=>({mesh:v.mesh,p:v.p,dir:v.dir})),initMs:this.initMs,prototype:this.prototype,wire:this.wire};
+   time,chapter,eye:cam.eye,depthTest:true,traffic:traffic.map(v=>({mesh:v.mesh,p:v.p,dir:v.dir})),initMs:this.initMs,prototype:this.prototype,wire:this.wire};
+  if(this.pendingCapture){const done=this.pendingCapture;this.pendingCapture=null;done(this.canvas.toDataURL('image/png'));}
   return true;
  }
  dispose(){
+  this.pendingCapture?.(null);this.pendingCapture=null;delete this.canvas.cityCapture;
   for(const b of this.buffers)this.gl.deleteBuffer(b);for(const p of this.programs)this.gl.deleteProgram(p);
   this.buffers=[];this.programs=[];
  }
@@ -108,7 +113,7 @@ export function mountCity(sky,win,invalidate){
  const forced=['0','1','2'].includes(params.get('cityTier'))?Number(params.get('cityTier')):null;
  let renderer=null,failed=false,lost=false,last=-Infinity,slow=0,fast=0,tier=forced??1,ready=false,lastBudget=null;
  const fallback=reason=>{ready=false;paint.removeAttribute('data-city-ready');canvas.dataset.cityState=reason;};
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;renderer=null;fallback('context-lost');},{signal});
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;renderer?.pendingCapture?.(null);delete canvas.cityCapture;renderer=null;fallback('context-lost');},{signal});
  canvas.addEventListener('webglcontextrestored',()=>{lost=false;failed=false;last=-Infinity;invalidate();},{signal});
  function draw(now,scene,animate,budget,force=false){
   if(lost||failed||!scene.width||!scene.height)return;
@@ -119,11 +124,12 @@ export function mountCity(sky,win,invalidate){
   const delta=lastBudget===null?0:Math.min(.2,(now-lastBudget)/1000);lastBudget=now;
   try{
    if(animate&&forced===null){
-    slow=budget>32?slow+delta:0;fast=budget<20?fast+delta:0;
-    if(slow>1.4&&tier>0){tier--;slow=fast=0;renderer.setTier(tier);force=true;}
-    else if(fast>7&&tier<2){tier++;slow=fast=0;renderer.setTier(tier);force=true;}
+    slow=budget>23?slow+delta:0;fast=budget<18&&!scene.scrolling?fast+delta:0;
+    if(slow>1.1&&tier>0&&!scene.scrolling){tier--;slow=fast=0;renderer.setTier(tier);force=true;}
+    else if(fast>12&&tier<2){tier++;slow=fast=0;renderer.setTier(tier);force=true;}
    }
-   if(!force&&now-last<TIERS[tier].interval)return;
+   const interval=Math.max(TIERS[tier].interval,scene.scrolling?100:0,budget>55?125:0);
+   if(!force&&now-last<interval)return;
    if(renderer.render({...scene,dpr:win.devicePixelRatio||1})){
     last=now;canvas.dataset.cityState=animate?'running':'still';
     if(!ready){ready=true;paint.setAttribute('data-city-ready','');}

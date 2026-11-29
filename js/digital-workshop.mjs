@@ -44,7 +44,7 @@ export function mountWorkshop(section){
   });
   const pointer={x:0,y:0},pan={x:0,y:0};
   let visible=false,paused=false,departing=false,frame=0,previous=null,drawAt=-Infinity;
-  let budget=16.7,slowFor=0,fastFor=0,economy=false;
+  let budget=16.7,slowFor=0,fastFor=0,economy=false,lastScroll=-Infinity,maskValue='';
   let time=0,scene=null,needsMeasure=true,intersection,resize;
   let city=null,cityLoading=false,cityFailed=false,cityView=null,cityDirty=true;
   function draw(entry,index,time,resting){
@@ -88,10 +88,11 @@ export function mountWorkshop(section){
     const exit=Math.max(0,Math.round(box.bottom-bottom+180));
     // Mask only one viewport-sized layer near the boundaries. Middle scenes
     // need no mask, avoiding a section-height compositing surface.
-    backdrop.style.maskImage=entry||exit
+    const mask=entry||exit
       ? 'linear-gradient('+ (entry?'transparent':'#000') +',#000 '+entry+'px,#000 calc(100% - '+exit+'px),'+(exit?'transparent':'#000')+')'
       : 'none';
-    section.dataset.dwEnhanced='';
+    if(mask!==maskValue){backdrop.style.maskImage=mask;maskValue=mask;}
+    if(!section.hasAttribute('data-dw-enhanced'))section.dataset.dwEnhanced='';
     needsMeasure=false;
   }
   function stop(){
@@ -119,7 +120,7 @@ export function mountWorkshop(section){
     const dt=previous===null?0:Math.min(.5,(now-previous)/1000);
     previous=now;
     const entry=scene.nearest;
-    for(const item of entries)item.el.toggleAttribute('data-dw-active',animate&&item===entry);
+    for(const item of entries){const active=animate&&item===entry;if(item.el.hasAttribute('data-dw-active')!==active)item.el.toggleAttribute('data-dw-active',active);}
     if(animate){
       time+=dt;
       if(entry)entry.seconds+=dt;
@@ -143,7 +144,7 @@ export function mountWorkshop(section){
     const resized=cityView.width!==scene.width||cityView.height!==scene.height;
     cityView.width=scene.width;cityView.height=scene.height;
     if(city&&(animate||cityDirty||resized)){
-      city.draw(now,{...cityView,time},animate,budget,cityDirty||resized);cityDirty=false;
+      city.draw(now,{...cityView,time,scrolling:now-lastScroll<180},animate,budget,cityDirty||resized);cityDirty=false;
     }
     if(!animate)city?.stop();
     // Keep the foreground art sharp on any display. Constrain work by paint cadence.
@@ -194,7 +195,7 @@ export function mountWorkshop(section){
     pointer.y=(event.clientY/win.innerHeight-.5)*12;
   },{passive:true,signal});
   section.addEventListener('pointerleave',()=>{pointer.x=pointer.y=0;},{signal});
-  win.addEventListener('scroll',invalidate,{passive:true,signal});
+  win.addEventListener('scroll',()=>{lastScroll=win.performance.now();invalidate();},{passive:true,signal});
   win.addEventListener('resize',invalidate,{passive:true,signal});
   win.visualViewport?.addEventListener('resize',invalidate,{passive:true,signal});
   doc.addEventListener('visibilitychange',()=>doc.hidden?stop():invalidate(),{signal});
