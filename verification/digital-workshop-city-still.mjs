@@ -1,5 +1,5 @@
 import {buildCity,camera,viewProjection,unit,dot,sub,mix} from '../js/digital-workshop-city-geometry.mjs';
-import {trainMesh,shuttleMesh,trafficAt,modelMatrix} from '../js/digital-workshop-city-traffic.mjs';
+import {trainMesh,shuttleMesh,trafficAt,modelMatrix,rotorMesh,innerRotorMesh} from '../js/digital-workshop-city-traffic.mjs';
 
 // Offline depth-buffered still renderer for the identical city geometry.
 // Deliberately approximates the GPU lighting without relying on WebGL.
@@ -8,8 +8,8 @@ export function rasterStill(width,height,prototype='hybrid',chapter=0){
  const rgb=new Uint8Array(width*height*3),depth=new Float32Array(width*height);depth.fill(Infinity);
  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
  const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
- const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v);};
- const fogColor=[mix(.085,.16,chapter/3),mix(.105,.09,chapter/3),.19];
+ const hash=(x,y)=>{const f=v=>v-Math.floor(v),a=[f(x*.1031),f(y*.1031),f(x*.1031)];const d=a[0]*(a[1]+33.33)+a[1]*(a[2]+33.33)+a[2]*(a[0]+33.33);return f((a[0]+a[1]+2*d)*(a[2]+d));};
+ const fogColor=[mix(.076,.15,chapter/3),mix(.096,.092,chapter/3),mix(.17,.18,chapter/3)];
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
   const u=x/width,v=1-y/height,f=smooth((v-.05)/.95),cloud=Math.sin(u*8+v*13)+.45*Math.sin(u*14-v*23);
   const glow=Math.exp(-Math.hypot((u-.74)*aspect,v-.82)*8),c=smooth((cloud-.56)/.34)*smooth((v-.25)/.43)*(1-smooth((v-.7)/.3));
@@ -28,7 +28,7 @@ export function rasterStill(width,height,prototype='hybrid',chapter=0){
   const xmin=Math.max(0,Math.floor(Math.min(A.x,B.x,D.x))),xmax=Math.min(width-1,Math.ceil(Math.max(A.x,B.x,D.x)));
   const ymin=Math.max(0,Math.floor(Math.min(A.y,B.y,D.y))),ymax=Math.min(height-1,Math.ceil(Math.max(A.y,B.y,D.y)));
   if(xmin>xmax||ymin>ymax)return;
-  const l=unit([-.6,.9,.45]),diff=Math.max(0,dot(n,l)),base=col.map(v=>v*(.80+diff*.72));
+  const diff=Math.max(0,dot(n,[-.48,.73,.48])),base=col.map(v=>v*(.73+diff*.65));
   for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){
    const a=edge(B,D,x+.5,y+.5)/area,b=edge(D,A,x+.5,y+.5)/area,c=1-a-b;
    if(a<0||b<0||c<0)continue;
@@ -38,15 +38,15 @@ export function rasterStill(width,height,prototype='hybrid',chapter=0){
    const inv=a*A.iw+b*B.iw+c*D.iw;
    const p=[0,1,2].map(k=>(a*A.p[k]*A.iw+b*B.p[k]*B.iw+c*D.p[k]*D.iw)/inv);
    let v=base;
-   if(m===1&&Math.abs(n[1])<.65){
-    const u=Math.abs(n[2])>.65?p[0]:p[2],spacing=2.35+Math.floor(Math.abs(p[0]+p[2])*.035%3)*.32;
-    const gx=u/spacing,gy=p[1]/3.6,fx=gx-Math.floor(gx),fy=gy-Math.floor(gy);
+   if(m>.5&&m<1.5&&Math.abs(n[1])<.65){
+    const type=Math.round((m-1)*10),u=Math.abs(n[2])>.65?p[0]:p[2],spacing=[2.6,4.2,2,6.1][type]||2.6,story=[3.8,3.8,5.5,4.7][type]||3.8;
+    const gx=u/spacing,gy=p[1]/story,fx=gx-Math.floor(gx),fy=gy-Math.floor(gy);
     const h=hash(Math.floor(gx)+Math.floor(p[2]*.035),Math.floor(gy)+Math.floor(p[0]*.035));
-    const lamp=h<.55?[.93,.68,.38]:[.19,.69,.84],on=fx>.19&&fx<.79&&fy>.24&&fy<.73&&h>.33;
+    const lamp=h<.57?[.95,.68,.37]:[.23,.73,.85],edge=type===0?.20:type===1?.12:.27,on=fx>edge&&fx<1-edge&&fy>.22&&fy<(type<3?.75:.56)&&h>.37;
     v=base.map((v,k)=>v*.8+(on?lamp[k]*(.38+.46*h)*.95:0));
    }
-   if(m===2)v=col.map(k=>k*.99);
-   const fog=clamp(1-Math.exp(-Math.hypot(...sub(cam.eye,p))*.0028),0,.92);
+   if(m>1.5)v=col.map(k=>k*(m===3?.78:1));
+   const distance=Math.hypot(...sub(cam.eye,p)),fog=clamp(1-1/(1+distance*.0031+distance*distance*.000004),0,.91);
    for(let k=0;k<3;k++)rgb[i*3+k]=Math.round(clamp(mix(v[k],fogColor[k],fog))*255);
   }
  }
@@ -66,5 +66,6 @@ export function rasterStill(width,height,prototype='hybrid',chapter=0){
  }
  draw(buildCity(1,prototype));const models={train:trainMesh(),shuttle:shuttleMesh(),liner:shuttleMesh(true)};
  for(const v of trafficAt(0,1))draw(models[v.mesh],modelMatrix(v.p,v.dir));
+ if(prototype!=='metropolis'){draw(rotorMesh(),modelMatrix([9,108,-124.3],[0,0,1]));draw(innerRotorMesh(),modelMatrix([9,108,-123],[0,0,1]));}
  return rgb;
 }

@@ -1,7 +1,7 @@
 name: Digital Workshop CI
 on:
   push:
-    branches: [feat/digital-workshop-realtime-metropolis-32026]
+    branches: [feat/digital-workshop-final-artistic-refinement]
   pull_request:
     paths:
       - index.html
@@ -17,7 +17,7 @@ permissions:
 jobs:
   workshop:
     runs-on: ubuntu-24.04
-    timeout-minutes: 17
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,11 +26,16 @@ jobs:
         with:
           node-version: '24'
       - run: node --test tests/digital-workshop.test.mjs tests/home-atmosphere.test.mjs
+      - name: Generate same-geometry fallback views
+        run: |
+          node verification/generate-workshop-city-stills.mjs
+          mkdir -p verification/digital-workshop-results
+          cp assets/digital-workshop/city-32026-*.png verification/digital-workshop-results/
       - run: npm install --no-save --package-lock=false playwright@1.62.1
       - run: npx playwright install --with-deps chromium firefox webkit
       - name: Verify responsive views and capture animations against main
         env:
-          BASE_REVISION: ${{ github.event.pull_request.base.sha || '276acffd5d0cb130a945b83624d200c45ccbbf06' }}
+          BASE_REVISION: ${{ github.event.pull_request.base.sha || '4dffcc0881bd5ce70d144aa0251023bab1b5ae87' }}
         run: |
           git worktree add --detach "$RUNNER_TEMP/workshop-base" "$BASE_REVISION"
           node verification/digital-workshop-smoke.cjs "$RUNNER_TEMP/workshop-base" --cross-engine --record

@@ -206,6 +206,7 @@ function hypercar(g,t,p,tone){
       const a=s*TAU/5+t*.42;g.line([[x,y],[x+Math.cos(a)*(r-5),y+Math.sin(a)*(r-5)]],'#c2b3ae');
     }
   }
+  g.polygon([[27,83],[52,86],[167,86],[192,77],[184,84],[166,89],[44,89]],'#101827','#40536e');
   g.polygon(body,wire?null:'#a65359',tone);
   g.polygon([[39,62],[68,57],[91,47],[120,44],[143,52],[171,53],[183,58],[142,63],[97,64],[55,72]],wire?null:'#e9876f',tone);
   g.polygon([[74,56],[86,44],[119,41],[132,48],[111,54]],wire?null:'#314456','#f9b68f');
@@ -213,6 +214,11 @@ function hypercar(g,t,p,tone){
   g.polygon([[27,70],[38,68],[49,69],[44,74],[29,76]],'#faf0cc',tone);
   g.line([[71,72],[91,69],[126,65],[144,66]],'#ffca9a');
   g.line([[85,77],[134,75],[141,69]],'#613646');
+  g.polygon([[74,76],[90,68],[134,65],[124,72],[98,79]],wire?null:'#553e55','#b66670');
+  g.line([[77,75],[95,70],[122,67]],'#f6b18d');
+  g.polygon([[174,62],[185,60],[190,67],[176,69]],'#3b283e','#d68881');
+  g.rect(181,63,7,2,'#ffb39a');
+  for(const [x,y] of [[80,80],[84,79],[88,78]])g.rect(x,y,2,1,'#ea9678');
   g.line([[161,47],[174,44],[190,47],[183,50],[162,49]],tone);
   if(wire)for(let x=49;x<180;x+=14)g.line([[x,54],[x-16,82]],'#ba7792');
 }
@@ -230,9 +236,13 @@ function watch(g,t,p,tone){
       const a=j*TAU/10+t*(x===112?1:-1);
       g.rect(x+Math.cos(a)*r-1,y+Math.sin(a)*r-1,2,2,tone);
     }
+    g.disc(x,y,r*.57,'#473b53','#e3ba8b');
+    for(let j=0;j<4;j++){const a=j*TAU/4+t*(x===112?1:-1);g.line([[x+Math.cos(a)*2,y+Math.sin(a)*2],[x+Math.cos(a)*r*.76,y+Math.sin(a)*r*.76]],'#d4aa7f');}
     g.disc(x,y,2,'#f87a99');
   }
+  for(let i=0;i<12;i++){const a=i*TAU/12;g.line([[108+Math.cos(a)*25,65-lift+Math.sin(a)*13],[108+Math.cos(a)*28,65-lift+Math.sin(a)*15]],i%3===0?'#fff0c8':'#b18c77');}
   g.line([[108,67-lift],[118,62-lift],[121,60-lift]],'#f9e4bb');
+  const hand=t*TAU/12;g.line([[108,67-lift],[108+Math.cos(hand)*21,67-lift+Math.sin(hand)*12]],'#f2a4a3');
 }
 function planet(g,c,t,p,tone){
   const r=31*ease(ramp(p,.02,.62));
@@ -259,6 +269,7 @@ function fabrication(g,t,p,tone){
   }
   g.disc(108,61,15,'#383653',tone);
   star(g,108,60,10,'#ffe4ae');
+  for(let i=0;i<4;i++){const a=i*TAU/4+t*.3;g.line([[108+Math.cos(a)*17,61+Math.sin(a)*10],[108+Math.cos(a)*25,61+Math.sin(a)*16]],'#f3cfb2');}
   g.rect(58+(t*33)%94,87,12,1,tone);
 }
 

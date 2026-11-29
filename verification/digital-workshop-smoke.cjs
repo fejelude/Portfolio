@@ -14,7 +14,8 @@ const profiles={
   desktop:{width:1440,height:900},
   phone:{width:390,height:844,mobile:true,dpr:3},
   landscape:{width:844,height:390,mobile:true,dpr:2},
-  tablet:{width:820,height:1024,mobile:true,dpr:2}
+  tablet:{width:820,height:1024,mobile:true,dpr:2},
+  small:{width:320,height:640,mobile:true,dpr:2}
 };
 const expected=[
   ['Roblox Studio','Unity','Unreal Engine'],
@@ -46,7 +47,8 @@ const cityReady=page=>page.waitForFunction(()=>{
 },null,{timeout:25000,polling:100});
 const diagnostic=page=>page.locator(canvasSelector).evaluate(c=>c.cityDiagnostics||null);
 const captureCity=async(page,name)=>{
- const data=await page.locator(canvasSelector).evaluate(c=>c.toDataURL('image/png'));
+ const data=await page.locator(canvasSelector).evaluate(c=>c.cityCapture?Promise.race([c.cityCapture(),new Promise(resolve=>setTimeout(()=>resolve(null),8000))]):c.toDataURL('image/png'));
+ assert.ok(data?.startsWith('data:image/png;base64,'),'city capture was not produced');
  await fs.writeFile(path.join(output,name+'.png'),Buffer.from(data.split(',')[1],'base64'));
 };
 const staticState=page=>page.locator(canvasSelector).evaluate(c=>({state:c.dataset.cityState,time:c.cityDiagnostics?.time,frames:c.cityDiagnostics?.frames}));
@@ -55,7 +57,7 @@ const quantile=(values,q)=>+values.sort((a,b)=>a-b)[Math.floor((values.length-1)
 
 async function performanceSample(page,scroll=false){
   const data=await page.evaluate(scroll=>new Promise(resolve=>{
-    const intervals=[],longTasks=[];
+    const intervals=[],longTasks=[],framesAtStart=document.querySelector('.dw-city-canvas')?.cityDiagnostics?.frames??null;
     const observer=PerformanceObserver.supportedEntryTypes.includes('longtask')?
       new PerformanceObserver(list=>longTasks.push(...list.getEntries().map(e=>e.duration))):null;
     observer?.observe({type:'longtask'});
@@ -68,20 +70,21 @@ async function performanceSample(page,scroll=false){
       if(now-started<2400)requestAnimationFrame(tick);
       else{
         observer?.disconnect();
-        resolve({intervals,longTasks,heapBytes:performance.memory?.usedJSHeapSize??null});
+        resolve({intervals,longTasks,heapBytes:performance.memory?.usedJSHeapSize??null,cityFrames:framesAtStart===null?null:(document.querySelector('.dw-city-canvas').cityDiagnostics?.frames??framesAtStart)-framesAtStart});
       }
     }
     requestAnimationFrame(tick);
   }),scroll);
   return {samples:data.intervals.length,medianMs:quantile(data.intervals,.5),p95Ms:quantile(data.intervals,.95),
-    longTasks:data.longTasks.length,heapBytes:data.heapBytes};
+    longTasks:data.longTasks.length,heapBytes:data.heapBytes,cityFrames:data.cityFrames};
 }
 
 async function verify(browser,name,profile,engine){
   const {width,height,mobile=false,dpr=1}=profile;
   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,
     hasTouch:mobile,isMobile:mobile&&engine!=='firefox'});
-  const page=await context.newPage(),errors=[];
+  const page=await context.newPage(),errors=[],cityWarnings=[];
+  page.on('console',m=>{if(m.type()==='warning'&&/Workshop 3D unavailable|Workshop city draw failed/.test(m.text()))cityWarnings.push(m.text());});
   await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
   page.on('pageerror',error=>errors.push(error.message));
   try{
@@ -89,8 +92,10 @@ async function verify(browser,name,profile,engine){
     if(base){
       await page.goto(url(routes[1]),{waitUntil:'domcontentloaded'});
       await position(page,'#learning',.08);
+      await cityReady(page);
       await page.waitForTimeout(1900);
       metrics.before=await performanceSample(page);
+      metrics.beforeCity=await diagnostic(page);
       await photo(page,engine+'-'+name+'-before');
       metrics.beforeScroll=await performanceSample(page,true);
     }
@@ -116,12 +121,16 @@ async function verify(browser,name,profile,engine){
       }
       await captureCity(page,engine+'-'+name+'-geometry');
     }
-    await page.waitForTimeout(700);
+    await position(page,'#learning',.08);
+    await page.waitForTimeout(1900);
     metrics.after=await performanceSample(page);
     metrics.afterScroll=await performanceSample(page,true);
     metrics.city=await diagnostic(page);
     await photo(page,engine+'-'+name+'-after-entrance');
     const chapters=[];
+    assert.equal(await page.locator('.dw-choice-art').count(),16);
+    assert.equal(await page.locator('.dw-motion').getAttribute('aria-label'),'Pause workshop motion');
+    assert.equal(await page.locator('#dw-experiments-title').textContent(),'Random Experiments');
     for(const [i,group] of groups.entries()){
       const card=page.locator('#dw-'+group);
       await position(page,'#dw-'+group,.17);
@@ -142,6 +151,8 @@ async function verify(browser,name,profile,engine){
         else await button.click();
         assert.equal(await button.getAttribute('aria-pressed'),'true',label);
         assert.equal(await card.locator('[aria-pressed="true"]').count(),1);
+        assert.equal(await button.locator('.dw-choice-art').count(),1);
+        const bounds=await button.boundingBox();assert.ok(bounds&&bounds.height>=44,label+' touch target');
         await page.waitForFunction(({group,j})=>{
           const image=document.querySelectorAll('#dw-'+group+' .dw-choices button')[j].querySelector('img');
           return !image||(image.complete&&image.naturalWidth>0);
@@ -149,6 +160,7 @@ async function verify(browser,name,profile,engine){
         if(engine==='chromium'&&name==='desktop'){
           await page.waitForTimeout(1600);
           await card.locator('.dw-display').screenshot({path:path.join(output,group+'-'+j+'.png')});
+          await button.screenshot({path:path.join(output,'identity-'+group+'-'+j+'.png')});
         }
       }
       if(live)chapters.push((await diagnostic(page)).chapter);
@@ -190,8 +202,10 @@ async function verify(browser,name,profile,engine){
       await quietPage.goto(url(routes[0]),{waitUntil:'domcontentloaded'});
       await position(quietPage,'#dw-engines',.16);
       await cityReady(quietPage);
+      await quietPage.waitForFunction(()=>!document.querySelector('#learning').hasAttribute('data-dw-running'),null,{polling:50});
       const quietCity=await staticState(quietPage);
       assert.ok(await quietPage.locator('.dw-motion').isHidden());
+      assert.equal(await quietPage.locator('#learning').evaluate(el=>el.getAnimations({subtree:true}).filter(a=>a.animationName?.startsWith('dw-pixel-')).length),0);
       const rest=quietPage.locator('#dw-engines canvas');
       await rest.waitFor();
       const pixels=await rest.evaluate(canvas=>canvas.toDataURL());
@@ -202,6 +216,7 @@ async function verify(browser,name,profile,engine){
       await photo(quietPage,engine+'-'+name+'-reduced-motion');
     }finally{await quiet.close();}
     assert.deepEqual(errors,[]);
+    metrics.cityWarnings=cityWarnings;
     return metrics;
   }finally{await context.close();}
 }
@@ -215,16 +230,26 @@ async function scrollRecording(browser,name,profile){
   try{
     await page.goto(url(routes[0]),{waitUntil:'domcontentloaded'});
     await position(page,'#learning',.76);
-    await cityReady(page);
+    await page.waitForTimeout(900);
     const scroll=async(selector,fraction,delay)=>{
       await page.locator(selector).evaluate((el,fraction)=>window.scrollTo({
         top:scrollY+el.getBoundingClientRect().top-innerHeight*fraction,behavior:'smooth'
       }),fraction);
       await page.waitForTimeout(delay);
     };
-    await scroll('#learning',.12,6500);
+    // Begin in Commissions, then move well inside Workshop before waiting on lazy WebGL.
+    await scroll('#learning',.12,1700);
+    await position(page,'#learning',.08);await cityReady(page);await page.waitForTimeout(4500);
     if(!mobile){await page.mouse.move(width*.85,height*.32);await page.waitForTimeout(1500);await page.mouse.move(width*.2,height*.35);await page.waitForTimeout(1500);}
-    for(const group of groups)await scroll('#dw-'+group,mobile?.02:.16,6500);
+    for(const [i,group] of groups.entries()){
+      await scroll('#dw-'+group,mobile?.02:.16,2100);
+      const card=page.locator('#dw-'+group);
+      for(let k=0;k<expected[i].length;k++){
+        const button=card.locator('button').nth(k);
+        if(mobile)await button.tap();else await button.click();
+        await page.waitForTimeout(1050);
+      }
+    }
     await scroll('#goals',.10,2200);
     for(const group of [...groups].reverse())await scroll('#dw-'+group,mobile?.09:.18,2300);
     await scroll('#learning',.76,2200);
@@ -292,7 +317,7 @@ async function specialEvidence(browser){
   const results=[],failures=[];
   try{
     for(const [engine,launcher] of Object.entries(engines)){
-      const browser=await launcher.launch(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{});
+      const browser=await launcher.launch(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:engine==='firefox'?{firefoxUserPrefs:{'webgl.disabled':false,'webgl.force-enabled':true,'webgl.disable-fail-if-major-performance-caveat':true,'gfx.webrender.software':true}}:{});
       try{
         if(!process.argv.includes('--record-only')){
           const selected=engine==='chromium'?Object.entries(profiles):Object.entries(profiles).slice(0,2);
