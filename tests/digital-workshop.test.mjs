@@ -237,3 +237,11 @@ test('mirror pass matches ground plane and has bounded tier policy',()=>{
  const r=read('js/digital-workshop-city.mjs');
  assert.match(r,/pass\(reflection,true\)/);assert.match(r,/gl\.drawArrays\(gl\.LINES,0,rainLines\*2\)/);
 });
+
+test('lighting circuits remain independent and active in daylight',()=>{
+ const day=cityLighting(30),night=cityLighting(90);
+ assert.ok(day.interior>.6&&day.transit>.65&&day.signage>.4&&day.exterior>.35);
+ assert.ok(day.street<night.street&&day.signage<night.signage);
+ for(const k of ['interior','transit','signage','street','exterior'])
+  assert.ok(Math.abs(cityLighting(-.001)[k]-cityLighting(.001)[k])<.001,k);
+});

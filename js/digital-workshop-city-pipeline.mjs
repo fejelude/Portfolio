@@ -65,3 +65,23 @@ export class CityPipeline{
  get bytes(){return Object.values(this.targets).reduce((n,t)=>n+t.bytes,0);}
  dispose(){for(const k of Object.keys(this.targets))this.release(k);for(const p of this.programs)this.gl.deleteProgram(p);if(this.black)this.gl.deleteTexture(this.black);this.programs=[];}
 }
+
+// GPU elapsed query, asynchronous and optional. Never wait for a result.
+// Sample every eighth render; one outstanding query max; skip disjoint measurements.
+export class CityGpuTimer{
+ constructor(gl){this.gl=gl;this.ext=gl.getExtension('EXT_disjoint_timer_query');this.query=null;this.running=false;this.frame=0;this.last=null;}
+ begin(){
+  const e=this.ext,g=this.gl;if(!e)return;
+  if(this.query){
+   if(!e.getQueryObjectEXT(this.query,e.QUERY_RESULT_AVAILABLE_EXT))return;
+   const disjoint=g.getParameter(e.GPU_DISJOINT_EXT);
+   this.last=disjoint?null:e.getQueryObjectEXT(this.query,e.QUERY_RESULT_EXT)/1e6;
+   e.deleteQueryEXT(this.query);this.query=null;
+  }
+  if(++this.frame%8)return;
+  this.query=e.createQueryEXT();if(!this.query)return;
+  e.beginQueryEXT(e.TIME_ELAPSED_EXT,this.query);this.running=true;
+ }
+ end(){if(this.running){this.ext.endQueryEXT(this.ext.TIME_ELAPSED_EXT);this.running=false;}}
+ dispose(){this.end();if(this.query)this.ext.deleteQueryEXT(this.query);this.query=null;}
+}
