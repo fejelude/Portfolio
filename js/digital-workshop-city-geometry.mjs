@@ -64,8 +64,33 @@ export function onRoute(route,d){
  return {p,dir:unit(sub(route.pts[hi],route.pts[lo]))};
 }
 export const RAIL=arcTable(railPoint);
+// Two actual depth-varying, low-poly terrain ribbons with a Fuji-inspired summit.
+// Generated once per tier rebuild, never per frame or per lighting change.
+export function appendMountains(b,quality=1){
+ const n=[24,36,48][quality],rows=[5,7,9][quality];
+ const noise=x=>Math.sin(x*.031)*.55+Math.sin(x*.083+2)*.28+Math.sin(x*.17+1)*.17;
+ for(let layer=0;layer<2;layer++){
+  const ridge=x=>{
+   const foothills=layer===0?59:76;
+   const peak=layer===0?Math.pow(Math.max(0,1-Math.abs((x+34)/183)),1.55)*177:Math.pow(Math.max(0,1-Math.abs((x-180)/215)),1.75)*107;
+   return foothills+peak+(layer===0?20:32)*noise(x+layer*117);
+  };
+  const points=Array.from({length:rows+1},(_,j)=>Array.from({length:n+1},(_,i)=>{
+   const x=-680+i*1360/n,t=j/rows,shape=Math.pow(Math.sin(Math.PI*t),layer===0?.78:1.05);
+   return [x,5+ridge(x)*shape+(j===0||j===rows?0:5*noise(x+j*53)), -385-layer*132-t*122+7*Math.sin(x*.018+layer)];
+  }));
+  for(let j=0;j<rows;j++)for(let i=0;i<n;i++){
+   const a=points[j][i],c=points[j+1][i+1],d=points[j+1][i],e=points[j][i+1];
+   const h=(a[1]+c[1]+d[1]+e[1])*.25,snow=layer===0&&h>174+13*noise(a[0]);
+   const col=snow?(i%3===0?0xc9ced4:0xa4bacd):layer===0?(i%3===0?0x48566e:0x59697c):(i%3===0?0x657287:0x727d90);
+   b.quad(a,e,c,d,col,5+layer*.1);
+  }
+ }
+}
+
 export function buildCity(quality=1,prototype='hybrid'){
  const b=batch(),r=seeded(32026),{box,tower,beam,hoop}=b;
+ appendMountains(b,quality);
  const dense=prototype!=='megastructure',mega=prototype!=='metropolis';
  const far=6,columns=9;
  box(0,-8,-130,550,8,610,C.base);
@@ -192,7 +217,7 @@ export function camera(aspect,chapter=0,px=0,py=0){
  const portrait=aspect<.8,wide=aspect>1.8;
  const eye=[(portrait?-3:4)+chapter*3.2+px*2.6,portrait?48+chapter*2+py:54+chapter*2+py,portrait?153:wide?118:125];
  const target=[portrait?4:10+chapter*2,portrait?56+chapter*2:48+chapter*2,-100-chapter*13];
- return {eye,target,fov:portrait?61:wide?48:48,near:.8,far:720};
+ return {eye,target,fov:portrait?61:wide?48:48,near:.8,far:1050};
 }
 export function viewProjection(cam,aspect){
  const z=unit(sub(cam.eye,cam.target)),x=unit(cross([0,1,0],z)),y=cross(z,x);
