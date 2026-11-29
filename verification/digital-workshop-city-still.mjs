@@ -1,0 +1,70 @@
+import {buildCity,camera,viewProjection,unit,dot,sub,mix} from '../js/digital-workshop-city-geometry.mjs';
+import {trainMesh,shuttleMesh,trafficAt,modelMatrix} from '../js/digital-workshop-city-traffic.mjs';
+
+// Offline depth-buffered still renderer for the identical city geometry.
+// Deliberately approximates the GPU lighting without relying on WebGL.
+export function rasterStill(width,height,prototype='hybrid',chapter=0){
+ const aspect=width/height,cam=camera(aspect,chapter),vp=viewProjection(cam,aspect);
+ const rgb=new Uint8Array(width*height*3),depth=new Float32Array(width*height);depth.fill(Infinity);
+ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+ const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+ const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v);};
+ const fogColor=[mix(.085,.16,chapter/3),mix(.105,.09,chapter/3),.19];
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const u=x/width,v=1-y/height,f=smooth((v-.05)/.95),cloud=Math.sin(u*8+v*13)+.45*Math.sin(u*14-v*23);
+  const glow=Math.exp(-Math.hypot((u-.74)*aspect,v-.82)*8),c=smooth((cloud-.56)/.34)*smooth((v-.25)/.43)*(1-smooth((v-.7)/.3));
+  const sky=[mix(.17,.035,f)+.06*c+.16*glow,mix(.19,.043,f)+.045*c+.13*glow,mix(.30,.09,f)+.09*c+.10*glow];
+  for(let k=0;k<3;k++)rgb[(y*width+x)*3+k]=Math.round(clamp(sky[k])*255);
+ }
+ const project=p=>{
+  const c=[0,1,2,3].map(i=>vp[i]*p[0]+vp[4+i]*p[1]+vp[8+i]*p[2]+vp[12+i]);
+  return {p,c};
+ };
+ const screen=v=>{const [x,y,z,w]=v.c;return {x:(x/w*.5+.5)*width,y:(.5-y/w*.5)*height,z:z/w,iw:1/w,p:v.p};};
+ const edge=(a,b,x,y)=>(x-a.x)*(b.y-a.y)-(y-a.y)*(b.x-a.x);
+ function triangle(a,b,c,n,col,m){
+  const A=screen(a),B=screen(b),D=screen(c),area=edge(A,B,D.x,D.y);
+  if(Math.abs(area)<.01)return;
+  const xmin=Math.max(0,Math.floor(Math.min(A.x,B.x,D.x))),xmax=Math.min(width-1,Math.ceil(Math.max(A.x,B.x,D.x)));
+  const ymin=Math.max(0,Math.floor(Math.min(A.y,B.y,D.y))),ymax=Math.min(height-1,Math.ceil(Math.max(A.y,B.y,D.y)));
+  if(xmin>xmax||ymin>ymax)return;
+  const l=unit([-.6,.9,.45]),diff=Math.max(0,dot(n,l)),base=col.map(v=>v*(.64+diff*.57));
+  for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){
+   const a=edge(B,D,x+.5,y+.5)/area,b=edge(D,A,x+.5,y+.5)/area,c=1-a-b;
+   if(a<0||b<0||c<0)continue;
+   const z=a*A.z+b*B.z+c*D.z,i=y*width+x;
+   if(z>=depth[i]||z>1)continue;
+   depth[i]=z;
+   const inv=a*A.iw+b*B.iw+c*D.iw;
+   const p=[0,1,2].map(k=>(a*A.p[k]*A.iw+b*B.p[k]*B.iw+c*D.p[k]*D.iw)/inv);
+   let v=base;
+   if(m===1&&Math.abs(n[1])<.65){
+    const u=Math.abs(n[2])>.65?p[0]:p[2],spacing=2.35+Math.floor(Math.abs(p[0]+p[2])*.035%3)*.32;
+    const gx=u/spacing,gy=p[1]/3.6,fx=gx-Math.floor(gx),fy=gy-Math.floor(gy);
+    const h=hash(Math.floor(gx)+Math.floor(p[2]*.035),Math.floor(gy)+Math.floor(p[0]*.035));
+    const lamp=h<.55?[.93,.68,.38]:[.19,.69,.84],on=fx>.19&&fx<.79&&fy>.24&&fy<.73&&h>.33;
+    v=base.map((v,k)=>v*.8+(on?lamp[k]*(.38+.46*h)*.95:0));
+   }
+   if(m===2)v=col.map(k=>k*.89);
+   const fog=clamp(1-Math.exp(-Math.hypot(...sub(cam.eye,p))*.0035),0,.92);
+   for(let k=0;k<3;k++)rgb[i*3+k]=Math.round(clamp(mix(v[k],fogColor[k],fog))*255);
+  }
+ }
+ function draw(data,model=null){
+  for(let i=0;i<data.length;i+=30){
+   const trans=(p,vec=false)=>model?[0,1,2].map(k=>model[k]*p[0]+model[4+k]*p[1]+model[8+k]*p[2]+(vec?0:model[12+k])):p;
+   const n=trans(Array.from(data.subarray(i+3,i+6)),true),col=Array.from(data.subarray(i+6,i+9)),m=data[i+9];
+   const vs=[0,10,20].map(j=>project(trans(Array.from(data.subarray(i+j,i+j+3)))));
+   // Clip against the near eye plane before perspective division.
+   const poly=[];for(let k=0;k<vs.length;k++){
+    const a=vs[k],b=vs[(k+1)%vs.length],inside=a.c[3]>.8,next=b.c[3]>.8;
+    if(inside)poly.push(a);
+    if(inside!==next){const f=(.8-a.c[3])/(b.c[3]-a.c[3]);poly.push({p:a.p.map((v,j)=>mix(v,b.p[j],f)),c:a.c.map((v,j)=>mix(v,b.c[j],f))});}
+   }
+   for(let k=1;k<poly.length-1;k++)triangle(poly[0],poly[k],poly[k+1],n,col,m);
+  }
+ }
+ draw(buildCity(1,prototype));const models={train:trainMesh(),shuttle:shuttleMesh(),liner:shuttleMesh(true)};
+ for(const v of trafficAt(0,1))draw(models[v.mesh],modelMatrix(v.p,v.dir));
+ return rgb;
+}
