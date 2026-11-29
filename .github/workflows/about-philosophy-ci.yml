@@ -1,0 +1,38 @@
+name: About philosophy visual CI
+on:
+  pull_request:
+    paths:
+      - index.html
+      - css/about-philosophy.css
+      - js/about-philosophy.mjs
+      - tests/about-philosophy.test.mjs
+      - verification/about-philosophy-smoke.cjs
+      - .github/workflows/about-philosophy-ci.yml
+permissions:
+  contents: read
+jobs:
+  philosophy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check js/about-philosophy.mjs && node --test tests/about-philosophy.test.mjs tests/about-particle-portrait.test.mjs tests/about-passengers.test.mjs tests/home-atmosphere.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y fonts-noto-cjk
+      - name: Record full-page desktop and phone before and after
+        env:
+          BASE_REVISION: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/philosophy-baseline" "$BASE_REVISION"
+          node verification/about-philosophy-smoke.cjs "$RUNNER_TEMP/philosophy-baseline"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: about-philosophy-before-after
+          path: verification/about-philosophy-results/
