@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {mountAboutPhilosophy} from '../js/about-philosophy.mjs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('the closing philosophy uses exact copy, three original SVGs and decorative Japanese labels',()=>{
+ const h=read('index.html'),s=h.slice(h.indexOf('data-about-philosophy'),h.indexOf('<section id="roblox-creations"'));
+ assert.deepEqual([...s.matchAll(/<strong>(.*?)<\/strong><span>(.*?)<\/span>/g)].map(m=>[m[1],m[2]]),[['Curiosity','WHY I BEGIN'],['Creation','WHAT I LOVE'],['Mastery','WHAT I’M WORKING TOWARDS']]);
+ assert.deepEqual([...s.matchAll(/lang="ja">(.*?)<\/span>/g)].map(m=>m[1]),['好奇心','創造','熟達']);
+ assert.equal((s.match(/<svg /g)||[]).length,3);assert.match(s,/philosophy-enso-grain/);assert.match(s,/philosophy-brush-reveal/);
+ assert.equal((s.match(/class="philosophy-art" aria-hidden="true"/g)||[]).length,3);
+ assert.doesNotMatch(s,/<canvas|<iframe|<img /);
+});
+test('visibility, hidden tab, reduced motion, touch and disposal gate each art',()=>{
+ const doc=new EventTarget(),win=new EventTarget(),media=new EventTarget(),root={ownerDocument:doc};
+ const rows=Array.from({length:3},()=>{const r=new EventTarget(),attrs=new Set();const a={animationName:'philosophy-ink',currentTime:9,plays:0,play(){this.plays++;}};
+ Object.assign(r,{attrs,a,style:{setProperty(){},removeProperty(){}},toggleAttribute(k,v){v?attrs.add(k):attrs.delete(k)},querySelector:()=>({getAnimations:()=>[a]}),getBoundingClientRect:()=>({left:0,top:0,width:100,height:100})});return r;});
+ root.querySelectorAll=()=>rows;media.matches=false;doc.hidden=false;let cb,disconnected=false;
+ Object.assign(win,{AbortController,matchMedia:()=>media,IntersectionObserver:class{constructor(fn){cb=fn;}observe(){}disconnect(){disconnected=true;}}});
+ const dispose=mountAboutPhilosophy(root,win),active=r=>r.attrs.has('data-philosophy-active');
+ const show=rows=>cb(rows.map(target=>({target,isIntersecting:true,intersectionRatio:.8})));
+ const emit=(r,type,props)=>{const e=new Event(type);Object.assign(e,props);r.dispatchEvent(e);};
+ assert.ok(rows.every(r=>!active(r)));show(rows);assert.ok(rows.every(active));
+ cb([{target:rows[1],isIntersecting:false,intersectionRatio:0}]);assert.ok(!active(rows[1]));
+ emit(rows[0],'pointerenter',{pointerType:'mouse'});assert.equal(rows[0].a.plays,1);
+ emit(rows[2],'pointerdown',{pointerType:'touch',pointerId:1,clientX:0,clientY:0});emit(rows[2],'pointerup',{pointerId:1,clientX:0,clientY:40});assert.equal(rows[2].a.plays,0);
+ emit(rows[2],'pointerdown',{pointerType:'touch',pointerId:2,clientX:0,clientY:0});emit(rows[2],'pointerup',{pointerId:2,clientX:1,clientY:2});assert.equal(rows[2].a.plays,1);
+ doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));assert.ok(rows.every(r=>!active(r)));
+ doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));assert.ok(active(rows[0]));
+ media.matches=true;media.dispatchEvent(new Event('change'));assert.ok(rows.every(r=>!active(r)));
+ media.matches=false;media.dispatchEvent(new Event('change'));assert.ok(active(rows[2]));
+ emit(win,'pagehide',{persisted:true});assert.ok(rows.every(r=>!active(r)));
+ win.dispatchEvent(new Event('pageshow'));assert.ok(active(rows[2]));
+ dispose();assert.ok(disconnected&&rows.every(r=>!active(r)));
+});
