@@ -321,14 +321,17 @@ async function cycleEvidence(browser,name,profile,full){
   page.on('pageerror',e=>errors.push(e.message));
   try{
    await page.route('**/*',r=>r.request().url().startsWith(url(routes[0]))?r.continue():r.abort());
-   await page.goto(url(routes[0])+'/?cityPhase='+offset+(full?'&cityTier=2':'&cityTier=1'),{waitUntil:'domcontentloaded'});
+   await page.goto(url(routes[0])+'/?cityPhase='+offset+(full?'':'&cityTier=1'),{waitUntil:'domcontentloaded'});
    await position(page,'#learning',.04);await cityReady(page);
    assert.ok(await diagnostic(page),'phase evidence requires WebGL');
-   const targets=full?[0,30,60,90,120]:[0],observations=[];
+   const targets=full?[0,30,60,90,120,140,174]:[0],observations=[];
    for(const target of targets){
     await page.waitForFunction(t=>document.querySelector('.dw-city-canvas').cityDiagnostics?.time>=t,target,{timeout:180000,polling:100});
     const d=await diagnostic(page),phase=['dawn','daylight','sunset','midnight'][Math.floor(((target+offset)%120)/30)];
     assert.equal(d.phase,phase);
+    if(full&&target===90)assert.ok(d.weather.rain>.8&&d.weather.wetness>.8);
+    if(full&&target===140)assert.ok(d.weather.rain<.1&&d.weather.wetness>.2);
+    if(full&&target===174)assert.ok(d.weather.rain<.1&&d.weather.wetness<.1);
     await photo(page,name+'-cycle-'+phase+'-'+target+'-'+offset);
     await captureCity(page,name+'-cycle-'+phase+'-'+target+'-'+offset+'-geometry');
     observations.push(d);
@@ -350,27 +353,30 @@ async function nextGenEvidence(browser){
  const metrics=[];
  for(const [name,profile] of [['desktop',profiles.desktop],['phone',profiles.phone],['landscape',profiles.landscape],['tablet',profiles.tablet]]){
   const {width,height,mobile=false,dpr=1}=profile;
-  const modes=name==='desktop'?['baseline','direct','post','auto']:['auto'];
+  const modes=name==='desktop'?['baseline','direct','post','auto','adaptive-base','adaptive']:['auto','adaptive-base','adaptive'];
   for(const mode of modes){
-   if(mode==='baseline'&&!base)continue;
+   if((mode==='baseline'||mode==='adaptive-base')&&!base)continue;
    const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:dpr,hasTouch:mobile,isMobile:mobile,
      ...(mode==='auto'&&name==='desktop'?{recordVideo:{dir:output,size:{width:960,height:600}}}:{})});
    const page=await context.newPage(),video=page.video(),errors=[],warnings=[];
    page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='warning'||m.type()==='error')warnings.push(m.text());});
    try{
-    const server=mode==='baseline'?routes[1]:routes[0];
+    const isBase=mode==='baseline'||mode==='adaptive-base';
+    const adaptive=mode.startsWith('adaptive');
+    const server=isBase?routes[1]:routes[0];
     await page.route('**/*',r=>r.request().url().startsWith(url(server))?r.continue():r.abort());
-    await page.goto(url(server)+'/?cityPhase=90&cityWeather=80&cityTier='+(name==='desktop'?2:1)+'&cityPipeline='+mode,{waitUntil:'domcontentloaded'});
+    await page.goto(url(server)+'/?cityPhase=90&cityWeather=80'+(adaptive?'':'&cityTier='+(name==='desktop'?2:1))+'&cityPipeline='+(adaptive?'auto':mode),{waitUntil:'domcontentloaded'});
     await position(page,'#learning',.04);await cityReady(page);
     const d=await diagnostic(page);assert.ok(d,'WebGL is required for pipeline evidence');
-    if(mode!=='baseline'){
+    if(!isBase){
      assert.ok(d.weather.rain>.9&&d.weather.wetness>.9&&d.rainLines>0&&d.traffic.some(v=>v.mesh==='car'));
-     assert.equal(d.post,mode!=='direct');
+     if(!adaptive)assert.equal(d.post,name==='desktop'&&mode!=='direct');
      if(name==='desktop'&&mode==='auto')assert.ok(d.reflection?.width>0&&d.reflection?.height>0);
      if(mode==='post'||mode==='direct')assert.equal(d.reflection,null);
     }
     await photo(page,name+'-rain-'+mode);
     await captureCity(page,name+'-rain-'+mode+'-geometry');
+    if(adaptive)await page.waitForTimeout(2200);
     const stationary=await performanceSample(page),scroll=await performanceSample(page,true);
     await position(page,'#dw-workflow',.10);await page.waitForTimeout(1400);
     await photo(page,name+'-street-'+mode);

@@ -245,3 +245,12 @@ test('lighting circuits remain independent and active in daylight',()=>{
  for(const k of ['interior','transit','signage','street','exterior'])
   assert.ok(Math.abs(cityLighting(-.001)[k]-cityLighting(.001)[k])<.001,k);
 });
+
+test('camera preserves the skyline at edges and reveals the boulevard between exhibits',()=>{
+ const start=camera(1.6,0),middle=camera(1.6,1.5),end=camera(1.6,3);
+ assert.ok(start.eye[1]>45&&middle.eye[1]<16&&end.eye[1]>45);
+ assert.ok(middle.eye[2]<start.eye[2]-40&&Math.abs(middle.eye[0])<ROAD.half-3);
+ for(const aspect of [390/844,844/390,1.6])for(let c=0;c<=3;c+=.05){
+  const v=camera(aspect,c);assert.ok(v.eye[1]>6&&v.eye.every(Number.isFinite));
+ }
+});
