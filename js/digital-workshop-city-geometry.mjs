@@ -1,3 +1,4 @@
+import {appendUrban} from './digital-workshop-city-urban.mjs';
 // 32026: original procedural architecture, shared by live and still renderers.
 // World units: x across districts, y altitude, z depth. No imported geometry.
 export const TAU=Math.PI*2;
@@ -154,8 +155,7 @@ export function buildCity(quality=1,prototype='hybrid'){
    if(k%2===0){box(x+s*6,10,z,3.2,9,3.2,C.metal);box(x+s*6,14.7,z,3.5,.5,3.5,C.gold,2);}
   }
  }
- box(0,-3,-9,21,1,110,0x111b31);
- for(const s of [-1,1])beam([s*9,-2.3,39],[s*9,-2.3,-62],.32,.2,C.cyan,2);
+ appendUrban(b,quality);
  // Elevated rail deck and true parallel rails. Every segment uses the same curve
  // as the train. Support columns terminate exactly below the deck.
  const segments=[80,112,160][quality];
@@ -215,8 +215,9 @@ export function buildCity(quality=1,prototype='hybrid'){
 // Camera is deliberately framed for portrait rather than cropping the wide view.
 export function camera(aspect,chapter=0,px=0,py=0){
  const portrait=aspect<.8,wide=aspect>1.8;
- const eye=[(portrait?-3:4)+chapter*3.2+px*2.6,portrait?48+chapter*2+py:54+chapter*2+py,portrait?153:wide?118:125];
- const target=[portrait?4:10+chapter*2,portrait?56+chapter*2:48+chapter*2,-100-chapter*13];
+ const descent=Math.sin(Math.PI*Math.min(3,Math.max(0,chapter))/3);
+ const eye=[(portrait?-3:4)+chapter*3.2+px*2.6, (portrait?48:54)-descent*(portrait?12:25)+chapter*2+py, (portrait?153:wide?118:125)-descent*16];
+ const target=[portrait?4:10+chapter*2,(portrait?56:48)-descent*22+chapter*2,-100-chapter*13];
  return {eye,target,fov:portrait?61:wide?48:48,near:.8,far:1050};
 }
 export function viewProjection(cam,aspect){

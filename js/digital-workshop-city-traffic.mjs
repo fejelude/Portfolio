@@ -60,3 +60,28 @@ export function innerRotorMesh(){
   b.box(c*26,s*26,1,2.2,1.2,.4,i%2?C.gold:C.violet,3);
  }return b.finish();
 }
+
+// A shared civilian shuttle mesh for street traffic. Real ground coordinates and lights.
+export function groundCarMesh(){
+ const b=batch();
+ b.loft([b.section(0,.18,0,2.6,5.6,.6),b.section(0,.6,0,2.7,5.8,.6),b.section(0,1.1,.15,2.45,5.1,.55)],0x647484);
+ b.loft([b.section(0,.95,-.25,2.2,3.3,.55),b.section(0,1.75,-.4,1.75,2.3,.6)],0x263d50,1.3);
+ for(const s of [-1,1]){
+  b.box(s*.88,.69,2.84,.55,.22,.12,0xe0e9ec,4.1);
+  b.box(s*.88,.63,-2.83,.66,.19,.12,0xf45b66,4.1);
+  b.box(s*1.2,.3,1.65,.36,.6,.9,0x222b38);
+  b.box(s*1.2,.3,-1.65,.36,.6,.9,0x222b38);
+ }
+ return b.finish();
+}
+// Rounded, lane-aligned loop; all coordinates stay on the avenue or cross-street.
+const groundRoute=arcTable(t=>{
+ const a=t*TAU,c=Math.cos(a),s=Math.sin(a),x=7.5*Math.sign(c)*Math.pow(Math.abs(c),.27),z=-8.5+56.5*Math.sign(s)*Math.pow(Math.abs(s),.27);
+ return [x,.08,z];
+},480);
+export function groundTrafficAt(time,quality){
+ return Array.from({length:[2,3,5][quality]},(_,i)=>{
+  const v=onRoute(groundRoute,time*6.3+i*groundRoute.total/[2,3,5][quality]);
+  return {...v,mesh:'car'};
+ });
+}
