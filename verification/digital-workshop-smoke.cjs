@@ -39,6 +39,10 @@ const position=(page,selector,fraction)=>page.locator(selector).evaluate((node,p
   top:scrollY+node.getBoundingClientRect().top-innerHeight*p,behavior:'instant'
 }),fraction);
 const photo=(page,name)=>page.screenshot({path:path.join(output,name+'.jpg'),type:'jpeg',quality:86,scale:'css'});
+const skylineReady=page=>page.waitForFunction(()=>{
+  const image=document.querySelector('.dw-skyline img');
+  return image?.complete&&image.naturalWidth>0;
+});
 const quantile=(values,q)=>+values.sort((a,b)=>a-b)[Math.floor((values.length-1)*q)].toFixed(2);
 
 async function performanceSample(page){
@@ -82,7 +86,7 @@ async function verify(browser,name,profile,engine){
     }
     await page.goto(url(routes[0]),{waitUntil:'domcontentloaded'});
     await position(page,'#learning',.08);
-    await page.locator('.dw-skyline img').evaluate(img=>img.decode());
+    await skylineReady(page);
     await page.waitForFunction(()=>document.querySelector('#learning').hasAttribute('data-dw-running'));
     assert.equal(await page.locator('.dw-flight svg').count(),4);
     const orientation=mobile&&height>width&&width<=650?'portrait':'wide';
@@ -100,10 +104,6 @@ async function verify(browser,name,profile,engine){
       await page.waitForFunction(group=>!document.querySelector('#dw-'+group+' canvas').hidden,group);
       const buttons=card.locator('button');
       assert.deepEqual((await buttons.allTextContents()).map(x=>x.trim()),expected[i]);
-      const images=await card.locator('.dw-choices img').evaluateAll(list=>Promise.all(list.map(async img=>{
-        await img.decode();return img.naturalWidth;
-      })));
-      assert.ok(images.every(Boolean));
       for(const [j,label] of expected[i].entries()){
         const button=buttons.nth(j);
         if(mobile)await button.tap();
@@ -111,6 +111,10 @@ async function verify(browser,name,profile,engine){
         else await button.click();
         assert.equal(await button.getAttribute('aria-pressed'),'true',label);
         assert.equal(await card.locator('[aria-pressed="true"]').count(),1);
+        await page.waitForFunction(({group,j})=>{
+          const image=document.querySelectorAll('#dw-'+group+' .dw-choices button')[j].querySelector('img');
+          return !image||(image.complete&&image.naturalWidth>0);
+        },{group,j});
         if(engine==='chromium'&&name==='desktop'){
           await page.waitForTimeout(1600);
           await card.locator('.dw-display').screenshot({path:path.join(output,group+'-'+j+'.png')});
@@ -175,7 +179,7 @@ async function scrollRecording(browser,name,profile){
   try{
     await page.goto(url(routes[0]),{waitUntil:'domcontentloaded'});
     await position(page,'#learning',.76);
-    await page.locator('.dw-skyline img').evaluate(img=>img.decode());
+    await skylineReady(page);
     const scroll=async(selector,fraction,delay)=>{
       await page.locator(selector).evaluate((el,fraction)=>window.scrollTo({
         top:scrollY+el.getBoundingClientRect().top-innerHeight*fraction,behavior:'smooth'
