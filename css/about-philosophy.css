@@ -1,0 +1,49 @@
+/* Three miniature monochrome studies, deliberately without card surfaces. */
+.feje-world-home #about .about-philosophy-stats {
+  grid-template-columns: repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,24px);
+}
+.feje-world-home #about .philosophy-stat {
+  display:grid;grid-template-columns:minmax(0,1fr) clamp(58px,7.3vw,88px);
+  align-items:center;gap:8px;min-width:0;position:relative;
+}
+.feje-world-home #about .philosophy-copy strong {
+  font-size:clamp(1.18rem,2.3vw,2rem);line-height:1.15;margin-bottom:6px;
+  font-weight:700;letter-spacing:-.025em;
+}
+.feje-world-home #about .philosophy-copy span {
+  display:block;font-size:.68rem;line-height:1.5;letter-spacing:.1em;
+  overflow-wrap:normal;
+}
+.philosophy-art {position:relative;display:grid;justify-items:center;align-content:center;min-width:0;pointer-events:none;}
+.philosophy-art svg {display:block;width:100%;height:auto;overflow:visible;}
+.feje-world-home #about .philosophy-stat .philosophy-ja {
+  color:#c2bfb6;font:400 .65rem/1.15 "Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;
+  letter-spacing:.16em;white-space:nowrap;margin-top:-3px;opacity:.83;
+}
+.philosophy-orbit,.philosophy-star,.philosophy-fragment {transform-box:view-box;transform-origin:50% 50%;}
+@media(max-width:850px){
+  .feje-world-home #about .about-philosophy-stats {grid-template-columns:1fr;gap:20px;}
+  .feje-world-home #about .philosophy-stat {grid-template-columns:minmax(0,1fr) 78px;gap:16px;}
+  .feje-world-home #about .philosophy-copy strong {font-size:clamp(1.55rem,4.8vw,2rem);}
+  .feje-world-home #about .philosophy-copy span {font-size:.72rem;letter-spacing:.13em;}
+}
+@media(max-height:470px) and (orientation:landscape) and (min-width:641px){
+  .feje-world-home #about .about-philosophy-stats {grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+  .feje-world-home #about .philosophy-stat {grid-template-columns:minmax(0,1fr) 54px;gap:5px;}
+  .feje-world-home #about .philosophy-copy strong {font-size:clamp(1rem,2.3vw,1.4rem);}
+  .feje-world-home #about .philosophy-copy span {font-size:.6rem;letter-spacing:.06em;}
+}
+@media(prefers-reduced-motion:no-preference){
+  .philosophy-stat[data-philosophy-active] .philosophy-orbit {animation:philosophy-orbit 4.35s var(--philosophy-delay) cubic-bezier(.3,.1,.25,1) both;}
+  .philosophy-stat[data-philosophy-active] .philosophy-orbit--reverse {animation-name:philosophy-orbit-reverse;}
+  .philosophy-stat[data-philosophy-active] .philosophy-star {animation:philosophy-discovery 4.35s var(--philosophy-delay) ease-in-out both;}
+  .philosophy-stat[data-philosophy-active] .philosophy-fragment {animation:philosophy-assemble 4.1s calc(var(--philosophy-delay) + var(--fragment-delay)) cubic-bezier(.35,.06,.2,1) both;}
+  .philosophy-stat[data-philosophy-active] .philosophy-brush-reveal {animation:philosophy-ink 4.35s var(--philosophy-delay) cubic-bezier(.26,.12,.33,1) both;}
+  .philosophy-art {transition:transform .3s ease;}
+  .philosophy-stat[data-philosophy-active] .philosophy-art {transform:translate(var(--philosophy-x,0px),var(--philosophy-y,0px));}
+}
+@keyframes philosophy-orbit {from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes philosophy-orbit-reverse {from{transform:rotate(0)}to{transform:rotate(-360deg)}}
+@keyframes philosophy-discovery {0%,100%{transform:scale(1);opacity:1}36%{transform:scale(.86);opacity:.73}57%{transform:scale(1.13);opacity:1}}
+@keyframes philosophy-assemble {0%,100%{transform:none}24%,38%{transform:translate(var(--fragment-x),var(--fragment-y)) rotate(var(--fragment-r));opacity:.68}70%{transform:none;opacity:1}}
+@keyframes philosophy-ink {0%{stroke-dasharray:100;stroke-dashoffset:96}72%,100%{stroke-dasharray:100;stroke-dashoffset:0}}
