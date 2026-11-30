@@ -25,3 +25,5 @@ render.html is a deliberately minimal foundation with a cached still, accessible
 
 ## Verification
 The dedicated Render CI exercises real homepage pages and the destination on Chromium, Firefox and WebKit, including phone/landscape/tablet emulation, cold hash navigation, delayed video delivery, first frame readiness, loop, reduced motion, hidden/offscreen suspension, autoplay rejection and reverse chapter scrolling. It uses a range-aware static server with Vercel-style clean HTML routing; actual Vercel preview routing is a separate check. It records full motions and matched baseline samples and uploads screenshots, WebM videos and JSON observations. Native iOS/Android, in-app browsers, live preview and physical-device performance are not established by emulation.
+
+The browser suite additionally simulates a visibilitychange event and an autoplay-policy rejection; actual OS backgrounding and in-app autoplay behavior remain unverified. The first branch CI passed all seven Node tests before browser installation. The browser result and recordings must be reviewed before describing the gateway as visually verified.

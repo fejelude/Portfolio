@@ -76,7 +76,36 @@ async function run(browser,engine,profileName,profile,host,baseline){
  if(baseline){const b=await browser.newContext(profile);try{const p=await b.newPage();await p.route('**/*',r=>r.request().url().startsWith(baseline)?r.continue():r.abort());await p.goto(baseline+'/',{waitUntil:'domcontentloaded'});result.baselineHome=await metrics(p);}finally{await b.close();}}
  }finally{hold=false;release();await fs.writeFile(path.join(out,label+'.json'),JSON.stringify(result,null,2));await context.close();await record.saveAs(path.join(out,label+'.webm'));await record.delete();}
 }
+
+async function special(browser,engine,host){
+ const ctx=await browser.newContext({viewport:{width:1280,height:800},recordVideo:{dir:out,size:{width:1280,height:800}}});
+ const p=await ctx.newPage(),rec=p.video(),label=engine+'-cold-reload',observations=[];
+ let release,gate,blocked=true;const reset=()=>{gate=new Promise(r=>release=r);blocked=true;};reset();
+ await ctx.route('**/*',async r=>{if(!r.request().url().startsWith(host))return r.abort();if(blocked&&r.request().url().endsWith('/assets/render/render-preview.mp4'))await gate;return r.continue();});
+ const show=async()=>{await position(p,stage);await p.locator('.render-poster').evaluate(i=>i.decode());assert.equal((await snapshot(p)).revealed,false);assert.equal(await p.locator(video).evaluate(v=>getComputedStyle(v).opacity),'0');};
+ try{
+ await p.goto(host+'/#render-gateway',{waitUntil:'domcontentloaded'});await show();
+ await p.screenshot({path:path.join(out,label+'-poster.png')});blocked=false;release();
+ const support=await p.locator(video).evaluate(v=>!!v.canPlayType('video/mp4; codecs="avc1.42E01E"'));
+ if(support){await p.waitForFunction(()=>document.querySelector('[data-render-stage]').hasAttribute('data-render-playing'),null,{timeout:25000});observations.push(await snapshot(p));
+ // Visibility-event simulation complements actual viewport suspension: browser
+ // headless tabs do not reliably enter a physical OS background state.
+ await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));});assert.equal((await snapshot(p)).paused,true);
+ await p.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));});await p.waitForFunction(()=>!document.querySelector('[data-render-video]').paused);
+ }
+ reset();await p.reload({waitUntil:'domcontentloaded'});await show();await p.screenshot({path:path.join(out,label+'-refresh.png')});blocked=false;release();
+ if(support){await p.waitForFunction(()=>document.querySelector('[data-render-stage]').hasAttribute('data-render-playing'),null,{timeout:25000});observations.push(await snapshot(p));}
+ }finally{blocked=false;release();await ctx.close();await rec.saveAs(path.join(out,label+'.webm'));await rec.delete();}
+ const denied=await browser.newContext({viewport:{width:390,height:844}});try{
+ await denied.addInitScript(()=>{const original=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(this.matches('[data-render-video]'))return Promise.reject(new DOMException('Blocked for test','NotAllowedError'));return original.call(this);};});
+ const page=await denied.newPage();await page.route('**/*',r=>r.request().url().startsWith(host)?r.continue():r.abort());await page.goto(host+'/#render-gateway',{waitUntil:'domcontentloaded'});await position(page,stage);
+ await page.locator('.render-poster').evaluate(i=>i.decode());await page.waitForTimeout(700);assert.equal((await snapshot(page)).revealed,false);
+ await page.screenshot({path:path.join(out,engine+'-autoplay-denied.png')});await page.locator('#render-gateway .render-link').click();await page.waitForURL('**/render');assert.equal(await page.locator('h1').textContent(),'Render.');
+ }finally{await denied.close();}
+ await fs.writeFile(path.join(out,label+'.json'),JSON.stringify({observations},null,2));
+}
+
 (async()=>{await fs.mkdir(out,{recursive:true});const servers=[server(root),...(base?[server(path.resolve(base))]:[])];await Promise.all(servers.map(s=>new Promise(r=>s.listen(0,'127.0.0.1',r))));const failures=[];
- try{for(const [engine,launcher] of Object.entries({chromium,firefox,webkit})){const browser=await launcher.launch(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{});try{for(const [name,p] of Object.entries(profiles)){if(engine!=='chromium'&&['landscape','tablet'].includes(name))continue;const profile=engine==='firefox'?{...p,isMobile:false}:p;try{await run(browser,engine,name,profile,origin(servers[0]),servers[1]?origin(servers[1]):null);}catch(e){failures.push(engine+' '+name+': '+e.stack);console.error(failures.at(-1));}}}finally{await browser.close();}}}
+ try{for(const [engine,launcher] of Object.entries({chromium,firefox,webkit})){const browser=await launcher.launch(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{});try{for(const [name,p] of Object.entries(profiles)){if(engine!=='chromium'&&['landscape','tablet'].includes(name))continue;const profile=engine==='firefox'?{...p,isMobile:false}:p;try{await run(browser,engine,name,profile,origin(servers[0]),servers[1]?origin(servers[1]):null);}catch(e){failures.push(engine+' '+name+': '+e.stack);console.error(failures.at(-1));}}try{await special(browser,engine,origin(servers[0]));}catch(e){failures.push(engine+' special: '+e.stack);console.error(failures.at(-1));}}finally{await browser.close();}}}
  finally{for(const s of servers)s.closeAllConnections();await Promise.all(servers.map(s=>new Promise(r=>s.close(r))));}if(failures.length)throw Error(failures.join('\n'));
 })().catch(e=>{console.error(e);process.exitCode=1;});
