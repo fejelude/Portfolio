@@ -15,7 +15,7 @@ function mount(root){
  function release(){keys.clear();held.clear();updateInput();}
  function updateInput(){const has=k=>keys.has(k)||[...held.values()].includes(k);input.left=Number(has('left'));input.right=Number(has('right'));input.forward=has('forward');input.back=has('back');}
  const map={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'forward',ArrowUp:'forward',KeyS:'back',ArrowDown:'back'};
- on(window,'keydown',e=>{if(!booted||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('button,a,input'))return;const k=map[e.code];if(k){e.preventDefault();keys.add(k);updateInput();}});
+ on(window,'keydown',e=>{if(!booted||e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.('button,a,input'))return;const k=map[e.code];if(k){e.preventDefault();keys.add(k);updateInput();}});
  on(window,'keyup',e=>{if(map[e.code]){keys.delete(map[e.code]);updateInput();}});
  for(const b of root.querySelectorAll('[data-study-input]')){
   const k=b.dataset.studyInput;
@@ -110,7 +110,7 @@ function mount(root){
    populate();booted=true;resize();draw(0);stage.setAttribute('data-study-live','');root.setAttribute('data-study-ready','');status.hidden=true;root.querySelector('[data-study-controls]').hidden=false;
    if(window.ResizeObserver){observer=new ResizeObserver(resize);observer.observe(stage);}else on(window,'resize',resize,{passive:true});
    sync();
-  }catch(e){console.warn('Study renderer unavailable',e);stop();booted=false;lost=true;status.hidden=false;setStatus('WebGL is unavailable here. The artwork is still here.');stage.removeAttribute('data-study-live');renderer?.dispose();}
+  }catch(e){console.warn('Study renderer unavailable',e);stop();booted=false;lost=true;status.hidden=false;setStatus('WebGL is unavailable here. The artwork is still here.');stage.removeAttribute('data-study-live');renderer?.dispose();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();}
  }
  function dispose(){if(disposed)return;disposed=true;stop();observer?.disconnect();life.abort();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();renderer?.dispose();renderer?.forceContextLoss();}
  if(motion.matches){setStatus('Start whenever you are ready.');start.hidden=false;}else boot();
