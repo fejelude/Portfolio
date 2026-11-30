@@ -15,7 +15,7 @@ test('bounded input and time-independent easing',()=>{
 });
 test('art is original, static, responsive and scoped to the directory',()=>{
  const html=read('render.html');assert.match(html,/Just some cool stuff running in your browser\./);assert.match(html,/A whole cyberpunk city you can fly around in\./);assert.match(html,/Flying around futuristic Hong Kong in the rain\./);
- assert.equal((html.match(/Explore City/g)||[]).length,2);assert.match(html,/Credits &amp; Licenses/);assert.doesNotMatch(html,/class="city-credit"/);
+ assert.equal((html.match(/Explore City/g)||[]).length,2);assert.doesNotMatch(html,/Credits &amp; Licenses|class="collection-credits"/);assert.doesNotMatch(html,/class="city-credit"/);
  for(const name of ['depth','facades','foreground'])for(const suffix of ['','-portrait']){const art=read('assets/render/city/'+name+suffix+'.svg');assert.match(art,/<svg/);assert.doesNotMatch(art,/<image|<text|https?:\/\/(?!www\.w3\.org)/);}
  assert.match(html,/FEJE_PREVIEW:cyber-web-city|data-src="\/assets\/render\/cyber-web-city-preview.mp4"/);assert.match(html,/FEJE_PREVIEW:neon-zenith|data-src="\/assets\/render\/neon-zenith-preview.mp4"/);
  assert.doesNotMatch(read('index.html'),/render-city-atmosphere/);assert.doesNotMatch(html,/<iframe|\/render\/engines\/[^" ]+\.js/);

@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const pins=JSON.parse(read('render-integration/upstreams.json'));
-test('two exact upstream commits, independent entrypoints, and visible credit',()=>{
+test('two exact upstream commits, independent entrypoints, and retained experience credits',()=>{
  assert.deepEqual(pins.map(p=>p.id),['cyber-web-city','neon-zenith']);
  const html=read('render.html');
  assert.equal((html.match(/class="city-exhibit city-exhibit--/g)||[]).length,2);
  assert.doesNotMatch(html,/<iframe|\/render\/engines\/[^" ]+\.js/);
- for(const p of pins){assert.match(p.revision,/^[a-f0-9]{40}$/);assert.ok(html.includes('href="/render/'+p.id+'"'));assert.ok(html.includes(p.author));assert.ok(read('render-integration/licenses/'+p.id+'.txt').includes(p.author));}
- assert.match(html,/aria-label="未来 — Future"/);assert.equal((html.match(/<canvas\b/g)||[]).length,1);assert.match(html,/<canvas class="alley-weather" data-city-weather>/);
+ for(const p of pins){assert.match(p.revision,/^[a-f0-9]{40}$/);assert.ok(html.includes('href="/render/'+p.id+'"'));assert.ok(!html.includes(p.author));assert.ok(read('render-integration/licenses/'+p.id+'.txt').includes(p.author));}
+ assert.ok(read('render-integration/build.mjs').includes('Credits &amp; Source'));assert.match(html,/aria-label="未来 — Future"/);assert.equal((html.match(/<canvas\b/g)||[]).length,1);assert.match(html,/<canvas class="alley-weather" data-city-weather>/);
  assert.match(html,/href="\/#render-gateway"/);
 });
 test('Vercel uses the source build without adding new redirects or rewriting protected paths',()=>{
