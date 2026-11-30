@@ -2,9 +2,12 @@ const root=document.querySelector('#feje-experience');
 if(root){
  const doc=document.documentElement,engine=root.dataset.engine,status=root.querySelector('[data-feje-status]'),start=root.querySelector('[data-feje-start]'),retry=root.querySelector('[data-feje-retry]'),menu=root.querySelector('[data-feje-menu]'),controls=root.querySelector('#feje-experience-controls');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let started=false,ready=false,failed=false,paused=false,timeout;
+ const upstreamLoader=document.querySelector(engine==='cyber-web-city'?'#loadmsg':'#loader .st');
+ const observer=upstreamLoader?new MutationObserver(()=>{if(started&&!ready&&!failed&&upstreamLoader.textContent.trim())status.textContent=upstreamLoader.textContent.trim();}):null;
+ observer?.observe(upstreamLoader,{subtree:true,childList:true,characterData:true});
  const send=(type,detail)=>window.dispatchEvent(new CustomEvent(type,{detail}));
- function fail(message){failed=true;ready=false;clearTimeout(timeout);doc.removeAttribute('data-feje-ready');doc.setAttribute('data-feje-paused','');root.removeAttribute('data-feje-live');status.textContent=message;retry.hidden=false;start.hidden=true;}
- window.addEventListener('feje-ready',()=>{if(failed)return;ready=true;clearTimeout(timeout);root.setAttribute('data-feje-live','');status.textContent='Renderer ready';});
+ function fail(message){failed=true;ready=false;clearTimeout(timeout);observer?.disconnect();doc.removeAttribute('data-feje-ready');doc.setAttribute('data-feje-paused','');root.removeAttribute('data-feje-live');status.textContent=message;retry.hidden=false;start.hidden=true;}
+ window.addEventListener('feje-ready',()=>{if(failed)return;ready=true;clearTimeout(timeout);observer?.disconnect();root.setAttribute('data-feje-live','');status.textContent='Renderer ready';});
  window.addEventListener('feje-failed',()=>fail('The renderer could not start or lost its graphics device. You can retry or return to Render.'));
  async function boot(){
   if(started)return;started=true;start.hidden=true;status.textContent='Preparing city and compiling shaders';
