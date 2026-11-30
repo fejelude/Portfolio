@@ -8,7 +8,7 @@ test('Render is between Daedalus and Sofra; clean URL and preview markup are ind
  const html=read('index.html').toString(),start=html.indexOf('id="render-gateway"'),end=html.indexOf('id="sofra-project"');
  assert.ok(html.indexOf('id="tourbillon"')<start&&start<end);
  const section=html.slice(start,end);
- assert.match(section,/href="\/render"/);assert.ok(section.includes('The ultimate web 3D experience I’m building with JavaScript, Three.js, and AI.'));
+ assert.match(section,/href="\/render"/);assert.ok(section.includes('The ultimate web 3D experience I built with JavaScript, TypeScript, WebGPU, and Three.js.'));
  assert.match(section,/data-src="\/assets\/render\/render-preview.mp4"/);
  assert.match(section,/<video[^>]*muted playsinline loop preload="none"/);
  assert.doesNotMatch(section,/<canvas|<video[^>]*\ssrc="/);
