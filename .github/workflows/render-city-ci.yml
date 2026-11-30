@@ -1,0 +1,46 @@
+name: Render living city CI
+on:
+  push:
+    branches: [feat/render-living-pixel-cyberpunk-city]
+  pull_request:
+    paths:
+      - render.html
+      - assets/render/city/**
+      - css/render-city-atmosphere.css
+      - js/render-city-atmosphere.mjs
+      - tests/render-city-atmosphere.test.mjs
+      - verification/render-city-smoke.mjs
+      - .github/workflows/render-city-ci.yml
+permissions:
+  contents: read
+jobs:
+  directory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/render-city-atmosphere.test.mjs tests/render-gateway.test.mjs tests/render-integration.test.mjs tests/home-atmosphere.test.mjs
+      - name: Prepare exact upstream stills and comparison checkout
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/city-before" 3e109181c5af2f88b632ec41a41e38bc7ec8a26d
+          curl -fL --retry 3 https://raw.githubusercontent.com/greggman/cyber-web-city/0f66ac66af53f41842148433ed1dfb0bff3e9b33/screenshots/cyber-web-city.jpg -o assets/render/cyber-web-city-poster.jpg
+          curl -fL --retry 3 https://raw.githubusercontent.com/billpwchan/neon-zenith/f3f5b7669ba21dec549d2f252f96e494e0e56b23/docs/media/market.jpg -o assets/render/neon-zenith-poster.jpg
+          cp assets/render/*-poster.jpg "$RUNNER_TEMP/city-before/assets/render/"
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Record desktop and emulated mobile directory
+        env:
+          FEJE_CITY_BASELINE: ${{ runner.temp }}/city-before
+        run: node verification/render-city-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: render-living-city-evidence
+          path: verification/render-city-results/
+          if-no-files-found: warn
