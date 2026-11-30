@@ -1,7 +1,7 @@
 name: Render gateway CI
 on:
   push:
-    branches: [feat/render-cinematic-gateway]
+    branches: [feat/render-cinematic-gateway, feat/render-neon-atmospheric-refinement]
   pull_request:
     paths:
       - index.html
@@ -40,4 +40,24 @@ jobs:
         if: always()
         with:
           name: render-gateway-browser-evidence
+          path: verification/render-gateway-results/
+
+  artistic-refinement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/render-gateway.test.mjs tests/home-atmosphere.test.mjs tests/feje-tourbillon-scroll-vfx.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: node verification/render-gateway-smoke.cjs --art-only
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: render-neon-artistic-evidence
           path: verification/render-gateway-results/

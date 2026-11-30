@@ -8,7 +8,7 @@ test('Render is between Daedalus and Sofra; clean URL and preview markup are ind
  const html=read('index.html').toString(),start=html.indexOf('id="render-gateway"'),end=html.indexOf('id="sofra-project"');
  assert.ok(html.indexOf('id="tourbillon"')<start&&start<end);
  const section=html.slice(start,end);
- assert.match(section,/href="\/render"/);assert.match(section,/I like making worlds that don't exist\./);
+ assert.match(section,/href="\/render"/);assert.ok(section.includes('The ultimate web 3D experience I’m building with JavaScript, Three.js, and AI.'));
  assert.match(section,/data-src="\/assets\/render\/render-preview.mp4"/);
  assert.match(section,/<video[^>]*muted playsinline loop preload="none"/);
  assert.doesNotMatch(section,/<canvas|<video[^>]*\ssrc="/);
@@ -51,4 +51,24 @@ test('poster is held until a decoded video frame; pause, visibility and reduced 
  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));assert.equal(video.paused,false);
  reduced.matches=true;reduced.dispatchEvent(new Event('change'));assert.equal(video.paused,true);assert.equal(stage.hasAttribute('data-render-playing'),false);
  assert.equal(control.hidden,true);dispose();assert.ok(pauses>0);
+});
+
+test('the handcrafted Japanese sign is vector pixel artwork and remains legible without motion',()=>{
+ const html=read('index.html').toString(),sign=html.match(/<svg class="render-future-sign"[\s\S]*?<\/svg>/)[0];
+ assert.match(sign,/aria-label="未来 — Future"/);assert.match(sign,/shape-rendering="crispEdges"/);
+ assert.equal((sign.match(/class="render-future-stroke"/g)||[]).length,12);
+ assert.doesNotMatch(sign,/<text\b|<image\b|<foreignObject\b/);
+ const css=read('css/render-gateway.css').toString();
+ assert.match(css,/\[data-render-active\] \.render-future-stroke/);
+ assert.match(css,/render-future-ignite 10s/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+});
+test('Render has its own warm palette without changing celestial or Sofra anchor colors',()=>{
+ const tones=key=>CHAPTERS.filter(x=>x[0]===key).map(x=>x[2]);
+ assert.deepEqual(tones('#tourbillon .ft-card'),['#101e34','#10213a','#17243b']);
+ assert.deepEqual(tones('#sofra-project .sofra-feature'),['#301e35','#352139']);
+ for(const tone of tones('#render-gateway .render-card').slice(0,3)){
+  const r=parseInt(tone.slice(1,3),16),g=parseInt(tone.slice(3,5),16),b=parseInt(tone.slice(5,7),16);
+  assert.ok(r>g&&g>b&&r<70);
+ }
 });

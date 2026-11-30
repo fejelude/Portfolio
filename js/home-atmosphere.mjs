@@ -13,9 +13,11 @@ export const CHAPTERS=Object.freeze([
  ['#tourbillon .ft-card',.05,'#101e34'],
  ['#tourbillon .ft-card',.75,'#10213a'],
  ['#tourbillon .ft-card',.97,'#17243b'],
- ['#render-gateway .render-card',.05,'#182b31'],
- ['#render-gateway .render-card',.53,'#1b2529'],
- ['#render-gateway .render-card',.96,'#30232a'],
+ // Maintain the original celestial anchors; the gap supplies the blue-to-amber bridge.
+ ['#render-gateway .render-card',.02,'#302820'],
+ ['#render-gateway .render-card',.32,'#34241a'],
+ ['#render-gateway .render-card',.70,'#2c221b'],
+ ['#render-gateway .render-card',.98,'#33252b'],
  ['#sofra-project .sofra-feature',.06,'#301e35'],
  ['#sofra-project .sofra-feature',.8,'#352139'],
  ['#about',.10,'#252526'],
@@ -60,7 +62,8 @@ export function gradientStops(anchors,height){
 const glows=[
  ['#home',.56,12,'#6c459d26'],['#interactives-entry',.6,88,'#427bbf20'],
  ['#tourbillon .ft-card',.45,5,'#397a9b30'],['#tourbillon .ft-card',.8,95,'#b38b4620'],
- ['#render-gateway .render-card',.25,5,'#e75c343b'],['#render-gateway .render-card',.65,95,'#3baab337'],
+ ['#render-gateway .render-card',.34,5,'#d8753450'],['#render-gateway .render-card',.63,95,'#e4aa4145'],
+ ['#render-gateway .render-card',.55,82,'#4da8af17'],
  ['#sofra-project .sofra-feature',.18,5,'#e87ca744'],['#sofra-project .sofra-feature',.8,92,'#b86aa843'],
  ['#about',.34,88,'#b6b6b618'],['#about',.74,10,'#97979712'],
  ['#services .svc-row--game',.4,5,'#397acf40'],['#services .svc-row--model',.5,95,'#c18a4c35'],
@@ -83,7 +86,10 @@ export function mountHomeAtmosphere(doc=document,win=doc.defaultView){
   for(const [selector,el] of elements){const r=el.getBoundingClientRect();if(r.height>0)boxes.set(selector,{y:r.top-origin,h:r.height});}
   const anchors=CHAPTERS.flatMap(([selector,fraction,color])=>{const b=boxes.get(selector);return b?[{y:b.y+b.h*fraction,color}]:[];});
   const lights=glows.flatMap(([selector,fraction,x,color])=>{const b=boxes.get(selector);if(!b)return [];
-   const y=Math.round(b.y+b.h*fraction),radius=Math.round(selector==='#about'?clamp(b.h*.34,180,490):clamp(b.h*.65,260,850));
+   const y=Math.round(b.y+b.h*fraction);
+   // Keep the new amber glows inside the gateway and its adjacent gap;
+   // never tint the central part of the unchanged Daedalus or Sofra cards.
+   const radius=Math.round(selector==='#render-gateway .render-card'?clamp(b.h*.44,130,540):selector==='#about'?clamp(b.h*.34,180,490):clamp(b.h*.65,260,850));
    return ['radial-gradient(ellipse 72% '+radius+'px at '+x+'% '+y+'px,'+color+',transparent 100%)'];
   });
   const value=[...lights,'linear-gradient(to bottom,'+gradientStops(anchors,height).join(',')+')'].join(',');
