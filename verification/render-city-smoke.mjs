@@ -27,7 +27,7 @@ async function run(browser,engine,name,profile){
   const metrics=await sample(p);
   const cards=p.locator('.city-card');if(profile.viewport.width>=1100){const y=await cards.locator('.render-screen').evaluateAll(els=>els.map(e=>e.getBoundingClientRect().top));assert.ok(Math.abs(y[0]-y[1])<=2,'card preview alignment');}
   for(const [i,id] of ['cyber-web-city','neon-zenith'].entries()){await cards.nth(i).scrollIntoViewIfNeeded();await cards.nth(i).screenshot({path:path.join(out,label+'-'+id+'.png')});assert.equal(await cards.nth(i).locator('.render-link').getAttribute('href'),'/render/'+id);}
-  await p.locator('.collection-credits summary').click();assert.ok(await p.locator('.collection-credits').getAttribute('open')!==null);await shot('credits');
+  assert.equal(await p.locator('.collection-credits').count(),0);
   await p.locator('[data-city-pause]').click();assert.ok(await p.locator('body').getAttribute('data-city-still')!==null);await shot('paused');await p.locator('[data-city-pause]').click();
   await p.emulateMedia({reducedMotion:'reduce'});await p.waitForFunction(()=>document.body.hasAttribute('data-city-still'));await shot('reduced');await p.emulateMedia({reducedMotion:'no-preference'});await p.reload({waitUntil:'domcontentloaded'});await shot('reload');
   report.push({label,metrics,errors,videoCount:await p.locator('[data-render-video]').count(),engineRequests:requests.filter(u=>u.includes('/render/engines/')).length});

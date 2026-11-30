@@ -29,11 +29,6 @@ body.render-collection{background:#0b202a;color:#f7f2e8;position:relative;isolat
 @keyframes alley-fly{0%,100%{transform:translate(-7px,2px)}45%,55%{transform:translate(15px,-5px)}}
 .render-collection .collection-header[data-render-active] .render-future-stroke{animation-play-state:running}
 .render-collection[data-city-still] .collection-header .render-future-stroke,.render-collection[data-city-still] .collection-header .render-future-current,.render-collection[data-city-still] .collection-header .render-future-sparks{animation:none!important}
-.render-collection .collection-footer{display:flex;justify-content:center}
-.render-collection .collection-credits{width:min(100%,720px);background:#101c23ee;border:1px solid #5a706c;padding:12px 16px;color:#e7dbc7;font:400 .86rem/1.65 Inter,system-ui,sans-serif}
-.render-collection .collection-credits summary{cursor:pointer;min-height:32px;display:list-item;list-style-position:inside;color:#ffcd78;font-weight:600}
-.render-collection .collection-credits summary:focus-visible,.render-collection .collection-credits a:focus-visible{outline:2px solid #61d9e5;outline-offset:3px}
-.render-collection .collection-credits a{color:#8ae4e5}.render-collection .collection-credits p{margin:.6rem 0}
 @media(min-width:1100px){
  .render-collection .collection-main{width:min(1180px,100%);padding-inline:clamp(24px,5vw,78px)}
  .render-collection .city-card{grid-template-rows:minmax(132px,auto) auto auto 1fr}
