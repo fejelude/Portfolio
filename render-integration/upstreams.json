@@ -1,0 +1,26 @@
+[
+  {
+    "id": "cyber-web-city",
+    "name": "Cyber Web City",
+    "repo": "greggman/cyber-web-city",
+    "revision": "0f66ac66af53f41842148433ed1dfb0bff3e9b33",
+    "author": "Gregg Tavares",
+    "license": "LICENSE.md",
+    "poster": "screenshots/cyber-web-city.jpg",
+    "tech": "Raw WebGPU / TypeScript / WGSL",
+    "desc": "A procedural cyberpunk megacity rendered in real time with WebGPU.",
+    "live": "https://greggman.github.io/cyber-web-city/"
+  },
+  {
+    "id": "neon-zenith",
+    "name": "Neon Zenith",
+    "repo": "billpwchan/neon-zenith",
+    "revision": "f3f5b7669ba21dec549d2f252f96e494e0e56b23",
+    "author": "Bill Chan",
+    "license": "LICENSE",
+    "poster": "docs/media/market.jpg",
+    "tech": "Three.js / WebGPU / TSL",
+    "desc": "Explore a rain-soaked vertical metropolis built with Three.js and WebGPU.",
+    "live": "https://zenith.billpwchan.art/"
+  }
+]
