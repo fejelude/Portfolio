@@ -1,0 +1,47 @@
+/* Render directory only. All architecture is pre-painted in six original SVGs.
+   A responsive picture selects one composition per depth, no engine or external art. */
+body.render-collection{background:#0b202a;color:#f7f2e8;position:relative;isolation:isolate}
+.render-alley{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 50% 54%,#28505a,#101e29 63%,#080f14);contain:strict}
+.alley-layer{display:block;position:absolute;inset:-3%;pointer-events:none;transform:translate3d(var(--alley-x,0px),var(--alley-y,0px),0);will-change:transform}
+.alley-layer img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;image-rendering:pixelated}
+.alley-layer--depth{z-index:0}.alley-layer--facades{z-index:1}.alley-layer--foreground{z-index:3}
+.alley-weather{position:absolute;inset:0;width:100%;height:100%;z-index:4;image-rendering:pixelated;pointer-events:none}
+.alley-vignette{position:absolute;inset:0;z-index:5;background:radial-gradient(ellipse at 50% 43%,transparent 30%,#07111936 85%,#050c1299 100%);pointer-events:none}
+.render-collection .collection-main{position:relative;z-index:0;width:min(1190px,100%);padding-top:clamp(32px,6.5vh,76px);padding-bottom:clamp(44px,9vh,110px);gap:clamp(28px,5vh,56px)}
+.render-collection .collection-header{background:linear-gradient(105deg,#101b24e8,#13242c9c 72%,#13272da6);border:1px solid #7e82705c;border-bottom:1px solid #b88b56a8;box-shadow:inset 0 -1px #af71364a;overflow:visible}
+.render-collection .collection-title .render-future-sign{width:clamp(104px,15vw,160px);filter:drop-shadow(0 0 9px #ff9b503d)}
+.render-collection .collection-title>.alley-motion{position:absolute;right:0;top:0}
+.render-collection .collection-exhibits{align-items:stretch}
+.render-collection .city-exhibit{min-width:0}
+.render-collection .city-card{height:100%;grid-template-rows:auto auto auto 1fr;align-items:start;box-shadow:inset 0 1px #ce9c6266,inset 0 -1px #68c8cf49;transition:border-color .25s}
+.render-collection .city-card .render-heading{min-width:0;align-items:center}
+.render-collection .city-card .render-description{max-width:31ch}
+.render-collection .city-pixel-art{background:#101f29;border:1px solid #5e7776;box-shadow:0 0 0 3px #0d1920,inset 0 0 0 1px #b786514d;overflow:hidden}
+.render-collection .city-card .render-actions{align-self:end}
+.render-collection .city-card .render-screen{margin:0;isolation:isolate}
+.render-collection .city-card .render-link{transition:border-color .25s,background .25s,color .25s}
+.render-collection .city-card .render-link:hover{border-color:#ffc987;background:#29444a}
+.render-collection .city-card .render-link span[aria-hidden]{transition:transform .25s}.render-collection .city-card .render-link:hover span[aria-hidden]{transform:translateX(3px)}
+@media(hover:hover) and (pointer:fine){.render-collection .city-card:hover{border-color:#cf9b65}}
+.render-collection [data-render-active] .city-mini-transit{animation:mini-transit 7s ease-in-out infinite}
+.render-collection [data-render-active] .city-fly{animation:alley-fly 9s ease-in-out infinite}
+@keyframes mini-transit{0%,100%{transform:translate(0,0)}45%,55%{transform:translate(7px,2px)}}
+@keyframes alley-fly{0%,100%{transform:translate(-7px,2px)}45%,55%{transform:translate(15px,-5px)}}
+.render-collection .collection-header[data-render-active] .render-future-stroke{animation-play-state:running}
+.render-collection[data-city-still] .collection-header .render-future-stroke,.render-collection[data-city-still] .collection-header .render-future-current,.render-collection[data-city-still] .collection-header .render-future-sparks{animation:none!important}
+.render-collection .collection-footer{display:flex;justify-content:center}
+.render-collection .collection-credits{width:min(100%,720px);background:#101c23ee;border:1px solid #5a706c;padding:12px 16px;color:#e7dbc7;font:400 .86rem/1.65 Inter,system-ui,sans-serif}
+.render-collection .collection-credits summary{cursor:pointer;min-height:32px;display:list-item;list-style-position:inside;color:#ffcd78;font-weight:600}
+.render-collection .collection-credits summary:focus-visible,.render-collection .collection-credits a:focus-visible{outline:2px solid #61d9e5;outline-offset:3px}
+.render-collection .collection-credits a{color:#8ae4e5}.render-collection .collection-credits p{margin:.6rem 0}
+@media(min-width:1100px){
+ .render-collection .collection-main{width:min(1180px,100%);padding-inline:clamp(24px,5vw,78px)}
+ .render-collection .city-card{grid-template-rows:minmax(132px,auto) auto auto 1fr}
+ .render-collection .city-card .render-heading{align-self:stretch}
+ .render-collection .city-card h2{font-size:clamp(2rem,3vw,3.1rem);letter-spacing:-.06em}
+ .render-collection .city-pixel-art{width:clamp(70px,7vw,106px)}
+}
+@media(max-width:1099px){.render-collection .collection-main{width:min(790px,100%)}}
+@media(max-aspect-ratio:4/5){.render-collection .collection-main{padding-inline:clamp(17px,5.6vw,38px);padding-top:clamp(32px,9svh,95px)}.render-collection .collection-header{padding:13px}.render-collection .collection-title{gap:24px}.render-collection .city-card{padding:15px 12px;gap:16px}.render-collection .city-pixel-art{width:clamp(65px,18vw,110px)}.render-collection .collection-title .render-future-sign{width:clamp(79px,25vw,120px)}.render-collection .collection-title .render-link{font-size:.8rem;min-height:44px}.render-collection .city-card h2{font-size:clamp(2rem,8vw,3.2rem)}}
+@media(max-width:365px){.render-collection .collection-title>.alley-motion{position:static;justify-self:end;margin-top:-12px}.render-collection .city-card h2{font-size:1.9rem}.render-collection .city-pixel-art{width:60px}}
+@media(prefers-reduced-motion:reduce){.render-alley .alley-layer{transform:none!important;will-change:auto}.render-collection .city-mini-transit,.render-collection .city-fly,.render-collection .city-rain,.render-collection .collection-header .render-future-stroke,.render-collection .collection-header .render-future-current,.render-collection .collection-header .render-future-sparks{animation:none!important}}
