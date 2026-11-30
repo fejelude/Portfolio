@@ -1,6 +1,6 @@
 const {chromium,firefox,webkit}=require('playwright');
 const fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),base=process.argv[2],out=path.join(__dirname,'render-gateway-results');
+const root=path.resolve(__dirname,'..'),base=process.argv.slice(2).find(x=>!x.startsWith('--')),out=path.join(__dirname,'render-gateway-results');
 const types={'.html':'text/html','.css':'text/css','.mjs':'text/javascript','.js':'text/javascript','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.jpeg':'image/jpeg','.mp4':'video/mp4','.json':'application/json','.woff':'font/woff','.woff2':'font/woff2'};
 function server(dir){return http.createServer(async(req,res)=>{try{
  let name=decodeURIComponent(new URL(req.url,'http://localhost').pathname);if(name==='/')name='/index.html';
@@ -105,7 +105,37 @@ async function special(browser,engine,host){
  await fs.writeFile(path.join(out,label+'.json'),JSON.stringify({observations},null,2));
 }
 
+
+async function artwork(browser,engine,name,profile,host){
+ const label=engine+'-'+name+'-art',ctx=await browser.newContext({...profile,recordVideo:{dir:out,size:profile.viewport}});
+ const page=await ctx.newPage(),video=page.video();const evidence=[];
+ await ctx.route('**/*',r=>r.request().url().startsWith(host)?r.continue():r.abort());
+ const shot=n=>page.screenshot({path:path.join(out,label+'-'+n+'.png'),scale:'css'});
+ const set=async(t)=>{await page.evaluate(t=>{const a=document.querySelector('#tourbillon .ft-card'),b=document.querySelector('#render-gateway .render-card'),c=document.querySelector('#sofra-project .sofra-feature');const center=e=>e.getBoundingClientRect().top+scrollY+e.offsetHeight/2;const start=center(t<=1?a:b),end=center(t<=1?b:c),p=t<=1?t:t-1;scrollTo({top:start+(end-start)*p-innerHeight/2,behavior:'instant'});},t);};
+ const state=()=>page.evaluate(()=>{const s=document.querySelector('.render-future-sign'),r=s.getBoundingClientRect(),body=document.body;return {scroll:scrollY,gradient:body.style.getPropertyValue('--home-atmosphere-gradient'),overflow:document.documentElement.scrollWidth>innerWidth+1,sign:{width:r.width,height:r.height,animation:getComputedStyle(s.querySelector('.render-future-stroke')).animationName,opacity:getComputedStyle(s.querySelector('.render-future-stroke')).opacity}};});
+ try{
+ await page.goto(host+'/#render-gateway',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.body.hasAttribute('data-home-atmosphere'));
+ await position(page,'#render-gateway .render-heading');await shot('initial-hash');
+ await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.body.hasAttribute('data-home-atmosphere'));await position(page,'#render-gateway .render-heading');await shot('reload');
+ await set(0);await page.waitForTimeout(300);await shot('daedalus');
+ for(const [t,tag] of [[.65,'blue-amber'],[1,'render'],[1.5,'amber-pink'],[2,'sofra']]){
+  await page.evaluate(t=>{const ids=t<=1?['#tourbillon .ft-card','#render-gateway .render-card']:['#render-gateway .render-card','#sofra-project .sofra-feature'];const y=ids.map(id=>{const e=document.querySelector(id);return e.getBoundingClientRect().top+scrollY+e.offsetHeight/2;});scrollTo({top:y[0]+(y[1]-y[0])*(t<=1?t:t-1)-innerHeight/2,behavior:'smooth'});},t);
+  await page.waitForTimeout(850);await shot(tag);const s=await state();assert.ok(!s.overflow);evidence.push({tag,...s});
+ }
+ for(const t of [1.5,1,.5,0]){await set(t);await page.waitForTimeout(250);}
+ await position(page,'#render-gateway .render-heading');
+ const sign=page.locator('.render-future-sign');await sign.waitFor({state:'visible'});
+ await page.waitForFunction(()=>getComputedStyle(document.querySelector('.render-future-stroke')).animationName==='render-future-ignite');
+ await sign.screenshot({path:path.join(out,label+'-sign.png')});await page.waitForTimeout(3000);
+ if(profile.hasTouch){await sign.tap();}else{await sign.hover();}
+ await sign.screenshot({path:path.join(out,label+'-sign-interaction.png')});
+ await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>getComputedStyle(document.querySelector('.render-future-stroke')).animationName==='none');await sign.screenshot({path:path.join(out,label+'-sign-reduced.png')});
+ for(const t of [0,2,0,1,2,1])await set(t);
+ await fs.writeFile(path.join(out,label+'.json'),JSON.stringify(evidence,null,2));
+ }finally{await ctx.close();await video.saveAs(path.join(out,label+'.webm'));await video.delete();}
+}
+
 (async()=>{await fs.mkdir(out,{recursive:true});const servers=[server(root),...(base?[server(path.resolve(base))]:[])];await Promise.all(servers.map(s=>new Promise(r=>s.listen(0,'127.0.0.1',r))));const failures=[];
- try{for(const [engine,launcher] of Object.entries({chromium,firefox,webkit})){const browser=await launcher.launch(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{});try{for(const [name,p] of Object.entries(profiles)){if(engine!=='chromium'&&['landscape','tablet'].includes(name))continue;const profile=engine==='firefox'?{...p,isMobile:false}:p;try{await run(browser,engine,name,profile,origin(servers[0]),servers[1]?origin(servers[1]):null);}catch(e){failures.push(engine+' '+name+': '+e.stack);console.error(failures.at(-1));}}try{await special(browser,engine,origin(servers[0]));}catch(e){failures.push(engine+' special: '+e.stack);console.error(failures.at(-1));}}finally{await browser.close();}}}
+ try{for(const [engine,launcher] of Object.entries({chromium,firefox,webkit})){const browser=await launcher.launch(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{});try{for(const [name,p] of Object.entries(profiles)){if(engine!=='chromium'&&['landscape','tablet'].includes(name))continue;const profile=engine==='firefox'?{...p,isMobile:false}:p;try{if(process.argv.includes('--art-only'))await artwork(browser,engine,name,profile,origin(servers[0]));else await run(browser,engine,name,profile,origin(servers[0]),servers[1]?origin(servers[1]):null);}catch(e){failures.push(engine+' '+name+': '+e.stack);console.error(failures.at(-1));}}try{if(!process.argv.includes('--art-only'))await special(browser,engine,origin(servers[0]));}catch(e){failures.push(engine+' special: '+e.stack);console.error(failures.at(-1));}}finally{await browser.close();}}}
  finally{for(const s of servers)s.closeAllConnections();await Promise.all(servers.map(s=>new Promise(r=>s.close(r))));}if(failures.length)throw Error(failures.join('\n'));
 })().catch(e=>{console.error(e);process.exitCode=1;});

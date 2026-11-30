@@ -18,7 +18,32 @@
 .render-card h2,.render-directory h1{margin:0;color:var(--render-ink);font:700 clamp(3.6rem,7.4vw,6.6rem)/.93 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.075em}
 .render-card h2 span,.render-directory h1 span{color:var(--render-orange)}
 .render-description{margin:10px 0 0;color:#d5dadd;font:400 clamp(.98rem,1.5vw,1.12rem)/1.5 Inter,system-ui,sans-serif}
-.render-header-ornament{width:clamp(70px,12vw,118px);height:auto;flex:none;opacity:.83;margin-bottom:5px}
+.render-gateway .render-heading>div{min-width:0}
+.render-future-sign{width:clamp(92px,14vw,144px);height:auto;flex:none;align-self:center;overflow:visible;filter:drop-shadow(0 0 7px #ff8d3828);transition:filter .3s ease}
+.render-future-glyph{paint-order:stroke fill}
+.render-future-current{stroke-dasharray:10 90;stroke-dashoffset:0;opacity:.35}
+.render-future-current--cool{stroke-dashoffset:50}
+.render-future-sparks{opacity:.68}
+@media(hover:hover) and (pointer:fine){.render-future-sign:hover{filter:drop-shadow(0 0 9px #ffb66b66)}}
+.render-future-sign:active{filter:drop-shadow(0 0 7px #79e5ea66)}
+/* The sign is readable before JS, on pause, and in reduced motion. The lit
+   strokes never disappear completely; no full-sign strobe or abrupt flashes. */
+[data-render-active] .render-future-stroke{animation:render-future-ignite 10s ease-in-out infinite;animation-delay:calc(var(--stroke)*.13s)}
+[data-render-active] .render-future-current{animation:render-future-trace 10s linear infinite}
+[data-render-active] .render-future-current--cool{animation-direction:reverse;animation-delay:-5s}
+[data-render-active] .render-future-sparks{animation:render-future-sparks 6s ease-in-out infinite}
+@keyframes render-future-ignite{0%,100%{opacity:.68}8%{opacity:.68}22%,78%{opacity:1}91%{opacity:.84}}
+@keyframes render-future-trace{0%{stroke-dashoffset:0;opacity:.4}25%,75%{opacity:.9}100%{stroke-dashoffset:-100;opacity:.4}}
+@keyframes render-future-sparks{0%,100%{opacity:.55}50%{opacity:.93}}
+/* A local, feathered wash exists in the initial CSS too, so restoring a scroll
+   position near Render never exposes a blue-only rectangle before the shared
+   document-space gradient is measured. No transition on background color. */
+.render-gateway .render-neon-scene{background:radial-gradient(ellipse 65% 51% at 17% 42%,#a450252e,transparent 100%),radial-gradient(ellipse 57% 49% at 91% 60%,#ce8c2930,transparent 100%);mask-image:linear-gradient(transparent,#000 19%,#000 80%,transparent)}
+.feje-world-home:not([data-home-atmosphere]) .render-gateway{background:linear-gradient(to bottom,transparent,#2b2119 24%,#2c211a 68%,transparent)}
+.render-gateway .render-neon-wing{opacity:.84}
+[data-render-active] .render-amber-motes{animation:render-amber-drift 8s ease-in-out infinite}
+@keyframes render-amber-drift{0%,100%{transform:translateY(0);opacity:.64}50%{transform:translateY(-7px);opacity:.92}}
+
 .render-screen{position:relative;display:block;aspect-ratio:16/9;width:100%;min-width:0;margin:0;overflow:hidden;isolation:isolate;background:#24373c;border:1px solid #697471;box-shadow:0 0 0 4px #101719,0 0 0 5px #435359}
 .render-screen .render-poster,.render-screen .render-preview{position:absolute;display:block;inset:0;width:100%;height:100%;max-width:none;object-fit:contain;object-position:center;margin:0;pointer-events:none}
 .render-screen .render-poster{opacity:1}
@@ -74,7 +99,7 @@
  .render-card{padding:15px 14px;gap:17px}
  .render-heading{gap:8px;align-items:center}
  .render-card h2{font-size:clamp(3rem,13vw,4.8rem)}
- .render-header-ornament{width:61px}
+ .render-future-sign{width:clamp(79px,24vw,100px)}
  .render-kicker{font-size:.64rem;letter-spacing:.12em}
  .render-description{font-size:.92rem}
  .render-neon-wing{width:58px;opacity:.45}
