@@ -251,5 +251,7 @@
     "deploymentEnabled": {
       "feat/grade-11-memory-archive": false
     }
-  }
+  },
+  "buildCommand": "node render-integration/build.mjs",
+  "outputDirectory": "."
 }
