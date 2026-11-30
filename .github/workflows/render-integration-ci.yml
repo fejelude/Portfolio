@@ -1,0 +1,46 @@
+name: Render upstream integration
+on:
+  push:
+    branches: [feat/render-cyber-web-city-neon-zenith]
+  pull_request:
+    paths:
+      - render.html
+      - render-integration/**
+      - css/render-collection.css
+      - css/render-experience.css
+      - js/render-experience.mjs
+      - vercel.json
+      - tests/render-integration.test.mjs
+      - verification/render-integration-smoke.mjs
+      - .github/workflows/render-integration-ci.yml
+permissions:
+  contents: read
+jobs:
+  upstream-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/render-integration.test.mjs tests/render-gateway.test.mjs tests/home-atmosphere.test.mjs
+      - name: Build upstream baselines and integrated engines
+        env:
+          FEJE_BASELINE_DIR: ${{ runner.temp }}/render-baselines
+        run: node render-integration/build.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Actual browser render checks and capture (software GPU)
+        env:
+          FEJE_BASELINE_DIR: ${{ runner.temp }}/render-baselines
+        run: node verification/render-integration-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: render-integration-browser-evidence
+          path: verification/render-integration-results/
+          if-no-files-found: warn

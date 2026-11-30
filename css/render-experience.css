@@ -1,0 +1,18 @@
+#feje-experience{font:500 14px/1.35 system-ui,sans-serif;color:#fff0d9;position:fixed;inset:0;pointer-events:none;z-index:9999}
+#feje-experience *{box-sizing:border-box}
+#feje-loading-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.7;z-index:-1}
+#feje-experience:not([data-feje-live]){background:#141d21a6}
+#feje-experience[data-feje-live] #feje-loading-poster{display:none}
+html:not([data-feje-ready]) :is(canvas#c,canvas#gl){visibility:hidden}
+#feje-experience-status{position:absolute;left:50%;bottom:clamp(36px,12vh,115px);transform:translateX(-50%);width:min(92vw,480px);display:grid;gap:8px;background:#111c20ed;border:1px solid #a76b45;padding:18px;text-align:center;color:#ffe5bb;pointer-events:auto}
+#feje-experience-status span{color:#9fe9e8}
+#feje-experience[data-feje-live] #feje-experience-status{display:none}
+.feje-experience-nav{position:absolute;top:max(7px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100% - 110px);display:flex;align-items:center;gap:7px;padding:4px;background:#111a20e8;border:1px solid #735b40;pointer-events:auto;z-index:1}
+.feje-experience-nav strong{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#feje-experience :is(button,a){font:600 12px/1.25 system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 10px;background:#233137;border:1px solid #687c75;color:#ffe1a9;text-decoration:none;cursor:pointer}
+#feje-experience :is(button,a):focus-visible{outline:2px solid #7ce8ef;outline-offset:2px}
+#feje-experience button[hidden],#feje-experience-controls[hidden]{display:none}
+#feje-experience-controls{position:absolute;top:100%;right:0;width:min(300px,90vw);padding:9px;background:#152127f5;border:1px solid #735b40;display:flex;flex-wrap:wrap;gap:7px}
+#feje-experience-controls p{margin:0;color:#d0dfdf;font-size:12px;line-height:1.5}
+@media(max-width:550px){.feje-experience-nav{max-width:calc(100% - 96px)}.feje-experience-nav strong{display:none}.feje-experience-nav{gap:4px}#feje-experience :is(button,a){padding:5px 8px}}
+.feje-credits{margin:0;background:#132026;color:#f6ead8;font:16px/1.6 system-ui,sans-serif}.feje-credits main{max-width:800px;margin:auto;padding:28px}.feje-credits a{color:#7ce8ef}.feje-credits pre{white-space:pre-wrap;overflow-wrap:anywhere}
