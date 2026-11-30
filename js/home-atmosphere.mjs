@@ -13,6 +13,9 @@ export const CHAPTERS=Object.freeze([
  ['#tourbillon .ft-card',.05,'#101e34'],
  ['#tourbillon .ft-card',.75,'#10213a'],
  ['#tourbillon .ft-card',.97,'#17243b'],
+ ['#render-gateway .render-card',.05,'#182b31'],
+ ['#render-gateway .render-card',.53,'#1b2529'],
+ ['#render-gateway .render-card',.96,'#30232a'],
  ['#sofra-project .sofra-feature',.06,'#301e35'],
  ['#sofra-project .sofra-feature',.8,'#352139'],
  ['#about',.10,'#252526'],
@@ -57,6 +60,7 @@ export function gradientStops(anchors,height){
 const glows=[
  ['#home',.56,12,'#6c459d26'],['#interactives-entry',.6,88,'#427bbf20'],
  ['#tourbillon .ft-card',.45,5,'#397a9b30'],['#tourbillon .ft-card',.8,95,'#b38b4620'],
+ ['#render-gateway .render-card',.25,5,'#e75c343b'],['#render-gateway .render-card',.65,95,'#3baab337'],
  ['#sofra-project .sofra-feature',.18,5,'#e87ca744'],['#sofra-project .sofra-feature',.8,92,'#b86aa843'],
  ['#about',.34,88,'#b6b6b618'],['#about',.74,10,'#97979712'],
  ['#services .svc-row--game',.4,5,'#397acf40'],['#services .svc-row--model',.5,95,'#c18a4c35'],

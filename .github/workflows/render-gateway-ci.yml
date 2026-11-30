@@ -1,0 +1,43 @@
+name: Render gateway CI
+on:
+  push:
+    branches: [feat/render-cinematic-gateway]
+  pull_request:
+    paths:
+      - index.html
+      - render.html
+      - css/render-gateway.css
+      - js/render-gateway.mjs
+      - js/home-atmosphere.mjs
+      - assets/render/**
+      - tests/render-gateway.test.mjs
+      - verification/render-gateway-smoke.cjs
+      - .github/workflows/render-gateway-ci.yml
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/render-gateway.test.mjs tests/home-atmosphere.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Record gateway and compare home startup
+        env:
+          BASE_REVISION: ${{ github.event.pull_request.base.sha || '3b2622000859cb17828fd0e4d31a8681f8c1e70f' }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/render-base" "$BASE_REVISION"
+          node verification/render-gateway-smoke.cjs "$RUNNER_TEMP/render-base"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: render-gateway-browser-evidence
+          path: verification/render-gateway-results/
