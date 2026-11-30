@@ -20,6 +20,15 @@ export function paintCity(g,id,travel=0,time=0,look=0,high=false,rain=true){
  for(let i=0;i<35;i++){const k=hash(i+s.seed),x=i*21-28+look*6,h=18+hash(i*7+s.seed)*68;rect(x,hor-h,16+k*9,h,i%3===0?'#223940':'#1a3039');if(i%5===0){rect(x+8,hor-h-9,1,10,'#7bb6b9',.55);rect(x+8,hor-h-10,2,2,s.warm,.8);}for(let j=0;j<3;j++)if(hash(i*11+j)>.38)rect(x+3,hor-h+5+j*7,2,2,s.edge,.4);}
  rect(0,hor,W,H-hor,s.road);
  poly([[0,H],[van,hor],[W,H]],d?'#182429':'#102029');
+ // Continuous road edges anchor the foreground even between recycled cells.
+ for(const side of [-1,1]){
+  const x=van+side*(H-hor)*(d?1.65:2.12);
+  line([van,hor],[x,H],s.edge,2,.38);
+  line([van,hor],[van+side*(H-hor)*(d?1.94:2.45),H],'#43565d',1,.75);
+  if(d)poly([[van+side*4,hor+4],[van+side*12,hor+4],[van+side*150,H],[van+side*82,H]],s.warm,.065);
+ }
+ for(let j=0;j<7;j++){const q=((j+travel*.045)%7)/7,depth=q*q;const y=hor+depth*(H-hor);const x=van+(d?0:-.55)*(y-hor);line([x,y],[x-(d?0:.55)*(5+depth*20),y+4+depth*17],'#b4c6b8',1+depth*2,.43);}
+
  const step=24,first=Math.floor(travel/step),offset=travel-first*step;
  const road=d?10:15;
  // Ground is projected from world positions; far scenery is drawn first.

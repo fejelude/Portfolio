@@ -41,6 +41,7 @@ for(const root of document.querySelectorAll('[data-study]')){
  resize();if('ResizeObserver' in window)new ResizeObserver(resize).observe(stage);else addEventListener('resize',resize);
  if('IntersectionObserver' in window)new IntersectionObserver(([e])=>{s.visible=e.isIntersecting&&e.intersectionRatio>0;sync();},{threshold:[0,.01]}).observe(stage);
  stage.addEventListener('pointermove',e=>{if(!allowed(s)||e.pointerType==='mouse'&&!fine.matches)return;if(e.pointerType==='touch'&&!full)return;const box=stage.getBoundingClientRect();s.target=clamp((e.clientX-box.left)/box.width*2-1,-1,1);},{passive:true});
+ stage.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!allowed(s))return;const box=stage.getBoundingClientRect();s.target=clamp((e.clientX-box.left)/box.width*2-1,-1,1);},{passive:true});
  const reset=()=>s.target=0;
  for(const event of ['pointerleave','pointerup','pointercancel'])stage.addEventListener(event,reset,{passive:true});
  pause?.addEventListener('click',()=>{s.paused=!s.paused;sync();});

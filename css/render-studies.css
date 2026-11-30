@@ -41,3 +41,5 @@ body:not([data-city-still]) .render-alley:after{animation:study-city-breath 12s 
 .study-world .render-link{min-height:44px}
 @media(max-width:500px){.render-study .render-heading{gap:8px}.render-collection .render-study h2{font-size:clamp(1.65rem,7vw,2.45rem)}.study-world .study-stage{aspect-ratio:16/9}.study-world header{align-items:flex-start}.study-world .study-controls{gap:6px}.study-controls button{padding:9px 12px}.study-hud{letter-spacing:.04em}}
 @media(prefers-reduced-motion:reduce){.study-hud i,.render-alley:after{animation:none!important}.render-study .study-stage{transition:none!important}}
+
+.render-study .study-preview-pause{margin-left:auto;min-height:44px;padding:7px 10px;background:#14252c;border:1px solid #577579;color:#e5eceb;font:600 .77rem/1.2 system-ui,sans-serif;cursor:pointer}.study-preview-pause:focus-visible{outline:2px solid white;outline-offset:3px}.study-preview-pause:disabled{opacity:.7;cursor:default}
