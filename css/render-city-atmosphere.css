@@ -40,3 +40,35 @@ body.render-collection{background:#0b202a;color:#f7f2e8;position:relative;isolat
 @media(max-aspect-ratio:4/5){.render-collection .collection-main{padding-inline:clamp(17px,5.6vw,38px);padding-top:clamp(32px,9svh,95px)}.render-collection .collection-header{padding:13px}.render-collection .collection-title{gap:24px}.render-collection .city-card{padding:15px 12px;gap:16px}.render-collection .city-pixel-art{width:clamp(65px,18vw,110px)}.render-collection .collection-title .render-future-sign{width:clamp(79px,25vw,120px)}.render-collection .collection-title .render-link{font-size:.8rem;min-height:44px}.render-collection .city-card h2{font-size:clamp(2rem,8vw,3.2rem)}}
 @media(max-width:365px){.render-collection .collection-title>.alley-motion{position:static;justify-self:end;margin-top:-12px}.render-collection .city-card h2{font-size:1.9rem}.render-collection .city-pixel-art{width:60px}}
 @media(prefers-reduced-motion:reduce){.render-alley .alley-layer{transform:none!important;will-change:auto}.render-collection .city-mini-transit,.render-collection .city-fly,.render-collection .city-rain,.render-collection .collection-header .render-future-stroke,.render-collection .collection-header .render-future-current,.render-collection .collection-header .render-future-sparks{animation:none!important}}
+
+/* World 03/04: distinct animated illustration, not an engine or prerecorded footage. */
+.render-collection .study-exhibit .city-card{border-color:#52727a;background:linear-gradient(145deg,#243d46,#12202a 56%,#292a27)}
+.render-collection .city-exhibit--neo-kaido .city-card{border-color:#897255;background:linear-gradient(145deg,#322e27,#152b32 58%,#34251e)}
+.render-collection .study-exhibit .render-heading h2{overflow-wrap:anywhere}
+.render-collection .study-screen{background:#0b1b25;overflow:hidden}
+.study-screen .render-poster{image-rendering:pixelated}
+.study-life{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.study-life i{position:absolute;display:block;pointer-events:none}
+.study-light{inset:0;background:radial-gradient(ellipse at 29% 56%,var(--study-warm),transparent 25%),radial-gradient(ellipse at 76% 39%,var(--study-neon),transparent 26%);mix-blend-mode:screen;opacity:.10}
+.study-reflect{inset:57% 8% 0;background:repeating-linear-gradient(0deg,transparent 0 8px,var(--study-neon) 9px 10px,transparent 11px 19px);opacity:.09;clip-path:polygon(45% 0,55% 0,90% 100%,10% 100%)}
+.study-traffic{left:33%;top:53%;width:8%;height:2px;background:var(--study-neon);box-shadow:8px 2px var(--study-warm);opacity:.65}
+.study-weather{inset:0;background:repeating-linear-gradient(106deg,transparent 0 29px,#b2f0f01c 30px 31px,transparent 32px 59px);opacity:0}
+.city-exhibit--neo-kaido .study-weather{opacity:.55}
+[data-render-active] .study-light{animation:study-breathe 7s ease-in-out infinite}
+[data-render-active] .study-reflect{animation:study-wet 6s ease-in-out infinite}
+[data-render-active] .study-traffic{animation:study-pass 8s ease-in-out infinite}
+[data-render-active] .study-mini-car{animation:study-car 8s ease-in-out infinite}
+[data-render-active] .study-weather{animation:study-drizzle 4s linear infinite}
+@keyframes study-breathe{0%,100%{opacity:.08}50%{opacity:.24}}
+@keyframes study-wet{0%,100%{transform:translateY(0);opacity:.07}50%{transform:translateY(7px);opacity:.18}}
+@keyframes study-pass{0%{transform:translate(-15px,2px);opacity:0}20%,75%{opacity:.8}100%{transform:translate(90px,-5px);opacity:0}}
+@keyframes study-car{0%,100%{transform:translate(-3px,0)}50%{transform:translate(8px,-2px)}}
+@keyframes study-drizzle{from{background-position:0 0}to{background-position:0 60px}}
+@media(hover:hover) and (pointer:fine){.render-collection .study-exhibit .city-card:hover{border-color:var(--study-neon)}}
+@media(prefers-reduced-motion:reduce){.study-life i,.study-mini-car{animation:none!important}}
+
+@media(min-width:1100px){.render-collection .city-card{grid-template-rows:minmax(156px,auto) auto auto 1fr}.render-collection .study-exhibit .render-heading h2{font-size:clamp(1.9rem,2.75vw,2.9rem)}}
+
+/* Pause the new previews with the directory atmosphere and avoid animating background paint. */
+.study-light{mix-blend-mode:normal;opacity:.08}.study-weather{inset:-60px 0 0;will-change:auto}@keyframes study-drizzle{from{transform:translateY(0)}to{transform:translateY(60px)}}
+.render-collection[data-city-still] .study-life i,.render-collection[data-city-still] .study-mini-car{animation:none!important}

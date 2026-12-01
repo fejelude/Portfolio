@@ -41,6 +41,10 @@ export function mountCityAtmosphere(root,win=root?.ownerDocument?.defaultView){
    ctx.globalAlpha=.26*pulse;ctx.fillStyle=col;
    for(let j=0;j<5;j++){const shift=staticOnly?0:Math.sin(t*1.5+j*1.3+i)*pixel*2;ctx.fillRect(Math.round(rx+shift+j*pixel),ry+j*pixel*3,Math.max(pixel,Math.round((6-j)*pixel*1.3)),pixel);}
   }
+  // Faint traveling transit pulse on the distant overhead structure.
+  const [tx,ty]=pos(205+(staticOnly?35:wrap(t*5,70)),113);
+  ctx.globalAlpha=.38;ctx.fillStyle='#8bdee2';ctx.fillRect(tx,ty,pixel*5,pixel);
+  ctx.globalAlpha=.16;ctx.fillRect(tx-pixel*2,ty+pixel,pixel*9,pixel);
   // Tiny distant vehicle and asynchronously breathing windows; no strobe.
   const [vx,vy]=pos(222+(staticOnly?16:wrap(t*3.5,35)),150);
   ctx.globalAlpha=.75;ctx.fillStyle='#496b71';ctx.fillRect(vx,vy,pixel*5,pixel*2);ctx.fillStyle='#ffcc78';ctx.fillRect(vx,vy+pixel,pixel,pixel);ctx.fillStyle='#73dfe7';ctx.fillRect(vx+pixel*4,vy+pixel,pixel,pixel);
