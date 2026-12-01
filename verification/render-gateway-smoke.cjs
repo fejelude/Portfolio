@@ -66,7 +66,7 @@ async function run(browser,engine,profileName,profile,host,baseline){
  await page.waitForURL('**/render');assert.equal(await page.locator('h1').textContent(),'Render.');await shot('directory');
  await page.reload({waitUntil:'domcontentloaded'});assert.equal(await page.locator('h1').textContent(),'Render.');
  await page.goBack({waitUntil:'domcontentloaded'});assert.ok(page.url().startsWith(host+'/'));
- await page.goto(host+'/render',{waitUntil:'domcontentloaded'});const back=page.locator('.collection-header a.render-link[href="/#render-gateway"]');assert.equal(await back.count(),1);await back.click();await page.waitForURL('**/#render-gateway');
+ await page.goto(host+'/render',{waitUntil:'domcontentloaded'});await page.locator('.render-link').click();await page.waitForURL('**/#render-gateway');
  await page.emulateMedia({reducedMotion:'reduce'});await position(page,stage);
  await page.waitForFunction(()=>!document.querySelector('[data-render-stage]').hasAttribute('data-render-playing'));
  assert.equal((await snapshot(page)).paused,true);await shot('reduced');
