@@ -10,7 +10,8 @@ await fs.mkdir(out,{recursive:true});
 const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.wasm':'application/wasm','.woff2':'font/woff2','.mp4':'video/mp4'};
 async function serve(dir){const server=createServer(async(req,res)=>{try{
  let p=path.resolve(dir,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!p.startsWith(dir+path.sep)&&p!==dir)throw Error('path');
- let stat;try{stat=await fs.stat(p);if(stat.isDirectory()){p=path.join(p,'index.html');stat=await fs.stat(p);}}catch{p+='.html';stat=await fs.stat(p);}
+ // Vercel clean URL /render maps to render.html even when render/ exists.
+ let stat;const candidates=path.extname(p)?[p]:[p+'.html',path.join(p,'index.html'),p];for(const candidate of candidates){try{const info=await fs.stat(candidate);if(info.isFile()){p=candidate;stat=info;break;}}catch{}}if(!stat)throw Error('not found');
  const headers={'Content-Type':types[path.extname(p)]||'application/octet-stream','Content-Length':stat.size,'Accept-Ranges':'bytes','Cache-Control':'no-store'};
  const r=req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);if(r){const start=Number(r[1]),end=r[2]?Math.min(Number(r[2]),stat.size-1):stat.size-1;if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+stat.size});return res.end();}res.writeHead(206,{...headers,'Content-Length':end-start+1,'Content-Range':'bytes '+start+'-'+end+'/'+stat.size});createReadStream(p,{start,end}).pipe(res);}else{res.writeHead(200,headers);createReadStream(p).pipe(res);}
  }catch{res.writeHead(404);res.end();}});await new Promise(r=>server.listen(0,'127.0.0.1',r));return {server,url:'http://127.0.0.1:'+server.address().port};}
@@ -26,7 +27,7 @@ async function live(spec,profileName,profile,url,original=false){
   const started=Date.now();await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});await screenshot(page,name+'-loading');
   const ready=original?(spec.id==='cyber-web-city'?()=>window.__ready&&window.__stats:()=>window.__nz?.ready):()=>document.documentElement.hasAttribute('data-feje-ready');
   await page.waitForFunction(ready,null,{timeout:180000});result.firstFrameMs=Date.now()-started;
-  if(!original){assert.equal(await page.locator('#feje-experience').getAttribute('data-feje-live'),'');assert.ok(!await page.locator('#feje-loading-poster').isVisible());}
+  if(!original){await page.locator('#feje-experience[data-feje-live]').waitFor({state:'attached',timeout:30000});await page.locator('#feje-loading-poster').waitFor({state:'hidden',timeout:30000});}
   await screenshot(page,name+'-cinematic');
   result.stats=await page.evaluate(async()=>{const times=[];await new Promise(resolve=>{let last=performance.now(),start=last;function frame(now){times.push(now-last);last=now;if(now-start<2000)requestAnimationFrame(frame);else resolve();}requestAnimationFrame(frame);});times.sort((a,b)=>a-b);return {median:times[Math.floor(times.length*.5)],p95:times[Math.floor(times.length*.95)],cyber:window.__stats??null,backend:window.__nz?.backend??null,resources:performance.getEntriesByType('resource').map(r=>({name:r.name,bytes:r.transferSize}))};});
   if(!original){

@@ -68,3 +68,7 @@ body.render-collection{background:#0b202a;color:#f7f2e8;position:relative;isolat
 @media(prefers-reduced-motion:reduce){.study-life i,.study-mini-car{animation:none!important}}
 
 @media(min-width:1100px){.render-collection .city-card{grid-template-rows:minmax(156px,auto) auto auto 1fr}.render-collection .study-exhibit .render-heading h2{font-size:clamp(1.9rem,2.75vw,2.9rem)}}
+
+/* Pause the new previews with the directory atmosphere and avoid animating background paint. */
+.study-light{mix-blend-mode:normal;opacity:.08}.study-weather{inset:-60px 0 0;will-change:auto}@keyframes study-drizzle{from{transform:translateY(0)}to{transform:translateY(60px)}}
+.render-collection[data-city-still] .study-life i,.render-collection[data-city-still] .study-mini-car{animation:none!important}
