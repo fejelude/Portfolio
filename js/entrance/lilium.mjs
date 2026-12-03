@@ -1,4 +1,4 @@
-import { makeDust, makeParticles, mix } from './lilium-shapes.mjs';
+import { flowerSurface, makeDust, makeParticles, mix } from './lilium-shapes.mjs';
 import { castPose, clamp, composition, ease, hairPoint, placeBinding, rigBindings, starPoint } from './celestial-rig.mjs';
 
 export { composition };
@@ -11,7 +11,7 @@ const pearl = [255, 238, 248];
 const blue = [102, 181, 254];
 const cyan = [164, 229, 255];
 const lavender = [202, 171, 255];
-const anther = 'rgb(255,183,153)';
+const antherColor = [255, 183, 153];
 const rgb = channels => 'rgb(' + channels.join(',') + ')';
 const rgba = (channels, a) => 'rgba(' + channels.join(',') + ',' + a + ')';
 
@@ -21,6 +21,8 @@ function ramp(from, to) {
 }
 
 const roseRamp = ramp(violet, blush);
+const antherRamp = ramp(antherColor, blush);
+const veinRamp = ramp(pearl, blush);
 const blueRamp = ramp(violet, cyan);
 const pinkInk = rgb(blush);
 const blueInk = rgb(cyan);
@@ -83,14 +85,14 @@ function incoming(t) {
 }
 
 function flowerCamera(t) {
-  const yaw = -.29 + .19 * ease(t, 2.84, 4.21) + .042 * Math.sin(t * 2.4);
-  return { sy: Math.sin(yaw), cy: Math.cos(yaw), sp: .50, cp: Math.sqrt(.75) };
+  // A small, controlled reveal of the inner whorl and throat as the bloom opens.
+  const yaw = -.34 + .24 * ease(t, 2.65, 4.08) + .018 * Math.sin(t * 2.1);
+  const pitch = .43 + .09 * ease(t, 2.64, 3.55);
+  return { sy: Math.sin(yaw), cy: Math.cos(yaw), sp: Math.sin(pitch), cp: Math.cos(pitch) };
 }
 
 function projectFlower(p, open, camera) {
-  const mx = mix(p.closed.x, p.flower.x, open);
-  const my = mix(p.closed.y, p.flower.y, open);
-  const mz = mix(p.closed.z, p.flower.z, open);
+  const {x:mx,y:my,z:mz} = flowerSurface(p.flowerKind,p.flowerIndex,p.flowerU,p.flowerV,open);
   const z = mz * camera.cy - mx * camera.sy;
   const depth = z * camera.cp + my * camera.sp;
   const persp = 1 / (1 - depth * .116);
@@ -109,20 +111,22 @@ function pinkSamples() {
   const originals = makeParticles();
   const petals = originals.filter(p => p.kind === 'hair');
   const bindings = rigBindings(true);
+  const floral = p => ({flowerKind:p.flowerKind, flowerIndex:p.petal, flowerU:p.u,
+    flowerV:p.v, flowerLane:p.lane, flowerK:p.k, flowerFilament:p.flowerFilament});
   let used = 0;
   const pink = originals.map(p => {
     if (p.kind !== 'hair') {
       const binding = bindings[used++];
-      return {...p,...binding,kind:'contour', flowerU:p.u};
+      return {...p,...binding,kind:'contour', ...floral(p)};
     }
     const lane = p.lane;
     return {...p, strand: (Math.floor(lane / 3) + .5) / 26,
       layer: (lane % 3) / 2, lengthOffset: .075 * Math.sin(lane * 2.39),
-      filament: lane % 7 === 0, flowerU:p.u};
+      filament: lane % 7 === 0, ...floral(p)};
   });
   for (let index = used; index < bindings.length; index++) {
     const origin = petals[(index * 19 + 17) % petals.length];
-    pink.push({closed:origin.closed,flower:origin.flower,...bindings[index],supplemental:true,flowerU:origin.u});
+    pink.push({closed:origin.closed,flower:origin.flower,...bindings[index],supplemental:true,...floral(origin)});
   }
   return pink;
 }
@@ -284,6 +288,9 @@ export function createLilium(ctx, lowQuality = false) {
     const streamX = x + r * (cast.blue.x + .48 * (1 - blueAssemble));
     let previousLane, previousK, previousX, previousY;
     const pinkLines = new Path2D();
+    const petalLines = new Path2D();
+    const stamenLines = new Path2D();
+    let floralPrevious;
     const blueLines = new Path2D();
 
     function grain(p, px, py, size, opacity, color, path, connect) {
@@ -306,19 +313,24 @@ export function createLilium(ctx, lowQuality = false) {
     if (t > 1.08 && t < duration) {
       for (let i = 0; i < pink.length; i++) {
         const p = pink[i];
-        if (detail > 1 && !p.filament && p.lane % detail === 1 && p.k % detail === 1) continue;
+        if (detail > 1 && !p.filament && !(t < 4.7 && p.flowerFilament) && p.lane % detail === 1 && p.k % detail === 1) continue;
         const ion = ease(t, 1.10 + p.exit * .42, 1.73 + p.exit * .25);
         const gather = ease(t, 2.20 + p.seed * .27, 3.08 + p.seed * .24);
         const wakeDelay = (p.kind === 'hair' ? .28 * p.u : .05) + p.seed * .14;
         const wake = ease(t, 4.03 + wakeDelay, 5.05 + wakeDelay);
 
 
-        let flower, fx, fy, depth = 0;
+        let flower, fx, fy, depth = 0, flowerDepth = 0;
         if (wake < 1) {
-          const open = ease(t, 2.82 + p.flowerU * .19 + p.seed * .06, 3.65 + p.flowerU * .20);
+          const whorl = p.flowerKind === 'tepal' ? (p.flowerIndex % 2) * .13 : .20;
+          // The opening progresses from the base toward the curled tips;
+          // all six tepals have time to read before the original morph.
+          const delay = whorl + p.flowerU * .16;
+          const open = ease(t, 2.52 + delay, 3.29 + delay);
           flower = projectFlower(p, open, camera);
           fx = flower.x;
           fy = flower.y;
+          flowerDepth = flower.depth;
         }
         if (wake > 0) {
           const figure = pinkPoint(p, cast.pink, t);
@@ -352,12 +364,36 @@ export function createLilium(ctx, lowQuality = false) {
         let opacity = ion * mix(.15+p.seed*.38,.49+p.seed*.36,gather) * exit.fade;
         if(p.supplemental) opacity *= wake;
         opacity *= mix(1,depthLight(depth),wake);
-        const shade = Math.round(clamp(mix(.45+p.seed*.55,.94,gather)*(1-release*.79))*16);
-        const color = p.kind==='contour' && p.flowerU>.83 && wake<.25 && gather>.83 ? anther
-          : hairPulse>.13 ? pearlInk : roseRamp[shade];
-        const size = p.size * mix(.85,1.22,clamp(r/130)) * mix(1,.48,release);
-        const connect = p.filament && gather>.84 && release<.08 && !p.supplemental;
+        const figureShade = clamp(mix(.45+p.seed*.55,.94,gather)*(1-release*.79));
+        const floralWeight = gather * (1-wake);
+        const rib = Math.max(0,1-Math.abs(p.flowerV)*2.7);
+        const margin = Math.max(0,(Math.abs(p.flowerV)-.73)/.27);
+        const front = clamp((flowerDepth+.3)/1.35);
+        const petalShade = .53+.20*front+.12*rib+.10*margin+.05*p.seed;
+        const shade = Math.round(clamp(mix(figureShade,petalShade,floralWeight))*16);
+        opacity *= mix(1,.80+.25*front+.18*rib+.14*margin,floralWeight);
+        const isAnther = p.flowerKind==='center' && p.flowerIndex!==6 && p.flowerU>.78;
+        const isVein = p.flowerFilament && (p.flowerKind==='center' || p.seed>.65);
+        const color = hairPulse>.13 ? pearlInk : isAnther && wake<.8 && gather>.83
+          ? antherRamp[Math.round(wake/.8*16)] : isVein && wake<.8 && gather>.83
+          ? veinRamp[Math.round(wake/.8*16)] : roseRamp[shade];
+        const size = p.size * mix(.85,1.22,clamp(r/130)) * mix(1,.48,release)
+          * mix(1, .92+.19*margin+.16*rib, floralWeight);
+        const connect = p.filament && wake>.58 && gather>.84 && release<.08 && !p.supplemental;
         grain(p,exit.x,exit.y,size,opacity+hairPulse,color,pinkLines,connect);
+
+        // Original floral lanes and the new scalp lanes have different IDs.
+        // Restore the former independently; never connect arbitrary rig points.
+        if (p.flowerFilament && !p.supplemental && gather>.84 && wake<.72) {
+          if (floralPrevious && floralPrevious.lane===p.flowerLane &&
+              p.flowerK-floralPrevious.k<=2 &&
+              Math.hypot(exit.x-floralPrevious.x,exit.y-floralPrevious.y)<r*.19) {
+            const path=p.flowerKind==='center'?stamenLines:petalLines;
+            path.moveTo(floralPrevious.x,floralPrevious.y);
+            path.lineTo(exit.x,exit.y);
+          }
+          floralPrevious={lane:p.flowerLane,k:p.flowerK,x:exit.x,y:exit.y};
+        }
       }
     }
 
@@ -401,7 +437,16 @@ export function createLilium(ctx, lowQuality = false) {
       ctx.stroke();
     }
 
-    const pinkThreads = ease(t,2.60,3.23)*(1-ease(t,10.45,11.2));
+    const flowerThreads = ease(t,2.65,3.25)*(1-ease(t,4.03,4.90));
+    ctx.lineWidth = .72;
+    ctx.strokeStyle = pinkInk;
+    ctx.globalAlpha = flowerThreads*.48;
+    ctx.stroke(petalLines);
+    ctx.lineWidth = .56;
+    ctx.strokeStyle = pearlInk;
+    ctx.globalAlpha = flowerThreads*.48;
+    ctx.stroke(stamenLines);
+    const pinkThreads = ease(t,4.40,5.10)*(1-ease(t,10.45,11.2));
     ctx.lineWidth = .46;
     ctx.strokeStyle = pinkInk;
     ctx.globalAlpha = pinkThreads * .28;

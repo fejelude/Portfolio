@@ -2,8 +2,8 @@
 export const mix = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2;
 export const tepalAngles = [-2.17, -1.13, -.08, 1.03, 2.11, 3.13];
-const lengths = [1.18, 1.28, 1.35, 1.20, 1.29, 1.30];
-const widths = [.24, .27, .22, .30, .23, .27];
+const lengths = [1.27, 1.38, 1.43, 1.31, 1.36, 1.40];
+const widths = [.28, .36, .29, .35, .30, .35];
 const hairGroups = [5, 0, 4, 1, 3, 2];
 const point = (x, y, z = 0) => ({ x, y, z });
 
@@ -44,30 +44,50 @@ function strand(s, t) {
   );
 }
 
-// z is depth toward the viewer before the flower is tilted. The tapered
-// cross section has a center rib, lifted margins and an asymmetric rolled tip.
+// The two alternating whorls have different breadth, cup depth and tip curl.
+// Keep the six tepals individually readable, with a narrow shared throat.
 function tepal(index, u, v, open) {
-  const profile = Math.pow(Math.sin(Math.PI * u), .87);
-  const edge = widths[index] * profile * v;
-  const radial = .035 + lengths[index] * u * mix(.28, 1, open);
-  const side = edge * mix(.53, 1, open) + .085 * u ** 2 * Math.sin(index * 2.6);
-  const z = mix(1.07 * u, .62 * Math.sin(u * 2.5) - .36 * u ** 4, open)
-    + .15 * profile * v * v + (index % 2) * .075 * u + .09 * v * u;
-  const angle = tepalAngles[index] + .11 * u * (index % 2 ? 1 : -1);
+  const inner = index % 2;
+  const profile = Math.sin(Math.PI * u) ** .76 * (1.09 - .23 * u);
+  const spread = mix(.24, 1, open);
+  const bend = Math.sin(u * Math.PI * .82);
+  const recurved = Math.max(0, (u - .57) / .43) ** 2;
+  const radial = .035 + lengths[index] * u * spread - .085 * recurved * open;
+  const side = widths[index] * profile * v * mix(.46, 1, open)
+    + .075 * u ** 2 * Math.sin(index * 2.6);
+  const cup = .52 * bend + .085 * inner * Math.sin(Math.PI * u) - .48 * recurved;
+  const z = mix(1.13 * u, cup, open)
+    + (.11 + .065 * inner) * profile * v * v
+    + .065 * v * u * Math.sin(index * 1.7 + .4);
+  const angle = tepalAngles[index] + .12 * u * (inner ? 1 : -1);
   return point(Math.cos(angle) * radial - Math.sin(angle) * side,
     Math.sin(angle) * radial + Math.cos(angle) * side, z);
 }
 
+// Six slender curved filaments with elongated, warm anthers, and one
+// taller central pistil. The terminal samples fill the anther rather than
+// drawing a single dot or a second petal.
 function center(index, u, v, open) {
   const pistil = index === 6;
   const angle = index * TAU / 6 + .31;
-  const r = (pistil ? .055 : .43 + .07 * Math.sin(index * 1.7)) * u ** 1.5;
-  const tip = u > .83 ? Math.sin(Math.PI * (u - .83) / .17) * v : 0;
+  const shaft = Math.min(1, u / .78);
+  const head = Math.max(0, (u - .78) / .22);
+  const r = (pistil ? .044 : .38 + .055 * Math.sin(index * 1.7)) * shaft ** 1.65 * mix(.27, 1, open);
+  const tip = Math.sin(Math.PI * head) * v * (pistil ? .042 : .061);
+  const axial = (pistil ? .035 : .17) * head;
+  const z = (pistil ? 1.06 : .82 + .065 * Math.sin(index * 1.3)) * shaft
+    + (pistil ? .035 : .065) * head;
   return point(
-    r * Math.cos(angle) * open + tip * (pistil ? .055 : .12) * Math.cos(angle + .9),
-    r * Math.sin(angle) * open + tip * (pistil ? .055 : .12) * Math.sin(angle + .9),
-    (pistil ? .99 : .83 + .05 * Math.sin(index * 1.3)) * Math.min(1, u / .83)
+    (r + axial) * Math.cos(angle) - tip * Math.sin(angle),
+    (r + axial) * Math.sin(angle) + tip * Math.cos(angle),
+    z
   );
+}
+
+// Evaluate the actual curved surface during the opening, not a straight
+// interpolation between independent endpoints. The outer whorl leads.
+export function flowerSurface(kind, index, u, v, open) {
+  return kind === 'tepal' ? tepal(index, u, v, open) : center(index, u, v, open);
 }
 
 export function makeParticles() {
@@ -95,7 +115,8 @@ export function makeParticles() {
         const uv = filament ? v : v + (random() - .5) * .12;
         const figure = strand(across + (random() - .5) * .007, u);
         add(figure, tepal(petal, u, uv, 0), tepal(petal, u, uv, 1),
-          { kind: 'hair', u, v: uv, petal, filament, lane: group * 13 + lane, k });
+          { kind: 'hair', u, v: uv, petal, filament, lane: group * 13 + lane, k,
+            flowerKind: 'tepal', flowerFilament: filament });
       }
     }
   }
@@ -110,7 +131,8 @@ export function makeParticles() {
       const part = i % 7;
       const v = 2 * random() - 1;
       add(figure, center(part, t, v, 0), center(part, t, v, 1),
-        { kind: 'contour', u: t, v, petal: part, filament: k % 3 === 0, lane: 78 + i, k });
+        { kind: 'contour', u: t, v, petal: part, filament: k % 3 === 0, lane: 78 + i, k,
+          flowerKind: 'center', flowerFilament: t < .77 && i < 7 });
     }
   }
   return particles;
