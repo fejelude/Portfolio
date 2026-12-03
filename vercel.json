@@ -1,10 +1,5 @@
 {
   "cleanUrls": true,
-  "git": {
-    "deploymentEnabled": {
-      "violet-genesis-lilium": false
-    }
-  },
   "headers": [
     {
       "source": "/sofhias-songs-67",
@@ -254,7 +249,9 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "feat/grade-11-memory-archive": false
+      "feat/grade-11-memory-archive": false,
+      "violet-genesis-lilium": false,
+      "violet-genesis-celestial-embrace": false
     }
   },
   "buildCommand": "node render-integration/build.mjs",
