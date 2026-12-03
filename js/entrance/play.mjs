@@ -2,12 +2,50 @@
 const played = Symbol.for('portfolio.home.entrance');
 const startupBudget = 2400;
 const artworkBudget = 850;
+const preferenceKey = 'portfolio.entrance.disabled';
+const preferenceEvent = 'portfolio:entrance-preference';
+let disabled = false;
+try { disabled = localStorage.getItem(preferenceKey) === '1'; } catch {}
+
+function installControls(motion) {
+  const buttons = [];
+  const mobile = document.querySelector('.nav-links');
+  const desktop = document.querySelector('#desktop-nav-more .desktop-nav-group:last-child ul');
+  for (const [parent, list] of [[mobile,false],[desktop,true]]) {
+    if (!parent) continue;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'home-entrance-preference';
+    button.addEventListener('click', () => {
+      disabled = !disabled;
+      try { localStorage.setItem(preferenceKey, disabled ? '1' : '0'); } catch {}
+      sync();
+      document.dispatchEvent(new Event(preferenceEvent));
+    });
+    if (list) {
+      const li = document.createElement('li');
+      li.append(button); parent.append(li);
+    } else parent.append(button);
+    buttons.push(button);
+  }
+  function sync() {
+    for (const button of buttons) {
+      button.textContent = motion.matches ? 'Entrance effects: reduced motion' : 'Entrance effects';
+      button.setAttribute('aria-pressed', String(!disabled && !motion.matches));
+      button.disabled = motion.matches;
+      button.title = 'Changes apply to the next entrance; turning off stops current playback.';
+    }
+  }
+  sync();
+  motion.addEventListener('change', sync);
+}
 
 export function playEntrance(loadEffect) {
   const hero = document.querySelector('#home');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const navigation = performance.getEntriesByType('navigation')[0];
-  const eligible = () => !document.hidden && !motion.matches;
+  installControls(motion);
+  const eligible = () => !document.hidden && !motion.matches && !disabled;
   const deepLink = location.hash && location.hash !== '#home';
   if (!hero || deepLink || document[played] || !eligible() || navigation?.type === 'back_forward') return;
   document[played] = true;
@@ -38,10 +76,6 @@ function start(effect, motion) {
   const lowQuality = coarse || navigator.connection?.saveData ||
     (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
   const renderer = effect.createLilium(ctx, lowQuality);
-  const skip = document.createElement('button');
-  skip.type = 'button';
-  skip.className = 'home-entrance-skip';
-  skip.textContent = 'Skip animation';
   const listeners = new AbortController();
   const options = { passive: true, signal: listeners.signal };
   let frame = 0;
@@ -51,14 +85,14 @@ function start(effect, motion) {
   let last;
   let slow = 0;
   let quality = 0;
+  let stopped = false;
 
   function stop() {
+    if (stopped) return;
+    stopped = true;
     listeners.abort();
     cancelAnimationFrame(frame);
     canvas.remove();
-    const restoreFocus = document.activeElement === skip;
-    skip.remove();
-    if (restoreFocus) document.querySelector('#main-content')?.focus({ preventScroll: true });
     // Release the backing store immediately, including on Safari.
     canvas.width = canvas.height = 0;
     renderer.dispose?.();
@@ -113,10 +147,14 @@ function start(effect, motion) {
   window.addEventListener('pagehide', stop, options);
   window.addEventListener('resize', () => { dirty = true; }, options);
   window.visualViewport?.addEventListener('resize', () => { dirty = true; }, options);
-  skip.addEventListener('click', stop, options);
+  document.addEventListener(preferenceEvent, () => { if (disabled) stop(); }, options);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (document.querySelector('.nav-links.active, .nav-links.open, .nav-links.show, .desktop-nav-disclosure > button[aria-expanded="true"]')) return;
+    if (event.target?.closest?.('nav')) return;
+    stop();
+  }, options);
   canvas.addEventListener('contextlost', stop, options);
   document.body.append(canvas);
-  document.querySelector('.skip-link')?.after(skip);
-  if (!skip.isConnected) document.body.prepend(skip);
   frame = requestAnimationFrame(tick);
 }

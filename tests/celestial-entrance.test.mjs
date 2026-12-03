@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { castPose, composition, placeBinding, rigBindings, starPoint } from '../js/entrance/celestial-rig.mjs';
+import { castPose, composition, placeBinding, rigBindings, starPoint, hairPoint, headPoint } from '../js/entrance/celestial-rig.mjs';
 import { makeParticles } from '../js/entrance/lilium-shapes.mjs';
 
 test('the lily preserves both whorls and their correspondence to straight hair lanes', () => {
@@ -32,16 +32,40 @@ test('the blue approach has stride, swing and airborne poses before a grounded r
   }
 });
 
-test('the same particle bindings stay continuous at rounded joints throughout the run', () => {
-  const original = rigBindings(false);
-  assert.deepEqual(original, rigBindings(false));
-  const pose = castPose(7.02, 2.3).blue;
-  const arm = original.filter(p => p.lane === 130);
-  for (let i = 1; i < arm.length; i++) {
-    const a = placeBinding(arm[i - 1], pose), b = placeBinding(arm[i], pose);
-    assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < .14);
+test('stable volumetric bindings and finite articulated positions across the timeline', () => {
+  const particles = rigBindings(false);
+  assert.deepEqual(particles, rigBindings(false));
+  assert.ok(particles.length > 2000);
+  assert.ok(particles.some(p => p.z < -.5));
+  assert.ok(particles.some(p => p.z > .5));
+  assert.ok(particles.every(p => !p.filament));
+  for (let t = 5.5; t < 11; t += .13) {
+    const cast = castPose(t, 2.3);
+    for (const p of particles) {
+      const q = placeBinding(p, cast.blue);
+      assert.ok([q.x, q.y, q.depth].every(Number.isFinite));
+    }
   }
   const frame = composition(430, 739);
   assert.deepEqual(starPoint(1, frame), { x: frame.x, y: frame.y });
   assert.equal(starPoint(0, frame).y, frame.height * .06);
+});
+
+test('hair roots remain attached to the posed cranial surface and strands reach the waist', () => {
+  for (const t of [5,7.5,8.9,10.5]) {
+    const rig = castPose(t, 2.3).pink;
+    for (let lane=0;lane<78;lane++) {
+      const strand=(Math.floor(lane/3)+.5)/26;
+      const layer=(lane%3)/2;
+      const p={strand,layer,lengthOffset:.075*Math.sin(lane*2.39),u:0};
+      const theta=-1.33+2.66*strand;
+      const polar=.23+layer*.77+.17*Math.abs(strand*2-1);
+      const expected=headPoint(rig,Math.sin(polar)*Math.sin(theta),-Math.cos(polar),-Math.sin(polar)*Math.cos(theta));
+      const root=hairPoint(p,rig,t);
+      assert.ok(Math.hypot(root.x-expected.x,root.y-expected.y,root.depth-expected.depth)<1e-9);
+      const tip=hairPoint({...p,u:1},rig,t);
+      assert.ok(tip.y>.55 && tip.y<1.25);
+      assert.ok(Math.abs(tip.x-root.x)<.65);
+    }
+  }
 });

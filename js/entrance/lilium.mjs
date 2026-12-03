@@ -1,8 +1,8 @@
 import { makeDust, makeParticles, mix } from './lilium-shapes.mjs';
-import { castPose, clamp, composition, ease, placeBinding, rigBindings, starPoint } from './celestial-rig.mjs';
+import { castPose, clamp, composition, ease, hairPoint, placeBinding, rigBindings, starPoint } from './celestial-rig.mjs';
 
 export { composition };
-export const duration = 14;
+export const duration = 16;
 const tau = Math.PI * 2;
 const violet = [157, 124, 242];
 const rose = [237, 142, 187];
@@ -102,41 +102,50 @@ function projectFlower(p, open, camera) {
 }
 
 function pinkPoint(p, rig, t) {
-  if (p.bone) return placeBinding(p, rig);
-  const { figure, u } = p;
-  if (p.kind === 'hair') {
-    const travel = (.018 * Math.sin(t * 3 - u * 4 + figure.x * 2) +
-      .043 * Math.sin(t * 4.8 - u * 2) * ease(t, 7.62, 8.0) * (1 - ease(t, 8.1, 9.1))) * u * u;
-    return {
-      x: figure.x * (1 - rig.turn * .32) + rig.tilt * (1 - u) - .12 * rig.turn * u + travel,
-      y: figure.y + rig.top * (1 - u * .38)
-    };
-  }
-  return { x: figure.x * (1 - rig.turn * .19) + rig.tilt * (.46 - .33 * figure.y),
-    y: figure.y + rig.top };
+  return p.kind === 'hair' ? hairPoint(p, rig, t) : placeBinding(p, rig);
 }
 
 function pinkSamples() {
-  // The original petal lanes, stamens, hair strands and contours carry their
-  // particle IDs forward. Animated limbs draw their first positions on the
-  // same flower, then diverge as the figure wakes up.
   const originals = makeParticles();
   const petals = originals.filter(p => p.kind === 'hair');
-  const pink = originals.map(p => p.lane === 82 || p.lane === 85
-    ? { ...p, bone: 'arm', side: p.lane === 82 ? 0 : 1 }
-    : p);
-  for (const [index, binding] of rigBindings(true).entries()) {
+  const bindings = rigBindings(true);
+  let used = 0;
+  const pink = originals.map(p => {
+    if (p.kind !== 'hair') {
+      const binding = bindings[used++];
+      return {...p,...binding,kind:'contour', flowerU:p.u};
+    }
+    const lane = p.lane;
+    return {...p, strand: (Math.floor(lane / 3) + .5) / 26,
+      layer: (lane % 3) / 2, lengthOffset: .075 * Math.sin(lane * 2.39),
+      filament: lane % 7 === 0, flowerU:p.u};
+  });
+  for (let index = used; index < bindings.length; index++) {
     const origin = petals[(index * 19 + 17) % petals.length];
-    pink.push({ closed: origin.closed, flower: origin.flower, ...binding, supplemental: true });
+    pink.push({closed:origin.closed,flower:origin.flower,...bindings[index],supplemental:true,flowerU:origin.u});
   }
   return pink;
 }
 
-function environment(lightCtx, ctx, t, f, falling, rising, cast) {
-  const season = ease(t, 1.37, 1.9) * (1 - ease(t, 11.25, 13.91));
-  const union = ease(t, 8.12, 9.26) * (1 - ease(t, 10.55, 13.5));
-  const pink = ease(t, 2.16, 3.75) * (1 - ease(t, 10.7, 12.43));
-  const cyanLight = ease(t, 5.58, 6.58) * (1 - ease(t, 10.46, 12.18));
+// The release is monotone and seeded, with a common final violet field.
+// No particles return to the lily or travel back to the opening star.
+function disperse(p, t, f, x, y, delay) {
+  const start = 10.45 + delay + .65 * p.exit + .36 * (1 - p.u);
+  const release = ease(t, start, 13.65 + .46 * p.seed);
+  const angle = p.phase + release * (.35 + .42 * p.seed);
+  const dx = Math.cos(angle), dy = Math.sin(angle);
+  const travel = release * (.22 + .65 * p.radius / 2.3);
+  const outX = x + dx * travel * f.width + Math.sin(release * Math.PI) * p.dy * f.scale * .19;
+  const outY = y + (dy * .68 - .33) * travel * f.height;
+  return {x:outX,y:outY,release,fade:1-ease(t,12.10 + 1.08*p.seed,15.64 + .22*p.exit)};
+}
+const depthLight = depth => .56 + .44 * clamp((depth + .25) / .5);
+
+function environment(lightCtx, ctx, t, f, falling, cast) {
+  const season = ease(t, 1.37, 1.9) * (1 - ease(t, 13.75, duration));
+  const union = ease(t, 8.12, 9.26) * (1 - ease(t, 11.45, 15.95));
+  const pink = ease(t, 2.16, 3.75) * (1 - ease(t, 11.7, 15.1));
+  const cyanLight = ease(t, 5.58, 6.58) * (1 - ease(t, 11.7, 15.1));
   const spread = Math.min(Math.max(f.width, f.height) * .68, 1170);
   light(lightCtx, f.x, f.y, spread, lavender, .061 * season + .045 * union);
   light(lightCtx, falling.x, falling.y, f.scale * 1.45, rose,
@@ -145,13 +154,16 @@ function environment(lightCtx, ctx, t, f, falling, rising, cast) {
   light(lightCtx, f.x + f.scale * cast.blue.x, f.y, spread * .60, blue, cyanLight * .087);
   wave(lightCtx, ctx, t, 1.62, 3.35, f, blush, .105);
   wave(lightCtx, ctx, t, 8.66, 11.50, f, lavender, .092);
-  light(lightCtx, rising.x, rising.y, f.scale * 1.19, rose,
-    .046 * ease(t, 12.55, 13.07) * (1 - ease(t, 13.25, duration)));
+  const after = ease(t, 11.25, 13.8) * (1 - ease(t, 13.95, duration));
+  const reach = Math.hypot(f.width, f.height) * .82;
+  light(lightCtx, f.width*.30, f.height*.44, reach, rose, .075*after);
+  light(lightCtx, f.width*.75, f.height*.53, reach, blue, .072*after);
+  light(lightCtx, f.width*.50, f.height*.55, reach, lavender, .105*after);
 }
 
 function drawDust(ctx, t, f, falling, count) {
   const intro = ease(t, .1, 1.21);
-  const alpha = intro * (1 - ease(t, 11.43, duration));
+  const alpha = intro * (1 - ease(t, 13.2, duration));
   const focus = (1 - ease(t, 1.50, 1.9)) * intro;
   const excursion = ease(t, 1.65, 2.6) * (1 - ease(t, 3.95, 8.2));
   for (let i = 0; i < count; i++) {
@@ -168,7 +180,7 @@ function drawDust(ctx, t, f, falling, count) {
   }
 }
 
-function leadingStars(ctx, t, f, falling, rising) {
+function leadingStars(ctx, t, f, falling) {
   const arrive = ease(t, .06, .51) * (1 - ease(t, 1.62, 1.88));
   if (arrive > .01) {
     for (let i = 28; i > 0; i--) {
@@ -177,20 +189,12 @@ function leadingStars(ctx, t, f, falling, rising) {
     }
     spark(ctx, falling.x, falling.y, 1.52 + 1.17 * ease(t, 1.26, 1.62), arrive, pearlInk);
   }
-  const depart = ease(t, 12.66, 12.95) * (1 - ease(t, 13.52, duration));
-  if (depart > .01) {
-    for (let i = 10; i > 0; i--) {
-      const point = starPoint(1 - ease(t - i * .014, 12.72, 13.88), f);
-      spark(ctx, point.x, point.y, .72, depart * (1 - i / 12) * .38, pinkInk);
-    }
-    spark(ctx, rising.x, rising.y, 1.50, depart, pearlInk);
-  }
 }
 
 function driftingPetals(ctx, t, f, count) {
   for (let i = 0; i < count; i++) {
     const p = stars[i + 38];
-    const u = ease(t, 10.05 + p.x * .92, 13.05 + p.y * .50);
+    const u = ease(t, 11.0 + p.x * .92, 15.0 + p.y * .50);
     const alpha = ease(u, 0, .20) * (1 - ease(u, .65, 1)) * .65;
     if (alpha < .015) continue;
     const angle = p.phase + (u + .09 * Math.sin(t * 2 + p.phase)) * (1.1 + p.y * 4);
@@ -248,9 +252,9 @@ export function createLilium(ctx, lowQuality = false) {
   const lightCtx = atmosphere.getContext('2d', { alpha: true });
   let lightLayout;
 
-  function renderLight(t, f, falling, rising, cast) {
+  function renderLight(t, f, falling, cast) {
     if (!lightCtx) {
-      environment(ctx, ctx, t, f, falling, rising, cast);
+      environment(ctx, ctx, t, f, falling, cast);
       return;
     }
     if (lightLayout !== f) {
@@ -262,7 +266,7 @@ export function createLilium(ctx, lowQuality = false) {
       lightLayout = f;
     }
     lightCtx.clearRect(0, 0, f.width, f.height);
-    environment(lightCtx, ctx, t, f, falling, rising, cast);
+    environment(lightCtx, ctx, t, f, falling, cast);
     ctx.globalAlpha = 1;
     ctx.drawImage(atmosphere, 0, 0, f.width, f.height);
   }
@@ -271,14 +275,11 @@ export function createLilium(ctx, lowQuality = false) {
     const { x, y, scale: r, width, height } = f;
     ctx.clearRect(0, 0, width, height);
     const falling = starPoint(incoming(t), f);
-    const rising = starPoint(1 - ease(t, 12.72, 13.88), f);
     const cast = castPose(t, f.runDistance);
-    if (t > .13) renderLight(t, f, falling, rising, cast);
+    if (t > .13) renderLight(t, f, falling, cast);
     drawDust(ctx, t, f, falling, dustCount);
 
     const camera = flowerCamera(t);
-    const tail = ease(t, 11.81, 12.79);
-    const tailFade = 1 - ease(t, 12.95, 13.68);
     const blueAssemble = ease(t, 5.55, 6.13);
     const streamX = x + r * (cast.blue.x + .48 * (1 - blueAssemble));
     let previousLane, previousK, previousX, previousY;
@@ -302,7 +303,7 @@ export function createLilium(ctx, lowQuality = false) {
       previousY = py;
     }
 
-    if (t > 1.08 && t < 13.70) {
+    if (t > 1.08 && t < duration) {
       for (let i = 0; i < pink.length; i++) {
         const p = pink[i];
         if (detail > 1 && !p.filament && p.lane % detail === 1 && p.k % detail === 1) continue;
@@ -310,19 +311,18 @@ export function createLilium(ctx, lowQuality = false) {
         const gather = ease(t, 2.20 + p.seed * .27, 3.08 + p.seed * .24);
         const wakeDelay = (p.kind === 'hair' ? .28 * p.u : .05) + p.seed * .14;
         const wake = ease(t, 4.03 + wakeDelay, 5.05 + wakeDelay);
-        const release = ease(t, 9.93 + p.u * .45 + p.seed * .32, 12.13 + p.exit * .22);
-        const miniature = !p.supplemental && (p.filament || p.lane % 4 === 0) && p.k % 2 === 0;
-        if (t > 12.60 && !miniature) continue;
 
-        let flower, fx, fy;
-        if (wake < 1 || (miniature && tail > 0)) {
-          const open = ease(t, 2.82 + p.u * .19 + p.seed * .06, 3.65 + p.u * .20);
+
+        let flower, fx, fy, depth = 0;
+        if (wake < 1) {
+          const open = ease(t, 2.82 + p.flowerU * .19 + p.seed * .06, 3.65 + p.flowerU * .20);
           flower = projectFlower(p, open, camera);
           fx = flower.x;
           fy = flower.y;
         }
         if (wake > 0) {
           const figure = pinkPoint(p, cast.pink, t);
+          depth = figure.depth || 0;
           const goalX = figure.x + cast.pink.x;
           if (wake === 1) {
             fx = goalX;
@@ -345,55 +345,40 @@ export function createLilium(ctx, lowQuality = false) {
           startX = mix((falling.x - x) / r, sx, flash);
           startY = mix((falling.y - y) / r, sy, flash);
         }
-        const blowX = p.dx * (1.07 + p.radius * .60) + fx * .47;
-        const blowY = -.96 - p.radius * .56 + p.dy * .51;
-        const drift = Math.sin(release * Math.PI);
-        let px = x + r * (mix(mix(startX, fx, gather), blowX, release) + drift * p.dy * .24);
-        let py = y + r * mix(mix(startY, fy, gather), blowY, release);
-        if (miniature && tail > 0) {
-          px = mix(px, x + r * flower.x * .254, tail);
-          py = mix(py, y + r * flower.y * .254, tail);
-        }
-        const grainFade = 1 - ease(t, 10.85 + p.exit * .52, 12.37 + p.exit * .22);
-        const hairPulse = wake * (1 - release) * (p.filament && p.kind === 'hair'
-          ? Math.max(0, 1 - Math.abs(p.u - ((t * .83 + p.lane * .037) % 1)) * 12) * .36 : 0);
-        let opacity = ion * mix(.15 + p.seed * .38, .51 + p.seed * .32, gather) * grainFade;
-        if (p.supplemental) opacity *= mix(.31, 1, wake);
-        if (miniature) opacity = mix(opacity, tailFade * (.57 + p.seed * .31), tail);
-        const color = p.kind === 'contour' && p.u > .83 && wake < .25 && gather > .83 ? anther
-          : (hairPulse > .19 || (p.filament && p.seed > .78 && gather > .75) ? pearlInk
-            : roseRamp[Math.round(mix(6 + 10 * p.seed, 16, gather) * (1 - release * ((1 - tail) * .65 + (miniature ? 0 : .30))))]);
-        const size = p.size * mix(.86, 1.13, clamp(r / 130)) * mix(1, .79, miniature ? tail : 0);
-        const connect = (p.filament || miniature) && gather > .84 &&
-          (release < .12 || (miniature && tail > .78)) &&
-          (!p.supplemental || wake > .88);
-        grain(p, px, py, size, opacity + hairPulse, color, pinkLines, connect);
+        const exit = disperse(p,t,f,x+r*mix(startX,fx,gather),y+r*mix(startY,fy,gather),p.kind==='hair'?.12:0);
+        const {release} = exit;
+        const hairPulse = wake*(1-release)*(p.filament && p.kind==='hair'
+          ? Math.max(0,1-Math.abs(p.u-((t*.63+p.lane*.037)%1))*15)*.20 : 0);
+        let opacity = ion * mix(.15+p.seed*.38,.49+p.seed*.36,gather) * exit.fade;
+        if(p.supplemental) opacity *= wake;
+        opacity *= mix(1,depthLight(depth),wake);
+        const shade = Math.round(clamp(mix(.45+p.seed*.55,.94,gather)*(1-release*.79))*16);
+        const color = p.kind==='contour' && p.flowerU>.83 && wake<.25 && gather>.83 ? anther
+          : hairPulse>.13 ? pearlInk : roseRamp[shade];
+        const size = p.size * mix(.85,1.22,clamp(r/130)) * mix(1,.48,release);
+        const connect = p.filament && gather>.84 && release<.08 && !p.supplemental;
+        grain(p,exit.x,exit.y,size,opacity+hairPulse,color,pinkLines,connect);
       }
     }
 
     previousLane = undefined;
-    if (t > 5.36 && t < 12.48) {
+    if (t > 5.36 && t < duration) {
       for (let i = 0; i < blueParticles.length; i++) {
         const p = blueParticles[i];
         if (detail > 1 && !p.filament && p.lane % detail === 1 && p.k % detail === 1) continue;
         const form = ease(t, 5.44 + p.exit * .35, 6.03 + p.seed * .24);
         const flick = ease(t, 5.36 + p.seed * .32, 5.87 + p.exit * .26);
-        const release = ease(t, 10.03 + p.u * .40 + p.exit * .33, 12.09 + p.seed * .33);
         const figure = placeBinding(p, cast.blue);
         const streamRadius = (.42 + p.radius * .26) * (1 - form);
         const bx = mix((streamX - x) / r + streamRadius * p.dx, cast.blue.x + figure.x, form);
         const by = mix(-.66 + streamRadius * p.dy, figure.y, form);
-        const outX = (p.dx * p.radius + .62) * 1.24 + bx * .49;
-        const outY = -1.1 - p.radius * .63 + p.dy * .72;
-        const shed = cast.blue.effort * (p.seed > .945 ? 1 : 0) *
-          (.50 + .50 * Math.sin(t * 12 + p.phase));
-        const px = x + r * (mix(bx, outX, release) + shed * (.25 + p.exit * .75));
-        const py = y + r * (mix(by, outY, release) - shed * .26);
-        const opacity = flick * (.51 + p.seed * .43) *
-          (1 - ease(t, 11.07 + p.exit * .61, 12.41 + p.exit * .07)) *
-          (1 - shed * .68) * (p.side === 0 && p.bone !== 'body' ? .82 : 1);
-        grain(p, px, py, p.size, opacity, blueRamp[Math.round(16 - release * 13)], blueLines,
-          p.filament && form > .82 && release < .12);
+        const exit = disperse(p,t,f,x+r*bx,y+r*by,.08);
+        const shed = clamp(cast.speed*.40) * (p.seed>.965?1:0) * (.5+.5*Math.sin(t*12+p.phase));
+        const px = exit.x + r*shed*(.20+p.exit*.48);
+        const py = exit.y - r*shed*.14;
+        const opacity = flick*(.50+p.seed*.44)*exit.fade*depthLight(figure.depth||0)*(1-shed*.48);
+        grain(p,px,py,p.size*mix(1,.48,exit.release),opacity,
+          blueRamp[Math.round(16-exit.release*13)],blueLines,false);
       }
     }
 
@@ -416,18 +401,14 @@ export function createLilium(ctx, lowQuality = false) {
       ctx.stroke();
     }
 
-    const pinkThreads = Math.max(ease(t, 2.60, 3.23) * (1 - ease(t, 10.06, 10.88)),
-      ease(t, 12.36, 12.86) * tailFade);
-    ctx.lineWidth = .82;
+    const pinkThreads = ease(t,2.60,3.23)*(1-ease(t,10.45,11.2));
+    ctx.lineWidth = .46;
     ctx.strokeStyle = pinkInk;
-    ctx.globalAlpha = pinkThreads * .53;
+    ctx.globalAlpha = pinkThreads * .28;
     ctx.stroke(pinkLines);
-    ctx.strokeStyle = blueInk;
-    ctx.globalAlpha = .59 * ease(t, 5.84, 6.44) * (1 - ease(t, 10.19, 10.92));
-    ctx.stroke(blueLines);
     accents(ctx, t, f, cast, Math.round(dustCount * .46));
     driftingPetals(ctx, t, f, trails);
-    leadingStars(ctx, t, f, falling, rising);
+    leadingStars(ctx, t, f, falling);
     ctx.globalAlpha = 1;
   }
 
