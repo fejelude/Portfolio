@@ -61,6 +61,7 @@ function start(effect, motion) {
     if (restoreFocus) document.querySelector('#main-content')?.focus({ preventScroll: true });
     // Release the backing store immediately, including on Safari.
     canvas.width = canvas.height = 0;
+    renderer.dispose?.();
   }
 
   function resize() {

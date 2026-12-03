@@ -39,21 +39,21 @@ function light(ctx, x, y, radius, color, strength) {
   ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
 }
 
-function wave(ctx, t, start, end, frame, color, strength) {
+function wave(lightCtx, ctx, t, start, end, frame, color, strength) {
   if (t <= start || t >= end) return;
   const u = clamp((t - start) / (end - start));
   const span = Math.hypot(frame.width * .57, frame.height * .57);
   const radius = (1 - (1 - u) ** 1.65) * span;
   const amp = strength * ease(u, 0, .13) * (1 - ease(u, .38, 1));
   const outer = radius * 1.27 + 15;
-  const ring = ctx.createRadialGradient(frame.x, frame.y, radius * .36, frame.x, frame.y, outer);
+  const ring = lightCtx.createRadialGradient(frame.x, frame.y, radius * .36, frame.x, frame.y, outer);
   ring.addColorStop(0, rgba(color, 0));
   ring.addColorStop(.46, rgba(color, amp * .60));
   ring.addColorStop(.73, rgba(color, amp));
   ring.addColorStop(1, rgba(color, 0));
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = ring;
-  ctx.fillRect(0, 0, frame.width, frame.height);
+  lightCtx.globalAlpha = 1;
+  lightCtx.fillStyle = ring;
+  lightCtx.fillRect(0, 0, frame.width, frame.height);
   ctx.strokeStyle = rgb(color);
   for (let i = 0; i < 2; i++) {
     ctx.globalAlpha = amp * (i ? .60 : 1.20);
@@ -132,20 +132,20 @@ function pinkSamples() {
   return pink;
 }
 
-function environment(ctx, t, f, falling, rising, cast) {
+function environment(lightCtx, ctx, t, f, falling, rising, cast) {
   const season = ease(t, 1.37, 1.9) * (1 - ease(t, 11.25, 13.91));
   const union = ease(t, 8.12, 9.26) * (1 - ease(t, 10.55, 13.5));
   const pink = ease(t, 2.16, 3.75) * (1 - ease(t, 10.7, 12.43));
   const cyanLight = ease(t, 5.58, 6.58) * (1 - ease(t, 10.46, 12.18));
   const spread = Math.min(Math.max(f.width, f.height) * .68, 1170);
-  light(ctx, f.x, f.y, spread, lavender, .061 * season + .045 * union);
-  light(ctx, falling.x, falling.y, f.scale * 1.45, rose,
+  light(lightCtx, f.x, f.y, spread, lavender, .061 * season + .045 * union);
+  light(lightCtx, falling.x, falling.y, f.scale * 1.45, rose,
     .087 * ease(t, .14, .74) * (1 - ease(t, 1.57, 1.86)));
-  light(ctx, f.x + f.scale * cast.pink.x * ease(t, 4.16, 5.46), f.y, spread * .58, rose, pink * .091);
-  light(ctx, f.x + f.scale * cast.blue.x, f.y, spread * .60, blue, cyanLight * .087);
-  wave(ctx, t, 1.62, 3.35, f, blush, .105);
-  wave(ctx, t, 8.66, 11.50, f, lavender, .092);
-  light(ctx, rising.x, rising.y, f.scale * 1.19, rose,
+  light(lightCtx, f.x + f.scale * cast.pink.x * ease(t, 4.16, 5.46), f.y, spread * .58, rose, pink * .091);
+  light(lightCtx, f.x + f.scale * cast.blue.x, f.y, spread * .60, blue, cyanLight * .087);
+  wave(lightCtx, ctx, t, 1.62, 3.35, f, blush, .105);
+  wave(lightCtx, ctx, t, 8.66, 11.50, f, lavender, .092);
+  light(lightCtx, rising.x, rising.y, f.scale * 1.19, rose,
     .046 * ease(t, 12.55, 13.07) * (1 - ease(t, 13.25, duration)));
 }
 
@@ -244,6 +244,28 @@ export function createLilium(ctx, lowQuality = false) {
   let dustCount = lowQuality ? 106 : stars.length;
   let trails = lowQuality ? 6 : 10;
   let detail = 1;
+  const atmosphere = document.createElement('canvas');
+  const lightCtx = atmosphere.getContext('2d', { alpha: true });
+  let lightLayout;
+
+  function renderLight(t, f, falling, rising, cast) {
+    if (!lightCtx) {
+      environment(ctx, ctx, t, f, falling, rising, cast);
+      return;
+    }
+    if (lightLayout !== f) {
+      // Soft fields need much less spatial detail than the filaments.
+      const ratio = Math.min(lowQuality ? .29 : .36, 480 / Math.max(f.width, f.height));
+      atmosphere.width = Math.max(1, Math.round(f.width * ratio));
+      atmosphere.height = Math.max(1, Math.round(f.height * ratio));
+      lightCtx.setTransform(atmosphere.width / f.width, 0, 0, atmosphere.height / f.height, 0, 0);
+      lightLayout = f;
+    }
+    lightCtx.clearRect(0, 0, f.width, f.height);
+    environment(lightCtx, ctx, t, f, falling, rising, cast);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(atmosphere, 0, 0, f.width, f.height);
+  }
 
   function draw(t, f) {
     const { x, y, scale: r, width, height } = f;
@@ -251,7 +273,7 @@ export function createLilium(ctx, lowQuality = false) {
     const falling = starPoint(incoming(t), f);
     const rising = starPoint(1 - ease(t, 12.72, 13.88), f);
     const cast = castPose(t, f.runDistance);
-    environment(ctx, t, f, falling, rising, cast);
+    if (t > .13) renderLight(t, f, falling, rising, cast);
     drawDust(ctx, t, f, falling, dustCount);
 
     const camera = flowerCamera(t);
@@ -412,6 +434,7 @@ export function createLilium(ctx, lowQuality = false) {
   return {
     draw,
     reduceDust() { dustCount = Math.min(68, dustCount); trails = Math.min(4, trails); },
-    reduceDetail() { detail = 2; }
+    reduceDetail() { detail = 2; },
+    dispose() { atmosphere.width = atmosphere.height = 0; }
   };
 }
