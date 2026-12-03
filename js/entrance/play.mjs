@@ -7,9 +7,9 @@ export function playEntrance(loadEffect) {
   const hero = document.querySelector('#home');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const navigation = performance.getEntriesByType('navigation')[0];
-  const eligible = () => !document.hidden && !motion.matches &&
-    scrollY < 24 && (!location.hash || location.hash === '#home');
-  if (!hero || document[played] || !eligible() || navigation?.type === 'back_forward') return;
+  const eligible = () => !document.hidden && !motion.matches;
+  const deepLink = location.hash && location.hash !== '#home';
+  if (!hero || deepLink || document[played] || !eligible() || navigation?.type === 'back_forward') return;
   document[played] = true;
 
   // Paint the homepage before fetching any artwork or creating its canvas.
@@ -19,18 +19,18 @@ export function playEntrance(loadEffect) {
     if (!eligible() || performance.now() > deadline) return;
     try {
       const effect = await loadEffect();
-      if (eligible() && performance.now() <= deadline) start(hero, effect, motion);
+      if (eligible() && performance.now() <= deadline) start(effect, motion);
     } catch {
       // An enhanced entrance is optional when resources are unavailable.
     }
   }));
 }
 
-function start(hero, effect, motion) {
+function start(effect, motion) {
   const canvas = document.createElement('canvas');
   canvas.className = 'home-entrance';
   canvas.setAttribute('aria-hidden', 'true');
-  canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:11;pointer-events:none';
+  canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:3010;pointer-events:none';
   const ctx = canvas.getContext('2d', { alpha: true });
   if (!ctx) return;
 
@@ -38,8 +38,10 @@ function start(hero, effect, motion) {
   const lowQuality = coarse || navigator.connection?.saveData ||
     (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
   const renderer = effect.createLilium(ctx, lowQuality);
-  const stage = hero.querySelector('#world-stage');
-  const identity = hero.querySelector('#hero-terminal');
+  const skip = document.createElement('button');
+  skip.type = 'button';
+  skip.className = 'home-entrance-skip';
+  skip.textContent = 'Skip animation';
   const listeners = new AbortController();
   const options = { passive: true, signal: listeners.signal };
   let frame = 0;
@@ -54,21 +56,26 @@ function start(hero, effect, motion) {
     listeners.abort();
     cancelAnimationFrame(frame);
     canvas.remove();
+    const restoreFocus = document.activeElement === skip;
+    skip.remove();
+    if (restoreFocus) document.querySelector('#main-content')?.focus({ preventScroll: true });
     // Release the backing store immediately, including on Safari.
     canvas.width = canvas.height = 0;
   }
 
   function resize() {
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
+    const viewport = window.visualViewport;
+    const zoomed = viewport && Math.abs(viewport.scale - 1) > .01;
+    const width = Math.round(zoomed ? canvas.clientWidth : viewport?.width || canvas.clientWidth);
+    const height = Math.round(zoomed ? innerHeight : viewport?.height || canvas.clientHeight);
+    canvas.style.height = zoomed ? '100%' : height + 'px';
     if (!width || !height) return false;
     const dpr = Math.min(devicePixelRatio || 1, lowQuality ? 1.5 : 1.75,
       Math.sqrt(2750000 / (width * height)));
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
-    layout = effect.composition(width, height, stage?.getBoundingClientRect(),
-      identity?.getBoundingClientRect());
+    layout = effect.composition(width, height);
     dirty = false;
     return true;
   }
@@ -84,7 +91,8 @@ function start(hero, effect, motion) {
       const paintStart = performance.now();
       renderer.draw(time, layout);
       const spent = performance.now() - paintStart;
-      const behind = last !== undefined && now - last > 24 && spent > 6;
+      const interval = last === undefined ? 0 : now - last;
+      const behind = interval > 32 || (interval > 24 && spent > 6);
       slow = behind ? slow + 1 : Math.max(0, slow - 1);
       if (slow >= 7 && quality < 2) {
         if (quality === 0) renderer.reduceDust();
@@ -104,10 +112,10 @@ function start(hero, effect, motion) {
   window.addEventListener('pagehide', stop, options);
   window.addEventListener('resize', () => { dirty = true; }, options);
   window.visualViewport?.addEventListener('resize', () => { dirty = true; }, options);
-  window.addEventListener('scroll', () => {
-    if (scrollY > Math.min(180, innerHeight * .27)) stop();
-  }, options);
+  skip.addEventListener('click', stop, options);
   canvas.addEventListener('contextlost', stop, options);
   document.body.append(canvas);
+  document.querySelector('.skip-link')?.after(skip);
+  if (!skip.isConnected) document.body.prepend(skip);
   frame = requestAnimationFrame(tick);
 }

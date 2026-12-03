@@ -7,7 +7,7 @@ const widths = [.24, .27, .22, .30, .23, .27];
 const hairGroups = [5, 0, 4, 1, 3, 2];
 const point = (x, y, z = 0) => ({ x, y, z });
 
-function seededRandom(seed) {
+export function seededRandom(seed) {
   return () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
