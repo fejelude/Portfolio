@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { castPose, composition, placeBinding, rigBindings, starPoint, hairPoint, headPoint } from '../js/entrance/celestial-rig.mjs';
-import { makeParticles } from '../js/entrance/lilium-shapes.mjs';
+import { flowerSurface, makeParticles } from '../js/entrance/lilium-shapes.mjs';
 
 test('the lily preserves both whorls and their correspondence to straight hair lanes', () => {
   const hair = makeParticles().filter(p => p.kind === 'hair');
@@ -67,5 +67,44 @@ test('hair roots remain attached to the posed cranial surface and strands reach 
       assert.ok(tip.y>.55 && tip.y<1.25);
       assert.ok(Math.abs(tip.x-root.x)<.65);
     }
+  }
+});
+
+test('all six tepals retain independent floral lanes, curled tips and stable morph IDs', () => {
+  const particles=makeParticles();
+  assert.deepEqual(particles,makeParticles());
+  const petals=particles.filter(p=>p.flowerKind==='tepal');
+  for(let index=0;index<6;index++) {
+    const samples=petals.filter(p=>p.petal===index);
+    assert.equal(new Set(samples.filter(p=>p.flowerFilament).map(p=>p.lane)).size,3);
+    const base=flowerSurface('tepal',index,.02,0,1);
+    const middle=flowerSurface('tepal',index,.55,0,1);
+    const tip=flowerSurface('tepal',index,1,0,1);
+    assert.ok(Math.hypot(base.x,base.y)<.08);
+    assert.ok(Math.hypot(tip.x,tip.y)>1.1);
+    assert.ok(middle.z>tip.z+.2);
+    const left=flowerSurface('tepal',index,.5,-1,1);
+    const right=flowerSurface('tepal',index,.5,1,1);
+    assert.ok(Math.hypot(left.x-right.x,left.y-right.y)>.48);
+  }
+  for(const p of particles) {
+    assert.deepEqual(flowerSurface(p.flowerKind,p.petal,p.u,p.v,0),p.closed);
+    assert.deepEqual(flowerSurface(p.flowerKind,p.petal,p.u,p.v,1),p.flower);
+    for(const open of [.2,.5,.8]) {
+      const q=flowerSurface(p.flowerKind,p.petal,p.u,p.v,open);
+      assert.ok([q.x,q.y,q.z].every(Number.isFinite));
+    }
+  }
+});
+
+test('the lily has six distinct terminal anthers and one taller central pistil', () => {
+  const centers=makeParticles().filter(p=>p.flowerKind==='center');
+  assert.equal(new Set(centers.map(p=>p.petal)).size,7);
+  for(let i=0;i<6;i++){
+    const a=flowerSurface('center',i,.78,0,1);
+    const b=flowerSurface('center',i,1,0,1);
+    assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>.15);
+    const pistil=flowerSurface('center',6,.78,0,1);
+    assert.ok(pistil.z>a.z);
   }
 });
