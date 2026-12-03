@@ -1,5 +1,10 @@
 {
   "cleanUrls": true,
+  "git": {
+    "deploymentEnabled": {
+      "violet-genesis-lilium": false
+    }
+  },
   "headers": [
     {
       "source": "/sofhias-songs-67",
