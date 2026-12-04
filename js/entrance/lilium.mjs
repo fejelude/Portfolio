@@ -29,6 +29,13 @@ const veinRamp = ramp(pearl, blush);
 const blueRamp = ramp(sapphire, cyan);
 const violetRamp = ramp(amethyst, lavender);
 const roseWingRamp = ramp(rose, pearl);
+const dissolveRamps = new Map([roseWingRamp,blueRamp,violetRamp].map(palette=>[
+  palette,palette.map((start,i)=>{
+    const from=start.match(/\d+/g).map(Number);
+    const to=violetRamp[Math.round((.32+.42*i/16)*16)].match(/\d+/g).map(Number);
+    return Array.from({length:17},(_,j)=>rgb(from.map((v,k)=>Math.round(mix(v,to[k],j/16)))));
+  })
+]));
 const pinkInk = rgb(blush);
 const blueInk = rgb(cyan);
 const pearlInk = rgb(pearl);
@@ -131,9 +138,9 @@ function wingStyle(p,point,cool,release) {
   const gleam=clamp(.28+.40*p.seed+.23*depth+(rim?.19:vein?.10:0));
   const bright=rim||vein||body||fine;
   const palette=cool?(constellation? violetRamp:blueRamp):roseWingRamp;
-  const color=release>.01
-    ? (cool?blueRamp:roseRamp)[Math.round(gleam*(1-release)*16)]
-    : palette[Math.round(gleam*16)];
+  // Both palettes dissolve toward the same violet family. Retain a
+  // trace of each original hue early in the release, then blend smoothly.
+  const color=dissolveRamps.get(palette)[Math.round(gleam*16)][Math.round(release*16)];
   return {color,opacity:(bright?.59:constellation?.57:.27)+.29*p.seed+.10*depth,
     size:p.size*(bright?1.05:.86),line:rim||vein||fine};
 }
