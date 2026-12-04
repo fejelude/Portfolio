@@ -1,0 +1,45 @@
+/* New studies share the existing stepped frame, with local original scene art. */
+.render-study{--study-accent:#76d9e2;--study-warm:#ffc47b;min-width:0}
+.render-study--district-7{--study-accent:#87d8c6;--study-warm:#ff9a69}
+.render-collection .render-study .city-card{background:#17272e;border-color:#48646a}
+.render-collection .render-study--district-7 .city-card{background:#252d30;border-color:#715c49}
+.render-study .render-kicker{color:var(--study-warm)}
+.render-study .study-index{flex:none;display:grid;place-content:center;width:clamp(54px,12vw,80px);aspect-ratio:1;border:1px solid var(--study-accent);box-shadow:inset 0 0 0 4px #101d24,0 0 0 3px #111b20;background:#172930;color:var(--study-accent);font:700 clamp(1.1rem,4vw,1.7rem)/1 monospace;text-align:center;clip-path:polygon(0 9px,9px 9px,9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+.study-index small{display:block;margin-top:6px;font:500 .55rem/1 monospace;letter-spacing:.15em;color:var(--study-warm)}
+.render-study .study-title-note{display:block;margin:6px 0 0;color:var(--study-accent);font:600 .8rem/1.25 "Space Grotesk",system-ui,sans-serif;letter-spacing:.13em}
+.study-stage{position:relative;overflow:hidden;isolation:isolate;aspect-ratio:16/9;background:#11232c;min-width:0}
+.study-stage img,.study-stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.study-stage canvas{opacity:0}
+[data-study-ready] .study-stage canvas{opacity:1}
+.study-stage:after{content:"";position:absolute;inset:0;pointer-events:none;border:1px solid #a6ddd940;box-shadow:inset 0 0 28px #06101855;background:repeating-linear-gradient(0deg,transparent 0 3px,#06101718 3px 4px)}
+.study-hud{position:absolute;bottom:9px;left:9px;right:9px;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:6px;pointer-events:none;color:#e6eeea;font:600 clamp(.53rem,1.2vw,.72rem)/1.2 monospace;letter-spacing:.12em}
+.study-hud span{background:#101a21e8;padding:5px 7px;border-left:2px solid var(--study-accent)}
+.study-hud span:last-child{border-color:var(--study-warm)}
+.study-hud i{display:inline-block;width:5px;height:5px;background:var(--study-accent);margin-right:6px}
+[data-study-active] .study-hud i{animation:study-signal 3s ease-in-out infinite}
+@keyframes study-signal{0%,100%{opacity:.65}50%{opacity:1}}
+.render-study .study-meta{color:#c9d5d5;font:500 .77rem/1.4 system-ui,sans-serif;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.study-meta b{color:var(--study-accent);font-weight:600;letter-spacing:.08em}
+.render-study .render-actions{min-width:0;flex-wrap:wrap}
+.render-study .render-link{border-color:var(--study-warm)}
+.render-study .render-link:focus-visible,.study-controls button:focus-visible,.study-stage:focus-visible{outline:2px solid #fff;outline-offset:4px}
+@media(hover:hover) and (pointer:fine){.render-study .study-stage{transition:border-color .24s,box-shadow .24s}.render-study:hover .study-stage{border-color:var(--study-accent);box-shadow:0 0 0 4px #101719,0 0 0 5px var(--study-accent)}}
+.render-alley:after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 17% 48%,#ed8d4524,transparent 25%),radial-gradient(ellipse at 83% 28%,#6ad6d51c,transparent 28%);opacity:.65}
+body:not([data-city-still]) .render-alley:after{animation:study-city-breath 12s ease-in-out infinite}
+@keyframes study-city-breath{0%,100%{opacity:.5}50%{opacity:.9}}
+.study-world{margin:0;background:#0d171e;color:#f2eee7;font-family:Inter,system-ui,sans-serif;min-height:100vh}
+.study-world main{width:min(1200px,100%);box-sizing:border-box;margin:auto;padding:clamp(16px,3vw,38px);display:grid;gap:clamp(14px,2vw,24px)}
+.study-world header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.study-world h1{font:700 clamp(2rem,6vw,4.5rem)/1 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.06em;margin:0;color:#f6f0e6}
+.study-world .study-stage{border:1px solid var(--study-accent);box-shadow:0 0 0 4px #1c3037}
+.study-world .study-hud{bottom:12px;left:12px;right:12px}
+.study-world .study-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.study-controls button{appearance:none;background:#1b2d33;border:1px solid #5b7476;color:#e8efec;font:600 .86rem/1.2 system-ui,sans-serif;padding:10px 14px;min-height:44px;cursor:pointer}
+.study-controls button[aria-pressed=true]{border-color:var(--study-warm);color:var(--study-warm);background:#302c26}
+.study-controls button:disabled{opacity:.7;cursor:default}
+.study-world p{margin:0;line-height:1.5;color:#b8cbd0;font-size:.92rem}
+.study-world .render-link{min-height:44px}
+@media(max-width:500px){.render-study .render-heading{gap:8px}.render-collection .render-study h2{font-size:clamp(1.65rem,7vw,2.45rem)}.study-world .study-stage{aspect-ratio:16/9}.study-world header{align-items:flex-start}.study-world .study-controls{gap:6px}.study-controls button{padding:9px 12px}.study-hud{letter-spacing:.04em}}
+@media(prefers-reduced-motion:reduce){.study-hud i,.render-alley:after{animation:none!important}.render-study .study-stage{transition:none!important}}
+
+.render-study .study-preview-pause{margin-left:auto;min-height:44px;padding:7px 10px;background:#14252c;border:1px solid #577579;color:#e5eceb;font:600 .77rem/1.2 system-ui,sans-serif;cursor:pointer}.study-preview-pause:focus-visible{outline:2px solid white;outline-offset:3px}.study-preview-pause:disabled{opacity:.7;cursor:default}
