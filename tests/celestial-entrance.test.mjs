@@ -1,75 +1,57 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { castPose, composition, placeBinding, rigBindings, starPoint, hairPoint, headPoint } from '../js/entrance/celestial-rig.mjs';
+import { butterflyPose, composition, makeButterfly, projectButterfly, starPoint, wingSurface } from '../js/entrance/celestial-rig.mjs';
 import { flowerSurface, makeParticles } from '../js/entrance/lilium-shapes.mjs';
 
-test('the lily preserves both whorls and their correspondence to straight hair lanes', () => {
-  const hair = makeParticles().filter(p => p.kind === 'hair');
-  const tepals = new Set(hair.map(p => p.petal));
-  const lane = hair.filter(p => p.lane === 30);
-  assert.equal(tepals.size, 6);
-  assert.ok(lane.at(-1).figure.y - lane[0].figure.y > 1.7);
-  assert.ok(Math.abs(lane.at(-1).figure.x - lane[0].figure.x) < .17);
-  assert.equal(new Set(lane.map(p => p.petal)).size, 1);
-  assert.ok(new Set(makeParticles().filter(p => p.kind === 'contour').map(p => p.petal)).has(6));
+test('the opening star keeps its original focal point', () => {
+  const f=composition(430,739);
+  assert.deepEqual(starPoint(1,f),{x:f.x,y:f.y});
+  assert.equal(starPoint(0,f).y,f.height*.06);
 });
 
-test('the blue approach has stride, swing and airborne poses before a grounded reciprocal hold', () => {
-  for (const [width, height] of [[320, 640], [430, 739], [932, 430], [1440, 900]]) {
-    const f = composition(width, height);
-    const start = castPose(6, f.runDistance);
-    assert.ok(f.x + (start.blue.x + .39) * f.scale < width);
-    assert.ok(f.y + 2.18 * f.scale < height);
-    const run = Array.from({ length: 60 }, (_, i) => castPose(6.47 + i * .022, f.runDistance));
-    assert.ok(run.some(({ blue }) => blue.legs.every(leg => leg[2].y < 2.15)));
-    assert.ok(run.some(({ blue }) => blue.legs[0][2].y < blue.legs[1][2].y - .15));
-    assert.ok(run.some(({ blue }) => blue.legs[1][2].y < blue.legs[0][2].y - .15));
-    const held = castPose(9.3, f.runDistance);
-    assert.ok(held.blue.x - held.pink.x < start.blue.x - start.pink.x);
-    assert.ok(held.blue.legs.every(leg => leg[2].y === 2.16));
-    assert.ok(held.pink.arms.every(arm => held.pink.x + arm[2].x >= held.blue.x));
-    assert.ok(held.blue.arms.every(arm => held.blue.x + arm[2].x < held.pink.x + .05));
-  }
-});
-
-test('stable volumetric bindings and finite articulated positions across the timeline', () => {
-  const particles = rigBindings(false);
-  assert.deepEqual(particles, rigBindings(false));
-  assert.ok(particles.length > 2000);
-  assert.ok(particles.some(p => p.z < -.5));
-  assert.ok(particles.some(p => p.z > .5));
-  assert.ok(particles.every(p => !p.filament));
-  for (let t = 5.5; t < 11; t += .13) {
-    const cast = castPose(t, 2.3);
-    for (const p of particles) {
-      const q = placeBinding(p, cast.blue);
-      assert.ok([q.x, q.y, q.depth].every(Number.isFinite));
+test('butterflies have stable distinct four-wing particle surfaces and structural paths', () => {
+  const count=makeParticles().length;
+  const rose=makeButterfly(true,count),blue=makeButterfly(false,count);
+  assert.equal(rose.length,count);
+  assert.deepEqual(rose,makeButterfly(true,count));
+  assert.notDeepEqual(rose,blue);
+  for(const particles of [rose,blue]){
+    assert.equal(new Set(particles.map(p=>p.id)).size,count);
+    for(const side of [-1,1])for(const lobe of [0,1]){
+      const wing=particles.filter(p=>p.side===side&&p.lobe===lobe);
+      assert.ok(wing.some(p=>p.role==='rim'));
+      assert.ok(wing.some(p=>p.role==='vein'));
+      assert.ok(wing.some(p=>p.role==='membrane'));
     }
+    for(const role of ['body','antenna','tail','constellation'])
+      assert.ok(particles.some(p=>p.role===role));
   }
-  const frame = composition(430, 739);
-  assert.deepEqual(starPoint(1, frame), { x: frame.x, y: frame.y });
-  assert.equal(starPoint(0, frame).y, frame.height * .06);
+  assert.ok(rose.filter(p=>p.role==='tail').length>blue.filter(p=>p.role==='tail').length);
+  assert.notDeepEqual(wingSurface(true,0,.35,1),wingSurface(false,0,.35,1));
 });
 
-test('hair roots remain attached to the posed cranial surface and strands reach the waist', () => {
-  for (const t of [5,7.5,8.9,10.5]) {
-    const rig = castPose(t, 2.3).pink;
-    for (let lane=0;lane<78;lane++) {
-      const strand=(Math.floor(lane/3)+.5)/26;
-      const layer=(lane%3)/2;
-      const p={strand,layer,lengthOffset:.075*Math.sin(lane*2.39),u:0};
-      const theta=-1.33+2.66*strand;
-      const polar=.23+layer*.77+.17*Math.abs(strand*2-1);
-      const expected=headPoint(rig,Math.sin(polar)*Math.sin(theta),-Math.cos(polar),-Math.sin(polar)*Math.cos(theta));
-      const root=hairPoint(p,rig,t);
-      assert.ok(Math.hypot(root.x-expected.x,root.y-expected.y,root.depth-expected.depth)<1e-9);
-      const tip=hairPoint({...p,u:1},rig,t);
-      assert.ok(tip.y>.55 && tip.y<1.25);
-      assert.ok(Math.abs(tip.x-root.x)<.65);
+test('flight stays continuous and the butterfly centers converge without teleporting', () => {
+  for(const [w,h] of [[320,568],[430,739],[932,430],[1440,900]]){
+    const f=composition(w,h);
+    for(const pink of [true,false]){
+      const particles=makeButterfly(pink,1800);
+      let previous=butterflyPose(4.1,f,pink);
+      for(let t=4.12;t<13.1;t+=.04){
+        const pose=butterflyPose(t,f,pink);
+        assert.ok(Math.hypot(pose.x-previous.x,pose.y-previous.y)<.14);
+        previous=pose;
+        for(const p of particles.filter(p=>p.role==='rim'||p.role==='tail')){
+          const q=projectButterfly(p,pose,t);
+          assert.ok([q.x,q.y,q.depth].every(Number.isFinite));
+          assert.ok(f.x+f.scale*q.x>=-1&&f.x+f.scale*q.x<=w+1);
+          assert.ok(f.y+f.scale*q.y>=-1&&f.y+f.scale*q.y<=h+1);
+        }
+      }
     }
+    const distance=t=>{const a=butterflyPose(t,f,true),b=butterflyPose(t,f,false);return Math.hypot(a.x-b.x,a.y-b.y)};
+    assert.ok(distance(12.3)<distance(6.5));
   }
 });
-
 test('all six tepals retain independent floral lanes, curled tips and stable morph IDs', () => {
   const particles=makeParticles();
   assert.deepEqual(particles,makeParticles());
