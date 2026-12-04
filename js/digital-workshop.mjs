@@ -1,4 +1,5 @@
 import {STUDIES,drawStudy} from './digital-workshop-art.mjs';
+import {LANGUAGES,LANGUAGE_SECONDS,drawLanguage,updateLanguageEditor} from './digital-workshop-languages.mjs';
 
 export const STUDY_SECONDS=4.8;
 export const PALETTES=['#263763','#164b76','#403678','#62406d'];
@@ -16,8 +17,8 @@ export function chapterColor(line,anchors){
   return 'rgb('+paletteChannels[next-1].map((channel,index)=>Math.round(mix(channel,paletteChannels[next][index],t))).join(',')+')';
 }
 
-export function studyFrame(seconds,length){
-  return {index:Math.floor(seconds/STUDY_SECONDS)%length,time:seconds%STUDY_SECONDS};
+export function studyFrame(seconds,length,duration=STUDY_SECONDS){
+  return {index:Math.floor(seconds/duration)%length,time:seconds%duration};
 }
 
 export function chapterProgress(line,anchors){
@@ -48,15 +49,18 @@ export function mountWorkshop(section){
   let scene=null,needsMeasure=true,intersection,resize;
   let city=null,cityLoading=false,cityFailed=false,cityView=null,cityDirty=true;
   function draw(entry,index,time,resting){
-    if(!entry.ctx)return;
+    if(!entry.ctx&&entry.key!=='languages')return;
     if(entry.index!==index){
       entry.index=index;
       entry.buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
-      entry.caption.textContent=STUDIES[entry.key][index][0];
+      entry.caption.textContent=entry.key==='languages'?LANGUAGES[index].title:STUDIES[entry.key][index][0];
       entry.count.textContent=String(index+1).padStart(2,'0')+' / '+String(entry.buttons.length).padStart(2,'0');
     }
-    drawStudy(entry.ctx,entry.key,index,time,resting);
-    entry.canvas.hidden=false;
+    if(entry.key==='languages'){
+      updateLanguageEditor(entry,index,time,resting);
+      if(entry.ctx)drawLanguage(entry.ctx,index,time,resting);
+    }else drawStudy(entry.ctx,entry.key,index,time,resting);
+    if(entry.ctx)entry.canvas.hidden=false;
   }
   function refreshMotion(){
     motion.hidden=motionPreference.matches;
@@ -78,15 +82,18 @@ export function mountWorkshop(section){
     let nearest=null,distance=Infinity,choiceNearest=null,choiceDistance=Infinity;
     for(const [i,entry] of entries.entries()){
       const bounds=entry.el.getBoundingClientRect();
-      if(bounds.bottom<=0||bounds.top>=viewport){entry.manual=false;continue;}
+      if(bounds.bottom<=0||bounds.top>=viewport){if(entry.key!=='languages')entry.manual=false;continue;}
       const choices=entry.el.querySelector('.dw-choices').getBoundingClientRect();
       if(choices.bottom>0&&choices.top<viewport){const gap=Math.abs((choices.top+choices.bottom)*.5-viewport*.53);if(gap<choiceDistance){choiceNearest=entry;choiceDistance=gap;}}
-      const stage=entry.canvas.parentElement.getBoundingClientRect();
+      const stage=(entry.key==='languages'?entry.el.querySelector('.dw-display'):entry.canvas.parentElement).getBoundingClientRect();
       if(stage.bottom<=0||stage.top>=viewport)continue;
       const gap=Math.abs(anchors[i+1]-viewport*.53);
       if(gap<distance){nearest=entry;distance=gap;}
     }
-    scene={nearest,choiceNearest,top,viewport,width:box.width,height:box.height,chapter:chapterProgress(viewport*.53,anchors)};
+    const progress=chapterProgress(viewport*.53,anchors);
+    // Preserve the existing city domain [0,3].
+    const chapter=entries.some(e=>e.key==='languages')&&progress>2?2+(progress-2)*.5:progress;
+    scene={nearest,choiceNearest,top,viewport,width:box.width,height:box.height,chapter};
     const entry=Math.max(0,Math.round(top-box.top+100));
     const exit=Math.max(0,Math.round(box.bottom-bottom+180));
     // Mask only one viewport-sized layer near the boundaries. Middle scenes
@@ -153,11 +160,15 @@ export function mountWorkshop(section){
     const interval=economy?58:scene.width<=650?39:32;
     if(!animate||now-drawAt>=interval){
       drawAt=now;
-      if(entry && (animate||entry.index<0)){
+      if(entry && (animate||entry.index<0||(entry.key==='languages'&&entry.lastTime!==LANGUAGE_SECONDS))){
         const count=entry.buttons.length;
-        const current=entry.manual?{index:entry.index,time:Math.min(3.6,entry.seconds)}:studyFrame(entry.seconds,count);
-        draw(entry,current.index,animate?current.time:3.2,!animate);
-        const fade=animate&&!entry.manual
+        const language=entry.key==='languages',duration=language?LANGUAGE_SECONDS:STUDY_SECONDS;
+        const current=entry.manual?{index:entry.index,time:Math.min(language?duration:3.6,entry.seconds)}:studyFrame(entry.seconds,count,duration);
+        if(!language||!entry.manual||current.time<duration||entry.lastTime!==current.time||!animate){
+          draw(entry,current.index,animate?current.time:(language?duration:3.2),!animate);
+          entry.lastTime=animate?current.time:duration;
+        }
+        const fade=animate&&!entry.manual&&!language
           ? .42+.58*smooth(Math.min(current.time,STUDY_SECONDS-current.time)/.24) : 1;
         entry.canvas.style.opacity=fade.toFixed(3);
       }
@@ -165,14 +176,24 @@ export function mountWorkshop(section){
     if(animate)request();
   }
   for(const entry of entries){
-    if(!entry.ctx)continue;
+    const language=entry.key==='languages';
+    if(!entry.ctx&&!language)continue;
+    if(language){
+      draw(entry,0,LANGUAGE_SECONDS,true);
+      const replay=entry.el.querySelector('[data-lang-replay]');replay.hidden=false;
+      replay.addEventListener('click',()=>{entry.manual=true;entry.seconds=0;entry.lastTime=-1;draw(entry,entry.index,0,paused||motionPreference.matches||!entry.ctx);request();},{signal});
+      const inspector=entry.el.querySelector('details');
+      inspector.addEventListener('toggle',()=>{if(inspector.open){entry.manual=true;entry.seconds=LANGUAGE_SECONDS;entry.lastTime=-1;draw(entry,entry.index,LANGUAGE_SECONDS,true);}invalidate();},{signal});
+    }
     entry.buttons.forEach((button,index)=>{
       button.disabled=false;
       button.addEventListener('click',()=>{
         entry.manual=true;
-        const play=scene?.nearest===entry&&!paused&&!motionPreference.matches;
-        entry.seconds=play ? .3 : 3.2;
+        const play=scene?.nearest===entry&&!paused&&!motionPreference.matches&&!!entry.ctx;
+        entry.seconds=play ? (language?0:.3) : (language?LANGUAGE_SECONDS:3.2);
+        entry.lastTime=-1;
         draw(entry,index,entry.seconds,!play);
+        request();
         entry.canvas.style.opacity='1';
       },{signal});
     });
