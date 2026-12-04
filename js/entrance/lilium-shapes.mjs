@@ -4,7 +4,7 @@ const TAU = Math.PI * 2;
 export const tepalAngles = [-2.17, -1.13, -.08, 1.03, 2.11, 3.13];
 const lengths = [1.27, 1.38, 1.43, 1.31, 1.36, 1.40];
 const widths = [.28, .36, .29, .35, .30, .35];
-const hairGroups = [5, 0, 4, 1, 3, 2];
+const tepalGroups = [5, 0, 4, 1, 3, 2];
 const point = (x, y, z = 0) => ({ x, y, z });
 
 export function seededRandom(seed) {
@@ -17,31 +17,6 @@ export function seededRandom(seed) {
 export function cubic(a, b, c, d, t) {
   const s = 1 - t;
   return s * s * s * a + 3 * s * s * t * b + 3 * s * t * t * c + t * t * t * d;
-}
-
-// Open contours for a three-quarter study. The face is left empty.
-const contours = [
-  [[-.34,-.57],[-.55,-.85],[-.29,-1.19],[.01,-1.10]],
-  [[.01,-1.10],[.24,-1.10],[.38,-.87],[.38,-.70]],
-  [[-.34,-.57],[-.39,-.46],[-.22,-.34],[-.18,-.32]],
-  [[-.18,-.32],[-.15,-.17],[-.28,-.13],[-.47,-.04]],
-  [[-.47,-.04],[-.69,.05],[-.66,.46],[-.60,.74]],
-  [[-.54,.29],[-.54,.55],[-.32,.68],[-.38,.99]],
-  [[.33,-.47],[.20,-.32],[.23,-.20],[.43,-.13]],
-  [[.43,-.13],[.64,-.02],[.67,.30],[.63,.55]],
-  [[.54,.39],[.47,.57],[.48,.78],[.56,1.02]]
-];
-
-function strand(s, t) {
-  const rootY = -1.09 + .41 * Math.pow(Math.abs(s * 2 - 1), 1.85);
-  const rootX = mix(-.29, .34, s);
-  const tipX = mix(-.28, .51, s);
-  const tipY = 1.01 - .15 * Math.abs(s * 2 - 1) + .03 * Math.sin(26 * s);
-  return point(
-    cubic(rootX, rootX + .11 * (s - .3), tipX - .035, tipX, t),
-    mix(rootY, tipY, t),
-    .22 * Math.sin(s * Math.PI) + .055 * t
-  );
 }
 
 // The two alternating whorls have different breadth, cup depth and tip curl.
@@ -93,12 +68,12 @@ export function flowerSurface(kind, index, u, v, open) {
 export function makeParticles() {
   const random = seededRandom(0xc3dab1);
   const particles = [];
-  function add(figure, closed, flower, details) {
+  function add(closed, flower, details) {
     const seed = random();
     const angle = random() * TAU;
     const radius = .50 + 1.63 * Math.sqrt(random());
     particles.push({
-      figure, closed, flower, seed, radius, phase: random() * TAU,
+      closed, flower, seed, radius, phase: random() * TAU,
       dx: Math.cos(angle), dy: Math.sin(angle),
       size: .48 + 1.15 * random() ** 2, exit: random(), ...details
     });
@@ -107,31 +82,28 @@ export function makeParticles() {
   for (let group = 0; group < 6; group++) {
     for (let lane = 0; lane < 13; lane++) {
       const filament = lane === 0 || lane === 12 || lane === 6;
-      const across = (group + (lane + .5) / 13) / 6;
       const v = lane === 0 ? -.99 : lane === 12 ? .99 : (lane - 6) / 6.4;
-      const petal = hairGroups[group];
+      const petal = tepalGroups[group];
       for (let k = 0; k < 27; k++) {
         const u = (k + .24 + .52 * random()) / 27;
         const uv = filament ? v : v + (random() - .5) * .12;
-        const figure = strand(across + (random() - .5) * .007, u);
-        add(figure, tepal(petal, u, uv, 0), tepal(petal, u, uv, 1),
-          { kind: 'hair', u, v: uv, petal, filament, lane: group * 13 + lane, k,
+        // Preserve the historical seed sequence and the refined bloom.
+        random();
+        add( tepal(petal, u, uv, 0), tepal(petal, u, uv, 1),
+          { kind: 'tepal', u, v: uv, petal, filament, lane: group * 13 + lane, k,
             flowerKind: 'tepal', flowerFilament: filament });
       }
     }
   }
 
-  for (let i = 0; i < contours.length; i++) {
-    const contour = contours[i];
+  for (let i = 0; i < 9; i++) {
     for (let k = 0; k < 46; k++) {
       if (k > 33 && k < 37 && i % 2 === 0) continue;
       const t = (k + .4 * random()) / 46;
-      const axis = key => cubic(...contour.map(p => p[key]), t);
-      const figure = point(axis(0), axis(1), .08);
       const part = i % 7;
       const v = 2 * random() - 1;
-      add(figure, center(part, t, v, 0), center(part, t, v, 1),
-        { kind: 'contour', u: t, v, petal: part, filament: k % 3 === 0, lane: 78 + i, k,
+      add(center(part, t, v, 0), center(part, t, v, 1),
+        { kind: 'center', u: t, v, petal: part, filament: k % 3 === 0, lane: 78 + i, k,
           flowerKind: 'center', flowerFilament: t < .77 && i < 7 });
     }
   }
