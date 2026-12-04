@@ -7,21 +7,22 @@ import {CHAPTERS} from '../js/home-atmosphere.mjs';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
-test('the workshop preserves its anchor, position and the three approved sequences',()=>{
+test('the workshop preserves its anchor, position and the three approved sequences and programming languages',()=>{
   const html=read('index.html');
   const section=html.match(/<section id="learning"[\s\S]+?<\/section>/)[0];
   assert.ok(html.indexOf('id="services"')<html.indexOf(section));
   assert.ok(html.indexOf(section)<html.indexOf('id="goals"'));
   assert.match(section,/What I Build With\./);
   assert.doesNotMatch(section,/Current Curriculum|About LuaU|UI Architecture/);
-  assert.equal([...section.matchAll(/<article\b/g)].length,3);
+  assert.equal([...section.matchAll(/<article\b/g)].length,4);
   const expected=[
     ['Roblox Studio','Unity','Unreal Engine'],
     ['Visual Studio Code','GitHub','Rojo','Three.js','Cursor','ChatGPT','Claude','Gemini'],
+    ['Luau','JavaScript','TypeScript','Python','C++','C#','Rust','GLSL'],
     ['Automotive Engineering','Horology','Architecture','Interactive Worlds','Digital Construction']
   ];
   for(const [i,article] of [...section.matchAll(/<article[\s\S]+?<\/article>/g)].entries()){
-    const labels=[...article[0].matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map(match=>match[1].match(/<span>([^<]+)<\/span>/)?.[1]);
+    const labels=[...article[0].matchAll(/<button[^>]*data-dw-identity[^>]*>([\s\S]*?)<\/button>/g)].map(match=>match[1].match(/<span>([^<]+)<\/span>/)?.[1]);
     assert.deepEqual(labels,expected[i]);
   }
   for(const [,file] of section.matchAll(/(?:src|srcset)="(assets\/digital-workshop\/[^"]+)"/g)){
@@ -36,7 +37,7 @@ test('chapter colors blend continuously at the reading line in either direction'
   assert.equal(chapterColor(150,points),'rgb(43,65,119)');
   assert.equal(chapterColor(400,points),PALETTES.at(-1));
   const indices=['#services .svc-footer','#learning .dw-entrance','#dw-engines','#dw-workflow',
-    '#dw-experiments','#learning','#goals'].map(selector=>CHAPTERS.findIndex(([match])=>selector===match));
+    '#dw-languages','#dw-experiments','#learning','#goals'].map(selector=>CHAPTERS.findIndex(([match])=>selector===match));
   assert.ok(indices.every((index,i)=>index>=0&&(!i||index>indices[i-1])));
 });
 
@@ -127,12 +128,12 @@ test('only a real canvas and generated stills replace the old scenery',()=>{
 });
 
 
-test('all sixteen choices have unique original decorative artwork and unchanged labels',()=>{
+test('all twenty-four choices have unique original decorative artwork and unchanged labels',()=>{
  const html=read('index.html'),section=html.match(/<section id="learning"[\s\S]+?<\/section>/)[0];
  const choices=[...section.matchAll(/<button type="button" data-dw-identity="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g)];
- assert.equal(choices.length,16);assert.equal(new Set(choices.map(m=>m[1])).size,16);
+ assert.equal(choices.length,24);assert.equal(new Set(choices.map(m=>m[1])).size,24);
  const shapes=choices.map(m=>m[2].match(/<svg[\s\S]+?<\/svg>/)[0]);
- assert.equal(new Set(shapes).size,16);
+ assert.equal(new Set(shapes).size,24);
  assert.ok(shapes.every(s=>s.includes('aria-hidden="true"')&&s.includes('viewBox="0 0 36 36"')));
  assert.doesNotMatch(section,/dw-experiment-mark|marks\/vscode\.png|>Pause workshop motion</);
  assert.match(section,/Random Experiments/);
