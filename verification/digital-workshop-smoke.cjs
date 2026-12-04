@@ -20,9 +20,10 @@ const profiles={
 const expected=[
   ['Roblox Studio','Unity','Unreal Engine'],
   ['Visual Studio Code','GitHub','Rojo','Three.js','Cursor','ChatGPT','Claude','Gemini'],
+  ['Luau','JavaScript','TypeScript','Python','C++','C#','Rust','GLSL'],
   ['Automotive Engineering','Horology','Architecture','Interactive Worlds','Digital Construction']
 ];
-const groups=['engines','workflow','experiments'];
+const groups=['engines','workflow','languages','experiments'];
 const record=process.argv.includes('--record');
 const cross=process.argv.includes('--cross-engine')||process.argv.includes('--local-cross');
 const routes=[head,base].filter(Boolean).map(root=>createServer(async(req,res)=>{
@@ -128,14 +129,14 @@ async function verify(browser,name,profile,engine){
     metrics.city=await diagnostic(page);
     await photo(page,engine+'-'+name+'-after-entrance');
     const chapters=[];
-    assert.equal(await page.locator('.dw-choice-art').count(),16);
+    assert.equal(await page.locator('.dw-choice-art').count(),24);
     assert.equal(await page.locator('.dw-motion').getAttribute('aria-label'),'Pause workshop motion');
     assert.equal(await page.locator('#dw-experiments-title').textContent(),'Random Experiments');
     for(const [i,group] of groups.entries()){
       const card=page.locator('#dw-'+group);
       await position(page,'#dw-'+group,.17);
       await page.waitForFunction(group=>!document.querySelector('#dw-'+group+' canvas').hidden,group);
-      const buttons=card.locator('button');
+      const buttons=card.locator('.dw-choices button');
       assert.deepEqual((await buttons.allTextContents()).map(x=>x.trim()),expected[i]);
       if(name==='desktop'&&i===0){
         await page.waitForFunction(()=>document.body.hasAttribute('data-living-desktop'));
@@ -158,7 +159,11 @@ async function verify(browser,name,profile,engine){
           return !image||(image.complete&&image.naturalWidth>0);
         },{group,j});
         if(engine==='chromium'&&name==='desktop'){
-          await page.waitForTimeout(1600);
+          if(group==='languages'){
+            await card.locator('details summary').click();
+            await page.waitForFunction(()=>document.querySelector('#dw-languages [data-lang-status]').textContent==='Preview ready');
+            await card.locator('details summary').click();
+          }else await page.waitForTimeout(1600);
           await card.locator('.dw-display').screenshot({path:path.join(output,group+'-'+j+'.png')});
           await button.screenshot({path:path.join(output,'identity-'+group+'-'+j+'.png')});
         }
@@ -245,7 +250,7 @@ async function scrollRecording(browser,name,profile){
       await scroll('#dw-'+group,mobile?.02:.16,2100);
       const card=page.locator('#dw-'+group);
       for(let k=0;k<expected[i].length;k++){
-        const button=card.locator('button').nth(k);
+        const button=card.locator('.dw-choices button').nth(k);
         if(mobile)await button.tap();else await button.click();
         await page.waitForTimeout(1050);
       }
