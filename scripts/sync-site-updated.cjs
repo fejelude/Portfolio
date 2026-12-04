@@ -6,7 +6,7 @@
 const {readFileSync,writeFileSync}=require('node:fs');
 const {execFileSync}=require('node:child_process');
 const path=require('node:path');
-const SITE_LAST_UPDATED='2026-11-26';
+const SITE_LAST_UPDATED='2026-12-05';
 const date=new Date(SITE_LAST_UPDATED+'T00:00:00Z');
 if(Number.isNaN(date.getTime())||date.toISOString().slice(0,10)!==SITE_LAST_UPDATED)throw new Error('Invalid canonical ISO date');
 const SITE_LAST_UPDATED_LABEL=new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}).format(date);
