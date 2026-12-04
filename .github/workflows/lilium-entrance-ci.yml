@@ -1,0 +1,29 @@
+name: Lilium entrance verification
+on:
+  pull_request:
+    paths:
+      - 'js/entrance/**'
+      - 'css/home-entrance.css'
+      - 'tests/celestial-entrance.test.mjs'
+      - 'verification/lilium-wings-smoke.cjs'
+      - '.github/workflows/lilium-entrance-ci.yml'
+permissions:
+  contents: read
+jobs:
+  entrance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/celestial-entrance.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node verification/lilium-wings-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lilium-wings-keyframes-and-playback
+          path: verification/lilium-wings-results/
