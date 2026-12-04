@@ -35,6 +35,7 @@ export const CHAPTERS=Object.freeze([
  ['#learning .dw-entrance',.16,'#10152b'],
  ['#dw-engines',.5,'#0c253a'],
  ['#dw-workflow',.5,'#1a1c39'],
+ ['#dw-languages',.5,'#20213e'],
  ['#dw-experiments',.52,'#2c1a36'],
  ['#learning',.98,'#20192d'],
  ['#goals',.45,'#1e192b'],
