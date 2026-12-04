@@ -284,3 +284,44 @@ test('city time starts on presentation, excludes initialization and suspends wit
  clock.presented(100000,true); // context restoration must not reset phase
  assert.ok(Math.abs(clock.sample(100000,false)-.3)<1e-9);
 });
+
+import {LANGUAGES,LANGUAGE_SECONDS,languagePhase,drawLanguage,tokenize} from '../js/digital-workshop-languages.mjs';
+
+test('programming studies preserve timing and their complete readable source',()=>{
+ assert.equal(STUDY_SECONDS,4.8);
+ assert.equal(LANGUAGE_SECONDS,12);
+ assert.equal(LANGUAGES.length,8);
+ assert.equal(new Set(LANGUAGES.map(l=>l.file)).size,8);
+ const html=read('index.html');
+ for(const [i,l] of LANGUAGES.entries()){
+   assert.equal(studyFrame((i+.25)*LANGUAGE_SECONDS,8,LANGUAGE_SECONDS).index,i);
+   assert.ok(html.includes(l.file));
+   for(const line of l.code.split('\n'))assert.equal(tokenize(line).map(t=>t.text).join(''),line);
+ }
+ assert.equal(studyFrame(8*LANGUAGE_SECONDS+.01,8,LANGUAGE_SECONDS).index,0);
+ assert.equal(languagePhase(0).typing,0);
+ assert.equal(languagePhase(0,true).typing,1);
+ assert.equal(languagePhase(0,true).reveal,1);
+ for(const x of [0,50,100,150,200,250,300,350,400,450])assert.doesNotMatch(chapterColor(x,[50,100,200,300,400]),/NaN|undefined/);
+});
+
+test('all eight language output timelines draw finite, distinct deterministic artwork',()=>{
+ const rests=new Set();
+ const sketch=(i,time,resting)=>{
+   const ops=[];
+   const ctx=new Proxy({}, {get:(_,key)=>key==='createRadialGradient'
+     ?(...args)=>({addColorStop:(...values)=>ops.push(['stop',...args,...values])})
+     :(...args)=>{assert.ok(args.every(a=>typeof a!=='number'||Number.isFinite(a)));ops.push([key,...args]);},
+     set:(_,key,value)=>{ops.push([key,value]);return true;}});
+   drawLanguage(ctx,i,time,resting);
+   return JSON.stringify(ops);
+ };
+ for(let i=0;i<8;i++){
+   const rest=sketch(i,12,true);
+   assert.notEqual(sketch(i,0,false),rest);
+   assert.equal(rest,sketch(i,12,true));
+   rests.add(rest);
+   for(let t=0;t<=12;t+=.5)sketch(i,t,false);
+ }
+ assert.equal(rests.size,8);
+});
