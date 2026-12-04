@@ -14,7 +14,9 @@ export function chapterColor(line,anchors){
   if(next===0)return PALETTES[0];
   if(next<0)return PALETTES.at(-1);
   const t=smooth((line-anchors[next-1])/Math.max(1,anchors[next]-anchors[next-1]));
-  return 'rgb('+paletteChannels[next-1].map((channel,index)=>Math.round(mix(channel,paletteChannels[next][index],t))).join(',')+')';
+  const channels=anchors.length===5?[...paletteChannels.slice(0,3),paletteChannels[2].map((v,i)=>mix(v,paletteChannels[3][i],.5)),paletteChannels[3]]:paletteChannels;
+  const a=channels[Math.min(next-1,channels.length-1)],b=channels[Math.min(next,channels.length-1)];
+  return 'rgb('+a.map((channel,index)=>Math.round(mix(channel,b[index],t))).join(',')+')';
 }
 
 export function studyFrame(seconds,length,duration=STUDY_SECONDS){
