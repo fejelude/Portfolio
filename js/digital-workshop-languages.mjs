@@ -57,10 +57,13 @@ function painter(c){
  const path=(pts,color,fill)=>{if(!pts.length)return;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(Math.round(x)+.5,Math.round(y)+.5):c.moveTo(Math.round(x)+.5,Math.round(y)+.5));if(fill){c.closePath();c.fillStyle=fill;c.fill();}if(color){c.strokeStyle=color;c.stroke();}};
  const ellipse=(x,y,rx,ry,color,fill)=>path(Array.from({length:49},(_,i)=>[x+rx*Math.cos(i*TAU/48),y+ry*Math.sin(i*TAU/48)]),color,fill);
  const glow=(x,y,r,color)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'#ffb6c100');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);};
- return {rect,path,ellipse,glow};
+ const alpha=(value,fn)=>{c.save();c.globalAlpha=clamp(value);fn();c.restore();};
+ return {rect,path,ellipse,glow,alpha};
 }
 const point=(x,y,a,r,sy=1)=>[x+Math.cos(a)*r,y+Math.sin(a)*r*sy];
 function butterfly(g,x,y,t,style,opacity=1,size=1){
+ if(opacity<=0)return;
+ g.alpha(opacity,()=>{
  const flap=.62+.38*Math.abs(Math.cos(t*5)), w=11*size*flap,h=9*size;
  for(const side of [-1,1]){
   const pts=[[x,y],[x+side*w*.5,y-h],[x+side*w,y-h*.64],[x+side*w*.9,y-h*.1],[x+side*w*.46,y+h*.73],[x+side*w*.18,y+h*.45],[x,y]];
@@ -69,6 +72,7 @@ function butterfly(g,x,y,t,style,opacity=1,size=1){
   if(style===3||style===7)for(let i=0;i<18;i++){const a=i*TAU/18;g.rect(x+side*Math.sin(a)*Math.sin(a)*w,y+Math.cos(a)*h,1,1,'#ffdbe8');}
  }
  g.path([[x,y-h*.36],[x,y+h*.54]],'#fff0f6');
+ });
 }
 function lily(g,x,y,r,turn,tone=ROSE){
  for(let i=0;i<6;i++){const a=turn+i*TAU/6;g.path([[x,y],point(x,y,a-.34,r*.7),point(x,y,a,r),point(x,y,a+.34,r*.7)],tone,'#754a7b');}
@@ -138,9 +142,11 @@ function rust(g,t,p,s){
  g.glow(x,y,32,'rgba(255,182,193,.33)');butterfly(g,x,y,t,6,s,1.3);
  for(let i=0;i<3;i++)g.ellipse(x,y,26+i*5,15+i*4,'#49384d');
 }
+const radialCells=[];
+for(let y=10;y<102;y+=4)for(let x=10;x<206;x+=4){const v=Math.exp(-8*Math.hypot((x-108)/112,(y-56)/112));if(v>.015)radialCells.push([x,y,'rgba(255,182,193,'+v.toFixed(3)+')']);}
 function glsl(g,t,p,s){
- // Samples the displayed radial exponential field with bounded Canvas cells.
- for(let y=10;y<102;y+=3)for(let x=10;x<206;x+=3){const d=Math.hypot((x-108)/112,(y-56)/112),v=Math.exp(-8*d)*p; if(v>.015)g.rect(x,y,3,3,'rgba(255,182,193,'+v.toFixed(3)+')');}
+ // Precomputed radial exponential field; no separate WebGL context.
+ g.alpha(p,()=>{for(const [x,y,color] of radialCells)g.rect(x,y,4,4,color);});
  for(let j=0;j<5;j++){const pts=[];for(let i=0;i<=96;i++){const a=i*TAU/96,r=18+j*9+3*Math.sin(a*6+t*.4);pts.push([108+r*Math.cos(a),56+r*Math.sin(a)*.64]);}g.path(pts,j%2?'#705e9d':'#3c829d');}
  g.glow(108,56,36,'rgba(255,182,193,.4)');if(t<11.5)butterfly(g,108,54,t,7,s,2.1);
 }
@@ -148,8 +154,10 @@ const artworks=[luau,javascript,typescript,python,cpp,csharp,rust,glsl];
 export function drawLanguage(c,index,time,resting=false){
  const lang=LANGUAGES[index],phase=languagePhase(time,resting),g=painter(c);
  base(g,lang.tone,index);
- if(phase.t<6.6){const p=smooth(phase.t/1.1);g.rect(28,29,160,54,'#111b30');g.path([[28,29],[188,29],[188,83],[28,83],[28,29]],lang.tone);
- for(let i=0;i<7;i++)g.rect(39,37+i*5,Math.round((20+(i*31)%95)*p),2,i%3? '#394e6b':lang.tone);
- g.rect(39,77,138*phase.typing,2,lang.tone);return;}
+ if(phase.t<6.6){
+  // Each environment has its own low-light output scaffold during editing.
+  g.alpha(.15+.12*smooth(phase.t/1.1),()=>artworks[index](g,6.6,0,0));
+  g.rect(24,95,168,2,'#2a3851');g.rect(24,95,168*phase.typing,2,lang.tone);return;
+ }
  artworks[index](g,phase.t,phase.reveal,phase.signature);
 }
