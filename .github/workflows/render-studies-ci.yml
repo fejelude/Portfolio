@@ -1,0 +1,42 @@
+name: Render studies CI
+on:
+  push:
+    branches: [feat/render-synthcity-district-7]
+  pull_request:
+    paths:
+      - render.html
+      - render/synthcity.html
+      - render/district-7.html
+      - assets/render/studies/**
+      - css/render-studies.css
+      - js/render-stud*.mjs
+      - tests/render-studies.test.mjs
+      - verification/render-studies-smoke.mjs
+      - .github/workflows/render-studies-ci.yml
+permissions:
+  contents: read
+jobs:
+  studies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/render-studies.test.mjs tests/render-city-atmosphere.test.mjs tests/render-integration.test.mjs tests/render-gateway.test.mjs
+      - name: Prepare existing exhibits' stills
+        run: |
+          curl -fL --retry 3 https://raw.githubusercontent.com/greggman/cyber-web-city/0f66ac66af53f41842148433ed1dfb0bff3e9b33/screenshots/cyber-web-city.jpg -o assets/render/cyber-web-city-poster.jpg
+          curl -fL --retry 3 https://raw.githubusercontent.com/billpwchan/neon-zenith/f3f5b7669ba21dec549d2f252f96e494e0e56b23/docs/media/market.jpg -o assets/render/neon-zenith-poster.jpg
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: node verification/render-studies-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: render-studies-evidence
+          path: verification/render-studies-results/
+          if-no-files-found: warn
