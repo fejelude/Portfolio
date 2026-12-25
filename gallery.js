@@ -1,3 +1,12 @@
+function syncGalleryTileAvailability(tile, img) {
+  if (!tile || tile.getAttribute('role') !== 'button') return;
+  const failed = tile.classList.contains('image-unavailable');
+  tile.tabIndex = failed ? -1 : 0;
+  tile.setAttribute('aria-label', (failed ? 'Image temporarily unavailable: ' : 'View ') + img.alt);
+  if (failed) tile.setAttribute('aria-disabled', 'true');
+  else tile.removeAttribute('aria-disabled');
+}
+
 function installGalleryImageReliability() {
   if (!document.getElementById('gallery-reliability-styles')) {
     const style = document.createElement('style');
@@ -59,6 +68,7 @@ function installGalleryImageReliability() {
 
     const markLoaded = () => {
       item?.classList.remove('image-unavailable');
+      syncGalleryTileAvailability(item, img);
       img.dataset.galleryRetry = 'done';
     };
 
@@ -85,6 +95,7 @@ function installGalleryImageReliability() {
       }
 
       item?.classList.add('image-unavailable');
+      syncGalleryTileAvailability(item, img);
     };
 
     img.addEventListener('load', markLoaded);
@@ -104,48 +115,52 @@ function installGalleryImageReliability() {
 installGalleryImageReliability();
 
 window.initGallery = function() {
-  // GSAP Entrance Animation
-  gsap.registerPlugin(ScrollTrigger);
+  // The gallery remains usable when optional CDN scripts are unavailable.
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const animate = window.gsap && window.ScrollTrigger;
+  if (animate && !motion.matches) {
+    gsap.registerPlugin(ScrollTrigger);
 
-  // Section Headers Fade & Lift
-  gsap.utils.toArray('.section-header.reveal').forEach(header => {
-    gsap.fromTo(header,
-      { autoAlpha: 0, y: 40 },
-      {
-        autoAlpha: 1,
-        y: 0,
-        duration: 1,
-        ease: "power3.out",
-        scrollTrigger: {
-          trigger: header,
-          start: "top 85%",
-          toggleActions: "play none none reverse"
+    // Section Headers Fade & Lift
+    gsap.utils.toArray('.section-header.reveal').forEach(header => {
+      gsap.fromTo(header,
+        { autoAlpha: 0, y: 40 },
+        {
+          autoAlpha: 1,
+          y: 0,
+          duration: 1,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: header,
+            start: "top 85%",
+            toggleActions: "play none none reverse"
+          }
         }
-      }
-    );
-  });
+      );
+    });
 
-  // Gallery Grid Stagger Effect
-  gsap.utils.toArray('.gallery-grid').forEach(grid => {
-    const items = grid.querySelectorAll('.gallery-item.reveal');
+    // Gallery Grid Stagger Effect
+    gsap.utils.toArray('.gallery-grid').forEach(grid => {
+      const items = grid.querySelectorAll('.gallery-item.reveal');
 
-    gsap.fromTo(items,
-      { autoAlpha: 0, y: 50, scale: 0.95 },
-      {
-        autoAlpha: 1,
-        y: 0,
-        scale: 1,
-        duration: 0.8,
-        stagger: 0.1,
-        ease: "back.out(1.2)",
-        scrollTrigger: {
-          trigger: grid,
-          start: "top 80%",
-          toggleActions: "play none none reverse"
+      gsap.fromTo(items,
+        { autoAlpha: 0, y: 50, scale: 0.95 },
+        {
+          autoAlpha: 1,
+          y: 0,
+          scale: 1,
+          duration: 0.8,
+          stagger: 0.1,
+          ease: "back.out(1.2)",
+          scrollTrigger: {
+            trigger: grid,
+            start: "top 80%",
+            toggleActions: "play none none reverse"
+          }
         }
-      }
-    );
-  });
+      );
+    });
+  }
 
   // Lightbox Logic
   const galleryItems = document.querySelectorAll('.gallery-item img');
@@ -157,6 +172,8 @@ window.initGallery = function() {
   const nextBtn = lightbox.querySelector('.lightbox-next');
 
   let currentIndex = 0;
+  let opener;
+  let previousOverflow = '';
   const totalItems = galleryItems.length;
 
   // If no gallery items, stop
@@ -172,48 +189,66 @@ window.initGallery = function() {
     if (lightboxCaption) {
       lightboxCaption.textContent = img.alt;
     }
+    opener = img.closest('.gallery-item');
+    previousOverflow = document.body.style.overflow;
     lightbox.classList.add('active');
-    document.body.style.overflow = 'hidden'; // Prevent scrolling
+    document.body.style.overflow = 'hidden';
+    closeBtn?.focus({ preventScroll: true });
   };
 
   const closeLightbox = () => {
     lightbox.classList.remove('active');
-    document.body.style.overflow = ''; // Restore scrolling
+    document.body.style.overflow = previousOverflow;
+    opener?.focus({ preventScroll: true });
   };
 
   const updateLightboxImage = () => {
-    // Add fade out/in effect for smoother transition
-    gsap.to(lightboxImg, { opacity: 0.5, duration: 0.1, onComplete: () => {
+    const show = () => {
       const img = galleryItems[currentIndex];
-      // The lightbox can load local Mario photos before their lazy thumbnails enter view.
-      if (!img.naturalWidth && !img.closest('[data-mario-memory]')) {
-        gsap.to(lightboxImg, { opacity: 1, duration: 0.2 });
+      // Lazy thumbnails farther down the page might not have loaded yet.
+      // The non-lazy lightbox image can fetch the same original URL directly.
+      lightboxImg.referrerPolicy = 'no-referrer';
+      lightboxImg.src = img.currentSrc || img.src;
+      lightboxImg.alt = img.alt;
+      if (lightboxCaption) lightboxCaption.textContent = img.alt;
+    };
+    if (!animate || motion.matches) {
+      show();
+      return;
+    }
+    gsap.to(lightboxImg, { opacity: 0.5, duration: 0.1, overwrite: true, onComplete: () => {
+      show();
+      gsap.to(lightboxImg, { opacity: 1, duration: 0.2, overwrite: true });
+    } });
+  };
+
+  const stepImage = (direction) => {
+    // Skip thumbnails that have already exhausted their retry/fallback
+    // instead of presenting a known-broken photograph in the viewer.
+    let next = currentIndex;
+    for (let i = 1; i < totalItems; i++) {
+      next = (next + direction + totalItems) % totalItems;
+      if (!galleryItems[next].closest('.image-unavailable')) {
+        currentIndex = next;
+        updateLightboxImage();
         return;
       }
-      lightboxImg.referrerPolicy = 'no-referrer';
-      lightboxImg.src = img.src;
-      lightboxImg.alt = img.alt;
-      if (lightboxCaption) {
-        lightboxCaption.textContent = img.alt;
-      }
-      gsap.to(lightboxImg, { opacity: 1, duration: 0.2 });
-    }});
+    }
   };
-
-  const nextImage = () => {
-    currentIndex = (currentIndex + 1) % totalItems;
-    updateLightboxImage();
-  };
-
-  const prevImage = () => {
-    currentIndex = (currentIndex - 1 + totalItems) % totalItems;
-    updateLightboxImage();
-  };
+  const nextImage = () => stepImage(1);
+  const prevImage = () => stepImage(-1);
 
   // Event Listeners
   galleryItems.forEach((img, index) => {
-    img.closest('.gallery-item').addEventListener('click', () => {
-      openLightbox(index);
+    const tile = img.closest('.gallery-item');
+    tile.setAttribute('role', 'button');
+    syncGalleryTileAvailability(tile, img);
+    tile.setAttribute('aria-haspopup', 'dialog');
+    tile.addEventListener('click', () => openLightbox(index));
+    tile.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      if (!event.repeat) openLightbox(index);
     });
   });
 
@@ -280,6 +315,13 @@ window.initGallery = function() {
   document.addEventListener('keydown', (e) => {
     if (!lightbox || !lightbox.classList.contains('active')) return;
 
+    if (e.key === 'Tab') {
+      if (e.shiftKey && document.activeElement === closeBtn) {
+        e.preventDefault(); nextBtn.focus();
+      } else if (!e.shiftKey && document.activeElement === nextBtn) {
+        e.preventDefault(); closeBtn.focus();
+      }
+    }
     if (e.key === 'Escape') closeLightbox();
     if (e.key === 'ArrowRight') nextImage();
     if (e.key === 'ArrowLeft') prevImage();

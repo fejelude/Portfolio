@@ -146,7 +146,7 @@ const server=createServer(async(req,res)=>{
     });
     const p=await restricted.newPage();await p.goto(base+'/interactives/tokyo');
     await p.getByRole('button',{name:'Discover this district'}).click();
-    await p.getByLabel('Neighborhood').selectOption('1');await p.getByLabel('Neighborhood').selectOption('2');
+    await p.getByRole('combobox',{name:'Neighborhood',exact:true}).selectOption('1');await p.getByRole('combobox',{name:'Neighborhood',exact:true}).selectOption('2');
     await p.locator('header a.iw-back').click();await p.reload();
     await p.waitForFunction(()=>document.querySelector('#iw-count').textContent==='1 / 6');
     assert.match(await p.locator('#iw-reward').textContent(),/temporary/);

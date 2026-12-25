@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gallery | Itsmefeje</title>
 
@@ -12,8 +13,9 @@
 
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="css/desktop-nav.css">
+  <link rel="stylesheet" href="css/portfolio-refinement.css">
 </head>
-<body>
+<body class="feje-gallery-home">
 
   <div id="liquid-ether-bg"></div>
 
@@ -68,7 +70,7 @@
   </header>
 
   <main>
-    <section id="gallery" class="section-padding" style="padding-top: 150px; min-height: 80vh;">
+    <section id="gallery" class="section-padding">
       <div class="container">
         
         <div class="section-header reveal">
@@ -281,14 +283,14 @@
         <div class="footer-bottom">
         <p>&copy; <span id="year"></span> Fejelude Von O. Laxamana. Personal Website.</p>
         <div class="footer-links">
-            <a href="https://www.fejelude.xyz/" target="_blank">Website Updated Recently on <time data-site-last-updated datetime="2026-12-05">December 5, 2026</time> </a>
+            <a href="/" target="_blank">Website Updated Recently on <time data-site-last-updated datetime="2026-12-25">December 25, 2026</time> </a>
         </div>
         </div>
     </div>
 
 </footer>
 
-  <div id="lightbox" class="lightbox">
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Gallery image viewer">
     <button class="lightbox-close" aria-label="Close lightbox">&times;</button>
     <button class="lightbox-prev" aria-label="Previous image">&#10094;</button>
     <div class="lightbox-content-wrapper">

@@ -66,7 +66,7 @@ test('every study plays, wraps in the requested order and has unique artwork',()
  
 import {buildCity,railPoint,RAIL,onRoute,camera,viewProjection,dot,sub} from '../js/digital-workshop-city-geometry.mjs';
 import {trafficAt,trainMesh,shuttleMesh,rotorMesh,modelMatrix} from '../js/digital-workshop-city-traffic.mjs';
-import {bufferSize,TIERS,qualityProfile} from '../js/digital-workshop-city.mjs';
+import {bufferSize,TIERS,qualityProfile,CityRenderer} from '../js/digital-workshop-city.mjs';
 import {chapterProgress} from '../js/digital-workshop.mjs';
 
 test('32026 has deterministic volumetric geometry, distinct studies and bounded quality tiers',()=>{
@@ -324,4 +324,23 @@ test('all eight language output timelines draw finite, distinct deterministic ar
    for(let t=0;t<=12;t+=.5)sketch(i,t,false);
  }
  assert.equal(rests.size,8);
+});
+
+
+test('city geometry reuses vertex layouts per mesh and pass and releases them with the buffer',()=>{
+ const gl={ARRAY_BUFFER:1,FLOAT:2,bindBuffer(){},enableVertexAttribArray(){},vertexAttribPointer(){pointers++;}};
+ let pointers=0,created=0;const deleted=[],bound=[];
+ const vao={createVertexArrayOES:()=>({id:++created}),bindVertexArrayOES:a=>bound.push(a),deleteVertexArrayOES:a=>deleted.push(a)};
+ const city=Object.assign(Object.create(CityRenderer.prototype),{gl,vao,meshLayouts:new Map()});
+ const geometry={b:{}},scene=[0,1,2,3],reflection=[2,1,0,3];
+ city.bindMesh(geometry,scene);city.bindMesh(geometry,scene);assert.equal(pointers,4);
+ city.bindMesh(geometry,reflection);assert.equal(pointers,8);assert.equal(created,2);
+ assert.equal(bound[0],bound[1]);assert.notEqual(bound[0],bound[2]);
+ city.releaseLayouts(geometry.b);assert.equal(deleted.length,2);assert.equal(city.meshLayouts.size,0);
+ // The WebGL 1 no-extension and failed-allocation paths remain correct.
+ for(const ext of [null,{...vao,createVertexArrayOES:()=>null}]){
+  city.vao=ext;const initial=pointers;
+  city.bindMesh(geometry,scene);city.bindMesh(geometry,scene);assert.equal(pointers-initial,8);
+  city.releaseLayouts(geometry.b);assert.equal(deleted.length,2);
+ }
 });

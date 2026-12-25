@@ -39,8 +39,8 @@ test('achievement collection validates ids, persists once, resets and tolerates 
  assert.deepEqual(earn('lab',null),['lab']);clearProgress(null);
 });
 test('FejeOS calculator does arithmetic and never executes source',()=>{
- for(const [input,answer] of [['(12+8)*3',60],['-5+2*4',3],['.5+1.25',1.75],['6/-2',-3],['0.1+0.2',0.3]])assert.equal(calculate(input),answer);
- for(const input of ['1/0','2+','alert(1)','(2+3','2**3','', 'x=9'])assert.throws(()=>calculate(input));
+ for(const [input,answer] of [['(12+8)*3',60],['-5+2*4',3],['.5+1.25',1.75],['6/-2',-3],['0.1+0.2',0.3],[' ( 12 + 8 ) * 3 ',60]])assert.equal(calculate(input),answer);
+ for(const input of ['1/0','1/(1/0)','1 2','0 .5','2+','alert(1)','(2+3','2**3','', 'x=9'])assert.throws(()=>calculate(input));
  assert.equal(command('echo <script>'),'<script>');
  assert.match(command('rm -rf /'),/Command not found/);
  assert.match(command('cat secret.txt'),/Secret found/);

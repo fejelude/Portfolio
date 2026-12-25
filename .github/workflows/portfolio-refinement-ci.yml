@@ -1,0 +1,76 @@
+name: Portfolio regression checks
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '**/*.html'
+      - '**/*.css'
+      - '**/*.js'
+      - '**/*.cjs'
+      - '**/*.mjs'
+      - 'assets/**'
+      - 'favicon.*'
+      - 'apple-touch-icon.png'
+      - 'vercel.json'
+      - '.github/workflows/portfolio-refinement-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check synchronized maintenance date
+        run: node scripts/sync-site-updated.cjs --check
+      - name: Run all repository Node tests
+        run: node --test tests/*.test.*
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      # Tooling only: this static site does not gain a production dependency.
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Test desktop, tablet and narrow phone journeys
+        run: node verification/portfolio-refinement-smoke.cjs
+      - name: Test all six scenes with keyboard and reduced-motion touch
+        env:
+          WORLDS_ONLY: '1'
+          WORLD_SCREENSHOTS: ${{ runner.temp }}/portfolio-scenes
+        run: node verification/portfolio-refinement-smoke.cjs
+      - name: Test navigation, contact feedback and scene input edge cases
+        if: matrix.browser == 'chromium'
+        shell: bash
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/portfolio-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --silent --show-error --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/ -o /dev/null
+          node verification/navigation-contact-smoke.cjs http://127.0.0.1:8765
+          node verification/world-input-smoke.cjs http://127.0.0.1:8765
+      - name: Upload rendered world stages
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-worlds-${{ matrix.browser }}
+          path: ${{ runner.temp }}/portfolio-scenes/
+          if-no-files-found: ignore
+          retention-days: 7

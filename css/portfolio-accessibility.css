@@ -1,0 +1,102 @@
+/* Accessibility refinements are scoped to the homepage so shared screens keep
+   their original visual language and navigation behavior. */
+.feje-world-home .portfolio-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A keyboard-focused control should not disappear behind the fixed header.
+   Apply the clearance to focusable elements, not the scroll root: the existing
+   section anchors already have their own scroll-margin. */
+.feje-world-home main :is(a[href], button, input, select, textarea, summary, [tabindex="0"]) {
+  scroll-margin-block-start: calc(var(--nav-height, 70px) + 12px);
+  scroll-margin-block-end: 12px;
+}
+
+/* Preserve each scene's own focus color/geometry. Native summary controls and
+   the mobile disclosure receive a clear fallback if not otherwise styled. */
+.feje-world-home :is(summary, .mobile-toggle):focus-visible {
+  outline: 2px solid var(--world-accent, #c7a9ff);
+  outline-offset: 3px;
+}
+
+/* Even where the existing header text is compact, every disclosure link has
+   a generous hit area. Keep the original centered navigation arrangement. */
+@media (max-width: 900px) {
+  .feje-world-home .mobile-toggle {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+  .feje-world-home .nav-links {
+    gap: 8px;
+    padding-block: 20px;
+    scroll-padding-block: 10px;
+  }
+  .feje-world-home .nav-links > a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    padding-inline: 12px;
+  }
+}
+
+/* The terminal is designed as a narrow text strip, but its actual pause
+   target remains comfortably tappable without increasing the text scale. */
+@media (any-pointer: coarse) {
+  .feje-world-home #home #hero-terminal {
+    min-block-size: 44px;
+  }
+}
+
+/* Existing scene modules respect reduced-motion; restore immediate native
+   fragment navigation on the root html element as well. */
+@media (prefers-reduced-motion: reduce) {
+  html.portfolio-home {
+    scroll-behavior: auto;
+  }
+  .feje-world-home .nav-links,
+  .feje-world-home .mobile-toggle span {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .feje-world-home :is(a, button, summary, input, select, textarea, canvas, [tabindex]):focus-visible {
+    outline: 2px solid Highlight !important;
+  }
+  .feje-world-home .mobile-toggle span {
+    background: ButtonText;
+  }
+  .feje-world-home button[aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
+}
+
+/* The two remaining standalone text links are not inline prose exceptions:
+   give them usable target height while retaining their original typography. */
+.feje-world-home #world-destination {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 28px;
+}
+.feje-world-home .footer-links a {
+  display: inline-block;
+  min-block-size: 28px;
+  padding-block: 4px;
+  line-height: 1.5;
+}
+@media (any-pointer: coarse) {
+  .feje-world-home #world-destination,
+  .feje-world-home .footer-links a {
+    min-block-size: 44px;
+  }
+}

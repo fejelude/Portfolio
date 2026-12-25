@@ -163,6 +163,29 @@ function camera(yaw,pitch,zoom,w,h){
 }
 export function project(v,yaw,pitch,zoom,w,h){return camera(yaw,pitch,zoom,w,h)(...v)}
 
+// Time-based camera response: a direct manipulation still owns its precise
+// target angle, while the rendered view settles smoothly without a long spin
+// at the ±180° range boundary. A zero-delta frame is an explicit snap for
+// reduced-motion/paused worlds, including keyboard and slider adjustments.
+export function inspectionScalar(current,target,dt,rate=25){
+ if(!(dt>0))return target;
+ const next=target+(current-target)*Math.exp(-Math.min(dt,.1)*rate);
+ return Math.abs(next-target)<.0001?target:next;
+}
+export function inspectionCamera(current,target,dt){
+ if(!(dt>0))return {...target};
+ const delta=Math.atan2(Math.sin(target.yaw-current.yaw),Math.cos(target.yaw-current.yaw));
+ const yaw=Math.abs(delta)<.0001?target.yaw:
+  current.yaw+delta*(1-Math.exp(-Math.min(dt,.1)*25));
+ return {yaw,pitch:inspectionScalar(current.pitch,target.pitch,dt),
+  zoom:inspectionScalar(current.zoom,target.zoom,dt)};
+}
+export function inspectionLabelOpacity(explode,selected){
+ if(selected)return 1;
+ const t=clamp((explode-.23)/.17,0,1);
+ return t*t*(3-2*t);
+}
+
 // The models and the studio light are fixed in world space. Compute the
 // material colors once; only vertex positions and visibility change in orbit.
 for(const model of models){
@@ -184,9 +207,11 @@ for(const model of models){
 export function mount(api){
  const canvas=api.canvas(800,500),ctx=canvas.getContext('2d',{alpha:false});
  let yaw=.58,pitch=.34,zoom=1,explode=0,targetExplode=0,wire=false,spin=true,index=0,selected='',backdrop;
+ let view={yaw,pitch,zoom};
+ const componentOpacity=new Map();
  function choose(i){
-  if(i!==index)yaw=i===1?-.85:.58;
-  index=i;selected='';updateParts();
+  if(i!==index){yaw=i===1?-.85:.58;componentOpacity.clear()}
+  index=i;selected='';updateParts();syncOrbit();
   api.discover('model-'+i,models[i].name+' inspected. '+models[i].desc);
  }
  api.select('Invention',models.map((m,i)=>[String(i),m.name]),v=>choose(+v));
@@ -194,7 +219,20 @@ export function mount(api){
  api.range('Exploded view',0,1.15,targetExplode,.05,v=>targetExplode=v);
  const zoomControl=api.range('Zoom',.55,1.5,zoom,.05,v=>zoom=v);
  api.button('Wireframe',b=>{wire=!wire;b.setAttribute('aria-pressed',String(wire))},false);
- const spinButton=api.button('Auto rotate',b=>{spin=!spin;b.setAttribute('aria-pressed',String(spin))},true);
+ const spinButton=api.button('Auto rotate',b=>{spin=!spin;b.setAttribute('aria-pressed',String(spin));syncOrbit()},true);
+ const degrees=180/Math.PI;
+ const wrapYaw=y=>{const a=((y*degrees+180)%360+360)%360-180;return a===-180&&y>0?180:a};
+ const stopSpin=()=>{spin=false;spinButton.setAttribute('aria-pressed','false')};
+ const horizontal=api.range('Orbit horizontal',-180,180,Math.round(wrapYaw(yaw)),1,v=>{yaw=v/degrees;stopSpin();syncOrbit()});
+ const vertical=api.range('Orbit vertical',-37,63,Math.round(pitch*degrees),1,v=>{pitch=clamp(v/degrees,-.65,1.1);stopSpin();syncOrbit()});
+ horizontal.addEventListener?.('focus',()=>{stopSpin();syncOrbit()});vertical.addEventListener?.('focus',()=>{stopSpin();syncOrbit()});
+ let previousYaw,previousPitch;
+ function syncOrbit(){
+  const a=Math.round(wrapYaw(yaw)),p=Math.round(pitch*degrees);
+  if(a!==previousYaw){horizontal.updateValue(a);previousYaw=a}
+  if(p!==previousPitch){vertical.updateValue(p);previousPitch=p}
+ }
+ api.button('Reset view',()=>{yaw=index===1?-.85:.58;pitch=.34;changeZoom(1);syncOrbit()});
  const part=api.select('Highlight part',[['','All components']],v=>{selected=v;api.say(v?'Highlighting '+v+'.':models[index].desc)});
  function updateParts(){
   part.replaceChildren();
@@ -206,10 +244,14 @@ export function mount(api){
  updateParts();
  api.drag(canvas,(dx,dy)=>{
   yaw+=dx/canvas.width*4;pitch=clamp(pitch+dy/canvas.height*2,-.65,1.1);
-  spin=false;spinButton.setAttribute('aria-pressed','false');
+  stopSpin();syncOrbit();
  },factor=>changeZoom(zoom*factor));
  canvas.addEventListener('wheel',e=>{
-  e.preventDefault();changeZoom(zoom-e.deltaY*.001);api.invalidate();
+  if(document.activeElement!==canvas||e.metaKey||e.ctrlKey)return;
+   const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1);
+  const next=clamp(zoom-delta*.001,.55,1.5);
+  if(next===zoom)return;
+  e.preventDefault();changeZoom(next);api.invalidate();
  },{passive:false});
  function resize(){
   canvas.width={Low:480,Medium:800,High:1200}[api.tier()]||800;
@@ -236,33 +278,43 @@ export function mount(api){
   }
  }
  function draw(dt){
-  if(spin)yaw+=dt*.19;
-  explode=dt?explode+(targetExplode-explode)*(1-Math.exp(-dt*12)):targetExplode;
-  const w=canvas.width,h=canvas.height,P=camera(yaw,pitch,zoom/(1+explode*(index===2?.45:.26)),w,h);
+  if(spin){yaw+=dt*.19;syncOrbit()}
+  explode=inspectionScalar(explode,targetExplode,dt,12);
+  view=inspectionCamera(view,{yaw,pitch,zoom},dt);
+  const w=canvas.width,h=canvas.height,
+   P=camera(view.yaw,view.pitch,view.zoom/(1+explode*(index===2?.45:.26)),w,h);
+  const labelOpacity=inspectionLabelOpacity(explode,selected);
   ctx.fillStyle=backdrop;ctx.fillRect(0,0,w,h);
   for(let i=-5;i<=5;i++){
    const a=P(i,-1.05,-5),b=P(i,-1.05,5),c=P(-5,-1.05,i),d=P(5,-1.05,i);
    line(ctx,a[0],a[1],b[0],b[1],'#4b657436');line(ctx,c[0],c[1],d[0],d[1],'#4b657436');
   }
-  const faces=[],anchors=new Map();
+  const faces=[],anchors=new Map(),frameOpacity=new Map();
   for(const mesh of models[index].parts){
    const [ox,oy,oz]=mesh.axis.map(v=>v*explode);
    const points=mesh.vertices.map(([x,y,z])=>P(x+ox,y+oy,z+oz));
    const active=mesh.name===selected;
+   // Fade a component as a whole, including repeated wheel/coils and their
+   // markings. Compute just once per component name per frame, not per face.
+   if(!frameOpacity.has(mesh.name)){
+    const opacity=inspectionScalar(componentOpacity.get(mesh.name)??1,selected&&!active?.22:1,dt,17);
+    componentOpacity.set(mesh.name,opacity);frameOpacity.set(mesh.name,opacity);
+   }
+   const opacity=frameOpacity.get(mesh.name);
    const anchor=P(mesh.center[0]+ox,mesh.center[1]+oy,mesh.center[2]+oz);
-   if((active||(!selected&&explode>.25))&&(!anchors.has(mesh.name)||anchors.get(mesh.name)[2]>anchor[2]))anchors.set(mesh.name,anchor);
+   if((active||(!selected&&labelOpacity>.01))&&(!anchors.has(mesh.name)||anchors.get(mesh.name)[2]>anchor[2]))anchors.set(mesh.name,anchor);
    for(const face of mesh.faces){
     const [i,j,k]=face.indices,a=points[i],b=points[j],c=points[k];
     const facing=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
     if(facing<=0&&!wire)continue;
     const depth=face.indices.reduce((sum,n)=>sum+points[n][2],0)/face.indices.length;
-    faces.push({points,face,depth,active});
+    faces.push({points,face,depth,active,opacity});
    }
   }
   faces.sort((a,b)=>b.depth-a.depth);
   ctx.lineJoin='round';
-  for(const {points,face,active} of faces){
-   ctx.globalAlpha=selected&&!active?.22:1;
+  for(const {points,face,active,opacity} of faces){
+   ctx.globalAlpha=opacity;
    ctx.beginPath();
    for(let i=0;i<face.indices.length;i++){
     const p=points[face.indices[i]];if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);
@@ -284,8 +336,9 @@ export function mount(api){
     }
    }
   }
+  ctx.globalAlpha=labelOpacity;
+  if(labelOpacity>.01)annotate(anchors,w,h);
   ctx.globalAlpha=1;
-  annotate(anchors,w,h);
   const font=Math.max(10,Math.round(h*.025));
   ctx.font=font+'px monospace';ctx.fillStyle='#add2d3';
   ctx.fillText(models[index].name.toUpperCase(),w*.025,h*.07);

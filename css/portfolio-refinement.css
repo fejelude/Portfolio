@@ -1,0 +1,652 @@
+/* Violet Terminal / finishing layer.
+ * The portfolio is an exhibition of distinct worlds, not a generic card grid.
+ * These small shared details borrow the original terminal's fine rules, pixel
+ * marks and violet light. The chapter artwork, DOM, and renderers are untouched.
+ */
+.feje-world-home {
+  --finish-ink: #f6effc;
+  --finish-muted: #c7bdd5;
+  --finish-edge: #554566;
+  --finish-violet: #d9baff;
+}
+
+/* Quiet anodized header, with the original code-bracket emblem intact. */
+.feje-world-home .premium-nav {
+  background: linear-gradient(180deg, #181323, #100e18);
+  border-bottom-color: #43364f;
+  box-shadow: 0 9px 28px #09060d33, inset 0 1px 0 #ffffff0a;
+}
+.feje-world-home .nav-brand a { gap: 9px; }
+.feje-world-home .nav-brand .brand-mark { color: var(--finish-violet); }
+.feje-world-home #nav-logo-text { letter-spacing: -.045em; }
+.feje-world-home .desktop-nav-item { color: var(--finish-muted); }
+.feje-world-home .desktop-nav-contact {
+  color: var(--finish-ink);
+  border-color: var(--finish-edge);
+  background: linear-gradient(145deg, #282034, #1b1625);
+}
+.feje-world-home .desktop-nav-popover {
+  background: #1b1525;
+  border-color: #554566;
+  box-shadow: 0 16px 42px #08061099, inset 0 1px 0 #c5a5f216;
+}
+@media (max-width: 900px) {
+  .feje-world-home .nav-links { background: #16111f; }
+}
+
+/* Hero: skin and lettering are refined, not the underlying terminal or sprite.
+ * The secondary name line carries the violet glint rather than a flashy gradient.
+ */
+.feje-world-home #home .world-kicker {
+  margin-bottom: clamp(17px, 2vw, 27px);
+}
+.feje-world-home #home .hero-terminal {
+  min-height: 34px;
+  padding-inline: 9px 12px;
+  background: linear-gradient(110deg, #21182f, #17121f);
+  border: 1px solid #4a3a5e;
+  border-inline-start: 2px solid #cfb2f6;
+  border-radius: 0;
+  color: #e1ccff;
+  box-shadow: inset 0 1px 0 #e0c7ff0a;
+}
+.feje-world-home #home .hero-terminal:not(:disabled):focus-visible,
+.feje-world-home #home .hero-terminal:not(:disabled):hover {
+  border-color: var(--finish-violet);
+}
+.feje-world-home #home .feje-title-row .world-title {
+  color: var(--finish-ink);
+  letter-spacing: -.062em;
+  line-height: .97;
+}
+.feje-world-home #home .world-title .blur-text:last-child {
+  color: #ddc9f3;
+}
+.feje-world-home #home .world-subtitle {
+  color: #eee4f4;
+  line-height: 1.55;
+  font-weight: 500;
+}
+.feje-world-home #home .world-intro {
+  font-size: 1rem;
+  max-width: 42ch;
+  color: var(--finish-muted);
+  text-wrap: pretty;
+}
+
+/* Physical response on the original thin action rows. The pink-violet lead
+ * action distinguishes Sofra without making the remaining links less visible. */
+.feje-world-home #home .primary-action-stack { gap: 0; }
+.feje-world-home #home .primary-action-stack .star-border {
+  border-top-color: #4c3d5b;
+  background: linear-gradient(90deg, #211a2d80, #15111b26);
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+.feje-world-home #home .primary-action-stack .star-border:last-child {
+  border-bottom-color: #4c3d5b;
+}
+.feje-world-home #home .primary-action-stack .star-border-inner {
+  min-height: 52px;
+  padding-inline: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  transition: color 180ms ease;
+}
+.feje-world-home #home .primary-action-stack .star-border-inner::after {
+  color: var(--finish-violet);
+}
+.feje-world-home #home .primary-action-stack .sofra-hero-cta {
+  background: linear-gradient(90deg, #352036, #21162980);
+  border-top-color: #7a526c;
+}
+.feje-world-home #home .primary-action-stack .sofra-hero-cta .star-border-inner,
+.feje-world-home #home .primary-action-stack .sofra-hero-icon { color: #ffcfdf; }
+.feje-world-home #home .primary-action-stack .star-border:focus-visible {
+  outline: 2px solid var(--finish-violet);
+  outline-offset: 3px;
+  border-radius: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .feje-world-home #home .primary-action-stack .star-border:hover {
+    background-color: #3a284e;
+    border-top-color: #8f71aa;
+  }
+  .feje-world-home #home .primary-action-stack .sofra-hero-cta:hover {
+    background-color: #58364e;
+    border-top-color: #e5a3c3;
+  }
+}
+.feje-world-home #home .primary-action-stack .star-border:active {
+  background-color: #382a49;
+}
+
+/* The exhibit's 3D surface remains entirely interactive. Fine engraved
+ * registration marks are painted on top, never become input targets. */
+.feje-world-home #home .world-viewport {
+  border-color: #8b749f;
+}
+.feje-world-home #home .world-viewport::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  z-index: 3;
+  pointer-events: none;
+  opacity: .8;
+  color: #e1ccfa;
+  background:
+    linear-gradient(currentColor, currentColor) left top / 17px 1px no-repeat,
+    linear-gradient(currentColor, currentColor) left top / 1px 17px no-repeat,
+    linear-gradient(currentColor, currentColor) right bottom / 17px 1px no-repeat,
+    linear-gradient(currentColor, currentColor) right bottom / 1px 17px no-repeat;
+}
+.feje-world-home #home .world-view-label {
+  color: #f9ecff;
+  text-shadow: 0 1px 4px #08050d, 0 0 10px #08050d;
+  font-variant-numeric: tabular-nums;
+}
+.feje-world-home #home .world-collection {
+  padding: 18px 12px 14px;
+  background: linear-gradient(180deg, #1b1428a6, #16111ea6);
+  border-bottom-color: #4c3d5b;
+  box-shadow: inset 0 1px 0 #bf9de12b;
+}
+.feje-world-home #home .collection-title h2 { text-wrap: balance; }
+.feje-world-home #home .collection-slots button,
+.feje-world-home #home .collection-arrow {
+  border-color: #574569;
+  background: linear-gradient(180deg, #241a31, #181220);
+  font-variant-numeric: tabular-nums;
+}
+.feje-world-home #home .collection-slots button[aria-pressed="true"] {
+  border-color: var(--collection-accent);
+  background: #342444;
+  box-shadow: inset 0 -3px 0 var(--collection-accent);
+}
+.feje-world-home #home .world-console {
+  padding-inline: 12px;
+  background: #17121f70;
+  border-bottom-color: #4c3d5b;
+}
+.feje-world-home #home .world-caption p { color: #d2c6dd; }
+.feje-world-home #home .world-console a {
+  text-decoration-color: #d2b7f5;
+  text-decoration-thickness: 1px;
+}
+
+/* Completed milestones become a restrained exhibition timeline; the existing
+ * status badges and exact copy make every result legible without relying on hue. */
+.feje-world-home #goals .section-header {
+  margin-bottom: clamp(24px, 4vw, 46px);
+  /* Shared legacy Gallery reveal defaults otherwise hide this heading on home. */
+  visibility: visible;
+}
+.feje-world-home #goals .section-header h2,
+.feje-world-home #contact .contact-box > h2 {
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.feje-world-home #goals .section-header p,
+.feje-world-home #contact .contact-box > p {
+  max-width: 66ch;
+  color: var(--finish-muted);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.feje-world-home #goals .goals-wrapper {
+  border-top: 1px solid var(--finish-edge);
+}
+.feje-world-home #goals .goal-item {
+  position: relative;
+  padding: 26px 16px 26px 34px;
+  border-bottom: 1px solid var(--finish-edge);
+  background: linear-gradient(90deg, #2c1e394d, #2118290d);
+  gap: 0;
+}
+.feje-world-home #goals .goal-item::after {
+  content: "";
+  position: absolute;
+  inset: 31px auto auto 12px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--achievement-ink, #d9baff);
+  background: #21182e;
+  box-shadow: inset 0 0 0 1px #0e0a15;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.feje-world-home #goals .goal-content h3 {
+  color: var(--finish-ink);
+  font-family: var(--font-display);
+  font-size: 1.28rem;
+  letter-spacing: -.025em;
+}
+.feje-world-home #goals .goal-achieved .goal-content p {
+  color: #ddd2e9;
+  line-height: 1.6;
+  max-width: 52ch;
+}
+@media (min-width: 1040px) {
+  .feje-world-home #goals .goals-wrapper {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .feje-world-home #goals .goal-item {
+    padding: 29px 25px 31px;
+    background: linear-gradient(180deg, #2b203b66, #2118290d);
+    border-inline-end: 1px solid var(--finish-edge);
+  }
+  .feje-world-home #goals .goal-item:last-child { border-inline-end: 0; }
+  .feje-world-home #goals .goal-item::after {
+    inset: -5px auto auto 25px;
+    box-shadow: 0 0 0 3px #181221;
+  }
+  .feje-world-home #goals .goal-title-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
+
+/* The signoff echoes the header's materials, with dedicated label/value rhythm.
+ * Copy feedback and the original surprise card remain in their own styles. */
+.feje-world-home #contact .contact-box > h2 { margin-bottom: 16px; }
+.feje-world-home #contact .contact-methods {
+  justify-content: flex-start;
+  gap: 12px;
+  margin-top: clamp(22px, 3vw, 36px);
+}
+.feje-world-home #contact .method-card {
+  min-width: 0;
+  min-height: 82px;
+  flex: 1 1 255px;
+  max-width: none;
+  background: linear-gradient(145deg, #2b203a, #1a1425);
+  border-color: #66527b;
+  color: var(--finish-ink);
+  padding: 14px 18px;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+.feje-world-home #contact .method-card .icon-circle {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  border: 1px solid #5b476f;
+  background: #15101f;
+  border-radius: 5px;
+  color: var(--finish-violet);
+}
+.feje-world-home #contact .method-card > div:last-child { min-width: 0; }
+.feje-world-home #contact .method-card .label {
+  display: block;
+  color: #d1badf;
+  font: 600 .69rem/1.45 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+.feje-world-home #contact .method-card .value {
+  display: block;
+  color: inherit;
+  font-size: .95rem;
+  line-height: 1.45;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.feje-world-home #contact .method-card.copied {
+  color: #bbf6d5;
+  border-color: #8ad6aa;
+}
+.feje-world-home #contact .method-card:focus-visible {
+  border-color: var(--finish-violet);
+  outline: 2px solid var(--finish-violet);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .feje-world-home #contact .method-card:not(.copied):hover {
+    background-color: #433055;
+    border-color: #c6a8e6;
+  }
+}
+.feje-world-home #contact .footer-bottom {
+  margin-top: clamp(40px, 6vw, 76px);
+  border-top-color: #554566;
+  padding-top: 23px;
+  color: #c1b6ce;
+  font-size: .84rem;
+}
+
+@media (max-width: 900px) {
+  .feje-world-home #home .world-collection,
+  .feje-world-home #home .world-console { padding-inline: 9px; }
+  .feje-world-home #contact .method-card { flex-basis: auto; max-width: none; }
+}
+@media (max-width: 360px) {
+  .feje-world-home #home .hero-terminal { padding-inline: 5px 7px; }
+  .feje-world-home #home .world-collection { padding-inline: 5px; }
+  .feje-world-home #home .collection-header { gap: 5px; }
+  .feje-world-home #home .collection-slots { gap: 4px; }
+  .feje-world-home #contact .method-card { gap: 11px; padding-inline: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feje-world-home #home .primary-action-stack .star-border,
+  .feje-world-home #home .primary-action-stack .star-border-inner,
+  .feje-world-home #contact .method-card { transition: none; }
+}
+@media (forced-colors: active) {
+  .feje-world-home #home .world-viewport::after,
+  .feje-world-home #goals .goal-item::after { display: none; }
+  .feje-world-home #home .collection-slots button[aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
+}
+
+/* Memory gallery: retain its original midnight-blue liquid scene and warm
+ * highlights. The same hardware-like edging makes it part of the portfolio
+ * without recoloring Feje's photographs or borrowing the home world's wash. */
+.feje-gallery-home {
+  --gallery-ink: #f4f3fc;
+  --gallery-muted: #c5c9df;
+  --gallery-edge: #546079;
+  --gallery-mark: #f5d78d;
+}
+.feje-gallery-home .glass-nav {
+  background: linear-gradient(180deg, #131a2b, #0c1323);
+  border-bottom-color: #43516a;
+  box-shadow: 0 9px 28px #080c1733, inset 0 1px 0 #ffffff0b;
+}
+.feje-gallery-home #nav-logo-text { letter-spacing: -.045em; }
+.feje-gallery-home .desktop-nav-item { color: var(--gallery-muted); }
+.feje-gallery-home .desktop-nav-item[aria-current="page"] {
+  color: var(--gallery-ink);
+  text-decoration-color: var(--gallery-mark);
+}
+.feje-gallery-home .desktop-nav-contact {
+  color: var(--gallery-ink);
+  border-color: var(--gallery-edge);
+  background: #1b263a;
+}
+.feje-gallery-home .desktop-nav-popover {
+  background: #141d30;
+  border-color: var(--gallery-edge);
+  box-shadow: 0 16px 42px #080b1699;
+}
+.feje-gallery-home #gallery {
+  padding-top: calc(var(--nav-height) + clamp(40px, 5.6vw, 80px));
+  min-height: 80vh;
+}
+.feje-gallery-home #gallery .section-header {
+  text-align: left;
+  max-width: 840px;
+  margin-bottom: clamp(26px, 4vw, 50px);
+}
+.feje-gallery-home #gallery .section-header h2 {
+  color: var(--gallery-ink);
+  font-size: clamp(2rem, 4.8vw, 3.8rem);
+  line-height: 1.08;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.feje-gallery-home #gallery .section-header p {
+  max-width: 72ch;
+  line-height: 1.75;
+  color: var(--gallery-muted);
+  text-wrap: pretty;
+}
+.feje-gallery-home #gallery .gallery-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: clamp(16px, 2vw, 25px);
+  margin-top: 0;
+  align-items: stretch;
+}
+.feje-gallery-home #gallery .gallery-item {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  aspect-ratio: auto;
+  border-radius: 4px;
+  background: #151d30;
+  border-color: var(--gallery-edge);
+  box-shadow: 0 6px 15px #03071355;
+  color: var(--gallery-ink);
+  text-align: start;
+  font: inherit;
+  padding: 0;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.feje-gallery-home #gallery .gallery-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #0d1425;
+  transition: filter 180ms ease;
+}
+/* Mario originals intentionally use contain rather than crop. */
+.feje-gallery-home #gallery #mario-odyssey-grid .gallery-img { object-fit: contain; }
+.feje-gallery-home #gallery .gallery-caption {
+  position: relative;
+  inset: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 49px;
+  width: auto;
+  opacity: 1;
+  transform: none;
+  padding: 10px 13px;
+  border-top: 1px solid #3e4c66;
+  background: linear-gradient(145deg, #1a2538, #111b2c);
+  text-shadow: none;
+  color: var(--gallery-ink);
+  font-size: .9rem;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+.feje-gallery-home #gallery .gallery-caption::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border: 1px solid var(--gallery-mark);
+  transform: rotate(45deg);
+}
+.feje-gallery-home #gallery .gallery-item:focus-visible {
+  outline: 2px solid var(--gallery-mark);
+  outline-offset: 3px;
+  border-color: var(--gallery-mark);
+}
+.feje-gallery-home #gallery .gallery-item:hover,
+.feje-gallery-home #gallery .gallery-item:hover .gallery-img {
+  /* Keep photo composition stable when revealing the adjacent frame. */
+  transform: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .feje-gallery-home #gallery .gallery-item:hover {
+    border-color: var(--gallery-mark);
+    box-shadow: 0 10px 25px #03071380;
+  }
+  .feje-gallery-home #gallery .gallery-item:hover .gallery-img { filter: brightness(1.06); }
+}
+.feje-gallery-home .lightbox {
+  background: #080e1cee;
+}
+.feje-gallery-home .lightbox-content {
+  border-radius: 4px;
+  border-color: #68758d;
+  box-shadow: 0 12px 36px #000a;
+  object-fit: contain;
+}
+.feje-gallery-home .lightbox-caption {
+  font-size: clamp(.95rem, 2vw, 1.25rem);
+  line-height: 1.45;
+  text-wrap: balance;
+  color: var(--gallery-ink);
+}
+.feje-gallery-home :is(.lightbox-close, .lightbox-prev, .lightbox-next) {
+  background: #1b263ad9;
+  border-color: #66758d;
+  min-width: 44px;
+  min-height: 44px;
+}
+.feje-gallery-home :is(.lightbox-close, .lightbox-prev, .lightbox-next):focus-visible {
+  outline: 2px solid var(--gallery-mark);
+  outline-offset: 3px;
+}
+.feje-gallery-home .footer-bottom {
+  border-top-color: #43516a;
+  padding-top: 24px;
+  color: var(--gallery-muted);
+}
+.feje-gallery-home .footer-links a {
+  color: #c7d6f4;
+  text-underline-offset: 4px;
+}
+@media (max-width: 768px) {
+  .feje-gallery-home .lightbox-content-wrapper { max-width: calc(100% - 32px); }
+  .feje-gallery-home .lightbox-content {
+    max-height: min(70vh, calc(100dvh - 175px));
+  }
+  .feje-gallery-home :is(.lightbox-prev,.lightbox-next) {
+    top: auto;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    transform: none;
+  }
+  .feje-gallery-home :is(.lightbox-prev,.lightbox-next):hover { transform: none; }
+}
+@media (max-width: 900px) {
+  .feje-gallery-home .nav-links { background: #10192a; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feje-gallery-home #gallery .gallery-item,
+  .feje-gallery-home #gallery .gallery-img,
+  .feje-gallery-home .lightbox.active,
+  .feje-gallery-home :is(.lightbox-close,.lightbox-prev,.lightbox-next) {
+    transition: none;
+  }
+  .feje-gallery-home .lightbox.active { transform: none; }
+}
+
+/* Daedalus instrument console. Live-only chrome inherits the watch's sapphire,
+ * champagne-gold and porcelain tones; the model and cinematic poster are not
+ * touched. Related inspection and camera controls have distinct physical banks.
+ */
+.feje-world-home #tourbillon .ft-settings {
+  gap: 4px;
+  padding: 4px;
+  border-color: #617780;
+  background: linear-gradient(180deg, #142835, #0b1926);
+  box-shadow: inset 0 1px 0 #cab58e26, 0 4px 12px #050c1833;
+}
+.feje-world-home #tourbillon .ft-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(176px, .36fr);
+  align-items: stretch;
+  gap: 9px;
+  margin: 12px auto 0;
+  padding: 9px;
+  border: 1px solid #59717c;
+  border-radius: 7px;
+  background: linear-gradient(155deg, #112a3b, #0a1927 80%);
+  box-shadow: inset 0 1px 0 #d9ba8e26, inset 0 -1px 0 #030914;
+}
+.feje-world-home #tourbillon .ft-inspect {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(46px, 1fr);
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid #425968;
+  border-radius: 5px;
+  background: #0b1724;
+}
+.feje-world-home #tourbillon .ft-view-controls {
+  display: grid;
+  grid-template-columns: 46px 46px minmax(0, 1fr);
+  gap: 5px;
+  align-items: stretch;
+  padding: 4px;
+  border: 1px solid #425968;
+  border-radius: 5px;
+  background: #0b1724;
+}
+.feje-world-home #tourbillon :is(.ft-hotspot,.ft-aspect) {
+  min-height: 44px;
+  padding: 8px 5px;
+  border-color: #627884;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #20394a, #132b3e);
+  box-shadow: inset 0 1px 0 #d7e5de16;
+  color: #eef6f7;
+  overflow-wrap: anywhere;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.feje-world-home #tourbillon :is(.ft-hotspot,.ft-aspect)[aria-pressed=true] {
+  border-color: #a3e9df;
+  color: #f9fffb;
+  background: linear-gradient(180deg, #285461, #183a47);
+  box-shadow: inset 0 -3px 0 #91e2d3, inset 0 1px 0 #d0fff044;
+}
+.feje-world-home #tourbillon .ft-view-controls [data-ft-view]:is([data-ft-view=in],[data-ft-view=out]) {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) and (pointer: fine) {
+  .feje-world-home #tourbillon :is(.ft-hotspot,.ft-aspect):not(:disabled):hover {
+    border-color: #c9dcd4;
+  }
+}
+.feje-world-home #tourbillon .ft-mode-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 4px;
+  border-inline-start: 1px solid #59717c;
+}
+.feje-world-home #tourbillon .ft-footer #ft-detail {
+  grid-column: 1 / -1;
+  min-height: 38px;
+  padding: 9px 12px;
+  border: 1px solid #485f70;
+  border-inline-start: 2px solid #e1c398;
+  background: #0b1825;
+  color: #d9e7ec;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .feje-world-home #tourbillon .ft-footer {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 7px;
+  }
+  .feje-world-home #tourbillon .ft-inspect {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .feje-world-home #tourbillon .ft-mode-actions {
+    border-inline-start: 0;
+    padding: 2px 4px;
+  }
+}
+@media (max-width: 605px) {
+  .feje-world-home #tourbillon .ft-inspect {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 360px) {
+  .feje-world-home #tourbillon .ft-settings { gap: 2px; padding: 3px; }
+  .feje-world-home #tourbillon .ft-settings .ft-aspect { padding-inline: 2px; font-size: .63rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feje-world-home #tourbillon :is(.ft-hotspot,.ft-aspect) { transition: none; }
+}
+@media (forced-colors: active) {
+  .feje-world-home #tourbillon :is(.ft-hotspot,.ft-aspect)[aria-pressed=true] {
+    border: 2px solid Highlight;
+  }
+}

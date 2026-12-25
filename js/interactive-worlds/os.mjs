@@ -2,12 +2,14 @@ import {clamp} from './draw.mjs';
 const APPS=[['terminal','Terminal','>_'],['files','Files','▤'],['paint','Paint','✦'],['calculator','Calculator','+−'],['settings','Settings','⚙']];
 export function calculate(expression){
  if(typeof expression!=='string'||expression.length>120)throw Error('Expression is too long');
- const s=expression.replace(/\s+/g,'');let at=0;
- function number(){const m=s.slice(at).match(/^(?:\d+(?:\.\d*)?|\.\d+)/);if(!m)throw Error('Expected a number');at+=m[0].length;return Number(m[0])}
- function factor(){if(s[at]==='+'){at++;return factor()}if(s[at]==='-'){at++;return -factor()}if(s[at]==='('){at++;const n=sum();if(s[at++]!==')')throw Error('Missing closing bracket');return n}return number()}
- function product(){let n=factor();while(s[at]==='*'||s[at]==='/'){const op=s[at++],v=factor();n=op==='*'?n*v:n/v}return n}
- function sum(){let n=product();while(s[at]==='+'||s[at]==='-'){const op=s[at++],v=product();n=op==='+'?n+v:n-v}return n}
- const result=sum();if(at!==s.length||!Number.isFinite(result))throw Error('Invalid expression');return Number(result.toPrecision(12))
+ const s=expression;let at=0;
+ function peek(){while(at<s.length&&/\s/.test(s[at]))at++;return s[at]}
+ function finite(n){if(!Number.isFinite(n))throw Error('Invalid arithmetic');return n}
+ function number(){peek();const m=s.slice(at).match(/^(?:\d+(?:\.\d*)?|\.\d+)/);if(!m)throw Error('Expected a number');at+=m[0].length;return finite(Number(m[0]))}
+ function factor(){const token=peek();if(token==='+'){at++;return factor()}if(token==='-'){at++;return -factor()}if(token==='('){at++;const n=sum();if(peek()!==')')throw Error('Missing closing bracket');at++;return n}return number()}
+ function product(){let n=factor();while(peek()==='*'||peek()==='/'){const op=s[at++],v=factor();n=finite(op==='*'?n*v:n/v)}return n}
+ function sum(){let n=product();while(peek()==='+'||peek()==='-'){const op=s[at++],v=product();n=finite(op==='+'?n+v:n-v)}return n}
+ const result=sum();if(peek()!==undefined)throw Error('Invalid expression');return Number(result.toPrecision(12))
 }
 export function command(input){const text=String(input).trim().slice(0,160);const cmd=text.toLowerCase();
  if(cmd==='help')return 'help · ls · about · whoami · date · echo [text] · cat readme.txt · cat secret.txt · clear';
@@ -81,11 +83,27 @@ export function mount(api){
    row.append(b);
   }
   const brush=el('input');brush.type='range';brush.min=2;brush.max=20;brush.value=size;brush.setAttribute('aria-label','Brush size');brush.addEventListener('input',()=>size=+brush.value);
-  row.append(btn('Clear',clear),btn('Save PNG',()=>{const a=el('a');a.download='fejeos-paint.png';a.href=c.toDataURL('image/png');a.click()}));content.append(c,row,brush);
+  row.append(btn('Clear',clear),btn('Save PNG',()=>{const a=el('a');a.download='fejeos-paint.png';a.href=c.toDataURL('image/png');a.click()}));const surface=el('div','iw-paint-surface'),cursor=el('span','iw-paint-cursor');
+  cursor.setAttribute('aria-hidden','true');cursor.hidden=true;surface.append(c,cursor);
+  c.tabIndex=0;c.setAttribute('aria-label','Paint canvas. Press arrow keys to move the brush, Space to paint, or Shift and arrows to draw lines.');
+  content.append(surface,row,brush);
   const point=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
   const stroke=(a,b)=>{ctx.strokeStyle=color;ctx.lineWidth=size;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0]+.01,b[1]+.01);ctx.stroke()};
-  c.addEventListener('pointerdown',e=>{if(e.button>0||!e.isPrimary)return;prev=point(e);stroke(prev,prev);try{c.setPointerCapture(e.pointerId)}catch{}});
-  c.addEventListener('pointermove',e=>{if(prev&&e.isPrimary){const p=point(e);stroke(prev,p);prev=p}});
+  let keyboardPoint=[c.width/2,c.height/2],keyboardMode=false;
+  function showCursor(){cursor.hidden=false;cursor.style.left=keyboardPoint[0]/c.width*100+'%';cursor.style.top=keyboardPoint[1]/c.height*100+'%';cursor.style.setProperty('--iw-paint-brush',color)}
+  c.addEventListener('focus',()=>{if(keyboardMode||c.matches(':focus-visible'))showCursor()});
+  c.addEventListener('blur',()=>{cursor.hidden=true});
+  c.addEventListener('keydown',e=>{
+   if(e.altKey||e.metaKey||e.ctrlKey)return;
+   const delta={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,-5],ArrowDown:[0,5]}[e.key];
+   if(!delta&&e.key!==' ')return;
+   e.preventDefault();keyboardMode=true;
+   if(delta){const before=keyboardPoint;keyboardPoint=[clamp(before[0]+delta[0],0,c.width-1),clamp(before[1]+delta[1],0,c.height-1)];if(e.shiftKey)stroke(before,keyboardPoint)}
+   else stroke(keyboardPoint,keyboardPoint);
+   showCursor();
+  });
+  c.addEventListener('pointerdown',e=>{if(e.button>0||!e.isPrimary)return;keyboardMode=false;cursor.hidden=true;prev=point(e);keyboardPoint=[clamp(prev[0],0,c.width-1),clamp(prev[1],0,c.height-1)];stroke(prev,prev);try{c.setPointerCapture(e.pointerId)}catch{}});
+  c.addEventListener('pointermove',e=>{if(prev&&e.isPrimary){const p=point(e);stroke(prev,p);prev=p;keyboardPoint=[clamp(p[0],0,c.width-1),clamp(p[1],0,c.height-1)]}});
   for(const event of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(event,e=>{if(e.isPrimary)prev=null});
  }
  function settings(content){content.append(el('p','','Choose your desktop wallpaper.'),...['violet','rose','mint'].map(v=>btn(v[0].toUpperCase()+v.slice(1),()=>{desktop.dataset.wallpaper=v;api.say('Wallpaper changed to '+v+'.')})),el('p','','This is a fictional desktop running entirely inside your browser.'))}

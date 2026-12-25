@@ -76,3 +76,22 @@ test('sustained pressure reduces reflections before scene resolution, with recov
   run(6,.044);assert.equal(renderer.scale,.78);
   run(18,.016);assert.equal(renderer.scale,1);assert.equal(renderer.reflectionTier,0);
 });
+
+test('poster choices share their exact catalogue with the optional WebGL scene',async()=>{
+  const poster=await import('../js/home-world-catalogue.mjs');
+  assert.equal(poster.COLLECTION,COLLECTION);
+  for(const car of COLLECTION)assert.equal(poster.collectibleAt(car.index),collectibleAt(car.index));
+});
+
+test('projected markers use CSS pixels from the same draw, without querying layout',()=>{
+  const renderer=Object.assign(Object.create(TerminalRenderer.prototype),{
+    lastMatrix:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],
+    viewWidth:320,viewHeight:180,
+    canvas:{get clientWidth(){throw Error('layout read');},get clientHeight(){throw Error('layout read');}}
+  });
+  assert.deepEqual(renderer.project([0,0,0]),[160,90]);
+  assert.deepEqual(renderer.project([.5,-.5,0]),[240,135]);
+  assert.equal(renderer.project([1.1,0,0]),null);
+  renderer.viewWidth=180;renderer.viewHeight=320;
+  assert.deepEqual(renderer.project([.5,-.5,0]),[135,240]);
+});
