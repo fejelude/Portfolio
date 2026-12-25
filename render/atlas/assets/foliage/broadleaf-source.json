@@ -1,0 +1,23 @@
+{
+  "asset": "broadleaf.webp",
+  "sha256": "ba418d3d7d61e21eb2e6f8050275b4e9f4d1e3fc4aac2875cdbb9909b3d8600b",
+  "type": "Photographic leaf scans from Shrub 01, assembled on an originally authored branch silhouette. Not a species identification.",
+  "source": "https://polyhaven.com/a/shrub_01",
+  "authors": {
+    "Rico Cilliers": "All"
+  },
+  "license": "CC0-1.0",
+  "licenseURL": "https://polyhaven.com/license",
+  "inputs": {
+    "Diffuse": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_01/shrub_01_diff_1k.jpg",
+      "md5": "c5ac2665a0e2b4f11fd20b3296d62fe2",
+      "sha256": "fe60e639d694e1807c0a3ae97dd1d5a7e7b3f84e5fc32d0610b868ce48f36331"
+    },
+    "Alpha": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_01/shrub_01_alpha_1k.jpg",
+      "md5": "a14ff795b6f93fa54e3668b56b45a251",
+      "sha256": "c6fffa5d39ee57c19ba894b7845e7631252ba85569ecaf7873a9414def60e9b3"
+    }
+  }
+}

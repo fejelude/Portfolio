@@ -36,6 +36,15 @@ body.render-collection{background:#0b202a;color:#f7f2e8;position:relative;isolat
  .render-collection .city-card h2{font-size:clamp(2rem,3vw,3.1rem);letter-spacing:-.06em}
  .render-collection .city-pixel-art{width:clamp(70px,7vw,106px)}
 }
+/* A shared heading row, rather than two independently growing auto rows,
+   keeps the city preview images level when a title wraps at wide viewports. */
+@media(min-width:1100px){
+ @supports(grid-template-rows:subgrid){
+  .render-collection .collection-exhibits{grid-template-rows:minmax(132px,auto) auto auto 1fr;row-gap:clamp(13px,2vw,24px)}
+  .render-collection .city-exhibit{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0}
+  .render-collection .city-exhibit .city-card{grid-row:span 4;grid-template-rows:subgrid;height:auto;row-gap:clamp(13px,2vw,24px)}
+ }
+}
 @media(max-width:1099px){.render-collection .collection-main{width:min(790px,100%)}}
 @media(max-aspect-ratio:4/5){.render-collection .collection-main{padding-inline:clamp(17px,5.6vw,38px);padding-top:clamp(32px,9svh,95px)}.render-collection .collection-header{padding:13px}.render-collection .collection-title{gap:24px}.render-collection .city-card{padding:15px 12px;gap:16px}.render-collection .city-pixel-art{width:clamp(65px,18vw,110px)}.render-collection .collection-title .render-future-sign{width:clamp(79px,25vw,120px)}.render-collection .collection-title .render-link{font-size:.8rem;min-height:44px}.render-collection .city-card h2{font-size:clamp(2rem,8vw,3.2rem)}}
 @media(max-width:365px){.render-collection .collection-title>.alley-motion{position:static;justify-self:end;margin-top:-12px}.render-collection .city-card h2{font-size:1.9rem}.render-collection .city-pixel-art{width:60px}}

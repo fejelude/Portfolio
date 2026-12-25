@@ -28,9 +28,13 @@ async function verify(browser,engine,mobile,url){
  const grid=page.locator('#mario-odyssey-grid'),cards=grid.locator('[data-mario-memory]');
  const lightbox=page.locator('#lightbox');
  const caption=()=>lightbox.locator('.lightbox-caption').textContent();
- const go=async(i)=>{await cards.nth(i).scrollIntoViewIfNeeded();await page.waitForFunction(id=>{
-  const el=document.querySelector('[data-mario-memory="'+id+'"]');
-  return Number(getComputedStyle(el).opacity)>.98;
+ // GSAP's reveal initially sets visibility:hidden and transforms the tile.
+ // Playwright scrollIntoViewIfNeeded waits for an interactable/stable
+ // element, which itself needs a real scroll to trigger the reveal.
+ const scrollCard=card=>card.evaluate(el=>el.scrollIntoView({behavior:'instant',block:'center'}));
+ const go=async(i)=>{await scrollCard(cards.nth(i));await page.waitForFunction(id=>{
+  const el=document.querySelector('[data-mario-memory="'+id+'"]'),style=getComputedStyle(el),rect=el.getBoundingClientRect();
+  return Number(style.opacity)>.98&&style.visibility==='visible'&&rect.bottom>0&&rect.top<innerHeight;
  },manifest.entries[i].id);};
  const expectPhoto=async entry=>page.waitForFunction(({caption,file,width,height})=>{
   const lightbox=document.querySelector('#lightbox');
@@ -81,6 +85,15 @@ async function verify(browser,engine,mobile,url){
      &&getComputedStyle(card.querySelector('.gallery-img')).transform!=='none';
    });
   }
+  // Zoom is a fine-pointer enhancement, not an animation imposed on touch
+  // or reduced-motion users. The photo frame and caption must remain still.
+  if(!mobile){
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await page.waitForFunction(()=>getComputedStyle(document.querySelector('#mario-odyssey-grid .gallery-img')).transform==='none');
+   await page.emulateMedia({reducedMotion:'no-preference'});
+  }else{
+   assert.equal(await cards.first().locator('img').evaluate(img=>getComputedStyle(img).transform),'none');
+  }
   await page.screenshot({path:path.join(out,label+'-start.png'),scale:'css'});
   if(mobile){
    // Traverse the collection before scrolling past its lazy-loaded thumbnails.
@@ -121,7 +134,7 @@ async function verify(browser,engine,mobile,url){
   await close();
   for(const [index,expected] of ['Subdued Ceremony','SkyWars'].entries()){
    const card=page.locator('#gallery .gallery-grid').nth(index).locator('.gallery-item').first();
-   await card.scrollIntoViewIfNeeded();
+   await scrollCard(card);
    const img=await card.locator('img').elementHandle();
    await page.waitForFunction(img=>img.complete&&img.naturalWidth>0,img);
    const source=await img.evaluate(img=>img.src);

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#192826"><meta name="description" content="Enter Atlas, a playable field guide through three imaginary districts inspired by Tokyo, Shanghai and Seoul.">
+<title>Atlas / East Asia · Fejelude Render</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/render/atlas/atlas.css">
+</head>
+<body data-region="tokyo">
+<main>
+<section id="departure" aria-labelledby="title">
+  <header class="mast"><a href="/render" class="back"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 12 4 4m0 6V4h6"/></svg> Render collection</a><span class="mark"><i aria-hidden="true"></i> FEJELUDE <b>/</b> FIELD SYSTEMS</span><span class="edition">INTERACTIVE EDITION &nbsp; 03</span></header>
+  <div class="desk">
+    <div class="intro"><div class="overline"><span class="inkdot"></span> A PLAYABLE FIELD GUIDE &nbsp; / &nbsp; EAST ASIA</div><h1 id="title">Atlas<span>.</span></h1>
+      <p>Three cities, on foot. Take the long way.</p>
+    </div>
+    <div class="paper">
+      <figure class="plate">
+        <div class="folio"><span>REGIONAL IMPRESSIONS</span><span id="plate-no">PLATE &nbsp; 01 / 03</span></div>
+        <img id="illustration" src="/render/atlas/plates/tokyo.svg" width="960" height="450" alt="Illustrated Tokyo field plate: an elevated train crosses behind a vermilion gate.">
+        <figcaption><span id="plate-name" lang="ja">東京</span><div><strong id="plate-location">Tokyo</strong><small id="plate-sub">JAPAN · JP</small></div><span class="seal" aria-hidden="true">FJ<br>03</span></figcaption>
+      </figure>
+      <form id="pass">
+        <span class="micro">EXPEDITION PASS &nbsp; / &nbsp; 001—003</span>
+        <fieldset class="destinations"><legend>Choose a destination</legend>
+          <label><input type="radio" name="region" value="tokyo" checked><span><small>01 / JP</small><b>Tokyo</b><i aria-hidden="true"></i></span></label>
+          <label><input type="radio" name="region" value="shanghai"><span><small>02 / CN</small><b>Shanghai</b><i aria-hidden="true"></i></span></label>
+          <label><input type="radio" name="region" value="seoul"><span><small>03 / KR</small><b>Seoul</b><i aria-hidden="true"></i></span></label>
+        </fieldset>
+        <p id="description">Follow the elevated tracks past blossom trees and painted gates.</p>
+        <div class="options"><label>Traveler<select name="traveler" id="traveler"><option value="signature">Aoi</option><option value="heritage">Edo retainer</option><option value="street">Night courier</option></select></label>
+        <label>World seed<input id="seed" name="seed" type="number" min="0" max="4294967295" step="1" value="20261225" required inputmode="numeric"></label></div>
+        <label class="arrival-quality">Rendering quality <select id="arrival-quality" name="arrival-quality" aria-describedby="quality-hint"><option value="auto" selected>Auto · device recommended</option><option value="ultra">Ultra · cinematic</option><option value="high">High · detailed</option><option value="medium">Medium · balanced</option><option value="low">Low · performance</option></select></label>
+        <p id="quality-hint" class="pass-note">High and Ultra retain the most detail. Auto adapts to your device; change it anytime.</p>
+        <button class="launch" id="launch" type="submit" disabled><span>Enter Tokyo</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 15 15 3M5 3h10v10"/></svg></button>
+        <button type="button" id="cancel-travel" class="subtle" hidden>Return to current walk</button>
+        <p class="pass-note">Procedural places inspired by real cities, not geographic replicas.</p>
+      </form>
+    </div>
+    <div class="colophon"><span>FEJELUDE RENDER &nbsp;·&nbsp; FIELD ATLAS</span><span>WALK &nbsp; / &nbsp; OBSERVE &nbsp; / &nbsp; PHOTOGRAPH</span></div>
+    <noscript><p>Atlas needs JavaScript to render the world and accept movement controls. <a href="/render">Back to the Render collection</a>.</p></noscript>
+  </div>
+</section>
+<div id="field" hidden>
+  <canvas id="view" tabindex="0" aria-label="Atlas game world. Move with WASD or arrow keys. Open Field desk for all controls." aria-describedby="field-hint">This experience needs a WebGL-capable browser.</canvas>
+  <span id="field-hint" class="sr">Drag to look or use J and L to turn, and I and K to tilt. Press space to jump, hold Shift to sprint, or Escape to open the Field desk.</span>
+  <div id="hud" hidden>
+    <div class="hud-bar"><div class="location"><span class="micro">ATLAS / FIELD STATION</span><strong id="city-label">Tokyo</strong></div><div class="hud-actions"><button id="map-toggle" type="button" aria-pressed="false" aria-controls="field-chart">Map <kbd>M</kbd></button><button id="mouse-look" type="button" aria-pressed="false" title="Optional captured mouse look">Mouse look</button><button id="field-menu" type="button" aria-haspopup="dialog">Field desk <svg aria-hidden="true" width="14" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor"><path d="M1 2h14M1 6h14M1 10h14"/></svg></button></div></div>
+    <div class="foot"><div class="instrument"><span id="mode-readout">THIRD PERSON</span><b id="hour-readout">17:00</b><span id="landmark-readout">FIELD NOTES &nbsp; 0 / 0</span></div><p class="waypoint"><svg id="needle" hidden aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="9" stroke="currentColor" opacity=".5"/><path d="m10 3 3.3 10.6L10 11.8l-3.3 1.8Z" fill="currentColor"/></svg><span id="nearest">Explore the district</span></p><p id="district-readout" class="district-readout" hidden></p><button id="observe" type="button" class="observe-button" hidden><span id="observe-label">Observe place</span> <kbd>E</kbd></button><small id="walk-help"><span class="key-help">WASD to walk · Drag or J / L to look</span><span class="touch-help">Left pad to walk · Drag scenery to look</span></small></div>
+    <aside id="field-chart" aria-label="North-up local field chart" hidden>
+      <header><span>LOCAL FIELD CHART</span><b>N ↑</b></header>
+      <svg viewBox="-52 -52 104 104" role="img" aria-label="Schematic nearby landmarks and recorded walking trail, not a street map">
+        <circle r="47" fill="#273c35" stroke="#839184" stroke-width=".35"/>
+        <path d="M-46 0H46M0-46V46" stroke="#a9b8a1" stroke-width=".3" stroke-dasharray="1.4 2"/>
+        <circle r="24" fill="none" stroke="#819785" stroke-width=".3" stroke-dasharray="1.2 2"/>
+        <path id="chart-trail" fill="none" stroke="#ddecaf" stroke-width=".7" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>
+        <g id="chart-points"></g>
+        <g id="chart-heading"><path d="M0-5 3.2 3.5 0 2-3.2 3.5Z" fill="#f7f3da" stroke="#162720" stroke-width=".55"/></g>
+      </svg>
+      <small id="chart-status">50 m radius · North up</small><small class="chart-key">● landmark · ◇ place · ─ trail</small>
+    </aside>
+    <div id="field-note" aria-hidden="true" hidden></div>
+    <div id="touch-controls" aria-label="Touch movement controls">
+      <div id="stick" role="group" aria-label="Movement pad"><span></span><i></i></div>
+      <div class="touch-buttons"><button id="descend" type="button" hidden>Down</button><button id="jump" type="button">Jump</button><button id="boost" aria-pressed="false" type="button">Sprint</button></div>
+    </div>
+    <div id="photo-bar" hidden><button id="photo-save" type="button">Save frame</button><a id="photo-download" class="capture-link" hidden>Download PNG</a><button id="photo-compose" type="button" aria-pressed="false" aria-controls="touch-controls">Reposition</button><button id="photo-exit" type="button">Exit photo</button></div>
+  </div>
+</div>
+<dialog id="console" aria-labelledby="desk-title">
+  <form method="dialog" class="dialog-head"><div><span class="micro">ATLAS / FIELD STATION</span><h2 id="desk-title">Field desk</h2></div><button type="submit" id="resume" class="ring-button" aria-label="Resume exploration">×</button></form>
+  <div class="drawer-scroll">
+    <section aria-labelledby="view-title"><h3 id="view-title">Scene controls</h3>
+      <div class="options"><label>Camera<select id="mode"><option value="third">Third person</option><option value="first">First person</option><option value="free">Free camera</option><option value="photo">Photography</option></select></label>
+      <label>Graphics<select id="quality"><option value="auto">Auto · device recommended</option><option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option><option value="ultra">Ultra</option></select></label>
+      <label>Weather<select id="weather"><option value="clear">Clear</option><option value="overcast">Overcast · dry</option><option value="rain">Rain</option><option value="fog">Fog</option><option value="snow">Snow</option></select></label>
+      <label>Local hour <output for="hour" id="hour-value">17:00</output><input type="range" step=".25" min="0" max="23.75" value="17" id="hour"></label>
+      <label>Cape dye<select id="dye"><option value="default">Original weave</option><option value="amber">Amber</option><option value="jade">Jade</option><option value="plum">Plum</option></select></label>
+      <label>Time cycle<select id="cycle"><option value="off">Hold the hour</option><option value="on">Day and night</option></select></label><label>Look speed<select id="look-speed"><option value=".65">Precision</option><option value="1" selected>Standard</option><option value="1.5">Fast</option></select></label></div>
+      <label class="sound-volume" for="ambience-volume">Ambience volume <output id="volume-value" for="ambience-volume">75%</output><input id="ambience-volume" type="range" min="0" max="1" step=".05" value=".75" aria-label="Ambience volume"></label>
+      <div class="tool-grid"><button type="button" id="audio" aria-pressed="false">Enable ambience</button><button type="button" id="capture">Save frame</button><a id="capture-download" class="capture-link" hidden>Download PNG</a><button id="switch-city" type="button">Change destination</button><button id="reset" type="button">Return to arrival</button></div>
+    </section>
+    <section aria-labelledby="journal-title"><div class="journal-title"><h3 id="journal-title">Field notes</h3><span id="progress">0 recorded</span></div><p class="hint">Track a landmark for directions. Walk close to record it.</p><ul id="journal"></ul></section>
+    <section aria-labelledby="observations-title"><div class="journal-title"><h3 id="observations-title">Street observations</h3><span id="observation-progress">0 notes</span></div><p class="hint">Walk near a landmark or street activity point and press E or tap Observe. Revisit at different hours or weather to build a local field record. Notes stay on this device.</p><div id="street-places-wrap" hidden><h4>Nearby places</h4><ul id="street-places"></ul></div><ol id="observations"></ol></section>
+    <details><summary>How to explore</summary><dl><dt>Move</dt><dd>WASD / arrow keys or touch pad</dd><dt>Look</dt><dd>Drag the view or use J / L and I / K</dd><dt>Sprint / jump</dt><dd>Shift / Space, or touch buttons</dd><dt>Free flight</dt><dd>Space to rise, C to descend</dd><dt>Photography</dt><dd>P to enter or leave photo mode</dd><dt>Local field chart</dt><dd>M, or Map in the HUD</dd><dt>Observation</dt><dd>E or Observe when near a place</dd><dt>Captured mouse look</dt><dd>Optional Mouse look button on desktop; Escape returns to drag controls</dd><dt>Field desk</dt><dd>Escape to open or close</dd></dl></details>
+    <details><summary>Credits and research</summary><p class="hint">Fictional districts inspired by Tokyo, Shanghai and Seoul. Materials and props include CC0 scans and original artwork; anatomical traveler assets include MakeHuman-derived CC0 sources. Traveler motion adapted from <a href="https://accad.osu.edu/research/motion-lab/mocap-system-and-data" target="_blank" rel="noopener">Open Motion Project by ACCAD/The Ohio State University</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, retargeted and edited for ATLAS. See <a href="/render/atlas/characters/SOURCES.md">character provenance</a>, <a href="/render/atlas/assets/README.md">material sources</a> and <a href="/render/atlas/lighting/SOURCES.md">lighting sources</a>.</p></details>
+    <div class="debug-line"><span id="frame-readout">FRAME RATE —</span><a href="/render">Leave for Render ↗</a></div>
+  </div>
+</dialog>
+<section id="notice" role="alert" hidden><strong>Field connection interrupted</strong><p id="error-text"></p><div><button id="retry" type="button">Return to departures</button><a href="/render">Back to Render</a></div></section>
+<div id="loading" role="status" hidden><span class="inkdot"></span> <span id="loading-label">Preparing district…</span></div>
+<p id="announcement" class="sr" role="status" aria-live="polite" aria-atomic="true"></p>
+</main>
+<script type="module" src="/render/atlas/main.mjs"></script>
+</body></html>

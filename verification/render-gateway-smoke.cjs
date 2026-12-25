@@ -47,7 +47,16 @@ async function run(browser,engine,profileName,profile,host,baseline){
  await page.locator(video).evaluate(v=>{v.currentTime=v.duration-.6;});
  await page.waitForFunction(()=>{const v=document.querySelector('[data-render-video]');return v.currentTime<1&&!v.seeking;},null,{timeout:8000});
  result.loop=await snapshot(page);
- await position(page,'#sofra-project');await page.waitForFunction(()=>document.querySelector('[data-render-video]').paused);
+ // Centering a neighboring section can leave 35 px of the video visible
+ // on a tall phone viewport. Verify real zero intersection instead of
+ // treating a still-visible stage as a playback suspension failure.
+ await page.locator(stage).evaluate(el=>{
+  const r=el.getBoundingClientRect(),y=window.scrollY,max=Math.max(0,document.documentElement.scrollHeight-innerHeight);
+  const below=r.bottom+y+24,above=r.top+y-innerHeight-24;
+  window.scrollTo({top:below<=max?Math.max(0,below):Math.max(0,above),behavior:'instant'});
+ });
+ await page.waitForFunction(()=>{const r=document.querySelector('[data-render-stage]').getBoundingClientRect();return r.bottom<=0||r.top>=innerHeight;});
+ await page.waitForFunction(()=>document.querySelector('[data-render-video]').paused);
  result.offscreen=await snapshot(page);await page.waitForTimeout(350);
  await position(page,stage);await page.waitForFunction(()=>!document.querySelector('[data-render-video]').paused);
  }else{await page.waitForTimeout(600);assert.equal((await snapshot(page)).revealed,false);}
@@ -66,7 +75,10 @@ async function run(browser,engine,profileName,profile,host,baseline){
  await page.waitForURL('**/render');assert.equal(await page.locator('h1').textContent(),'Render.');await shot('directory');
  await page.reload({waitUntil:'domcontentloaded'});assert.equal(await page.locator('h1').textContent(),'Render.');
  await page.goBack({waitUntil:'domcontentloaded'});assert.ok(page.url().startsWith(host+'/'));
- await page.goto(host+'/render',{waitUntil:'domcontentloaded'});await page.locator('.render-link').click();await page.waitForURL('**/#render-gateway');
+ await page.goto(host+'/render',{waitUntil:'domcontentloaded'});
+ const back=page.locator('.collection-title > a.render-link[href="/#render-gateway"]');
+ assert.equal(await back.count(),1,'one directory return link, independent of city exercise links');
+ await back.click();await page.waitForURL('**/#render-gateway');
  await page.emulateMedia({reducedMotion:'reduce'});await position(page,stage);
  await page.waitForFunction(()=>!document.querySelector('[data-render-stage]').hasAttribute('data-render-playing'));
  assert.equal((await snapshot(page)).paused,true);await shot('reduced');

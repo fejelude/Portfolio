@@ -1,0 +1,1467 @@
+{
+  "note": "Base runtime art and offline pixel variants. Hashes cover shipped bytes, not remote originals. Variant sourceSHA256 links to the local verified master. See surface, props, foliage and storefront manifests for source provenance.",
+  "provenance": {
+    "surfaces": "surfaces/manifest.json",
+    "props": "props/manifest.json",
+    "foliage": "foliage/README.md",
+    "storefronts": "storefronts/PROVENANCE.md",
+    "levels": "build-levels.py"
+  },
+  "files": [
+    {
+      "path": "foliage/azalea.webp",
+      "bytes": 53126,
+      "sha256": "31aa8a1274a920bd443dcf081c3e88b0e84c25eacd6eb1af5a8b485d61381706",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "foliage/blossom.webp",
+      "bytes": 124418,
+      "sha256": "2c3e9ec2fc1e14de36edd072fb15dfa7ff42237ca14ab25a6f6a5cfd1b1e5e93",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "foliage/broadleaf.webp",
+      "bytes": 89712,
+      "sha256": "ba418d3d7d61e21eb2e6f8050275b4e9f4d1e3fc4aac2875cdbb9909b3d8600b",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "foliage/fern.webp",
+      "bytes": 86832,
+      "sha256": "04974f76d4648e18e82619732ab322e2595095f3c5ff12ae755e2faa02e8521e",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "foliage/grassTuft.webp",
+      "bytes": 54464,
+      "sha256": "e2421bd6e6ed2240a42046f8972d2637379d3ecfc8c3c75375ef0726809810ab",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "foliage/maple.webp",
+      "bytes": 52912,
+      "sha256": "4d7ca9ec6400d46a664f4734bc822aa89b3bd027763f1a3e49ad7e0da288fc6f",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "foliage/willow.webp",
+      "bytes": 89354,
+      "sha256": "331181813683389f3255e3e26ad1661c0c9b6271326d045f9a638f3d80e8467a",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/bench-arm.webp",
+      "bytes": 27032,
+      "sha256": "fd716ffb8cd06eae481422d7e4e5e4957136909b5a54e7350755a304c2f4246c",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "props/bench-color.webp",
+      "bytes": 23286,
+      "sha256": "82392f2bf92ac97816bb6fce3e57d17fe2c1d57895f8230bf42fb1ecfc6ed94e",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/bench-normal.jpg",
+      "bytes": 79892,
+      "sha256": "22f72444df6a887d3424ba91f6ffc135419efc18fcce34e4fa78e24c0dd3c996",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/bench.mesh",
+      "bytes": 25456,
+      "sha256": "ec068ee7b5a7339840fe80dc5afff91c22dbbbdb5a4674468525fd9f0929b7a2"
+    },
+    {
+      "path": "props/cabinet-arm.webp",
+      "bytes": 52820,
+      "sha256": "cb1c60ba74892f443f1e45a0790696baed3457312ec865ac84a6a8d8953f56b9",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "props/cabinet-color.webp",
+      "bytes": 32554,
+      "sha256": "3d5b5e8e6b8d197602a9f5c56c84d756e6ee4ebd6fe606ff8bac02c4fbda381c",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/cabinet-normal.jpg",
+      "bytes": 51724,
+      "sha256": "198422b9909fb2a66255b195cb2ba79215ba884dfa57db90a2d273f9811f6732",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/cabinet.mesh",
+      "bytes": 142564,
+      "sha256": "f683bf9462a5409a428ba3c45fe29b7aa63a7462c7984f9eeee7024e0967491f"
+    },
+    {
+      "path": "props/cabinetWide-arm.webp",
+      "bytes": 53940,
+      "sha256": "17b7baccdf17b786350021a6edd68356690c4427eb8ed350fd1500cda527aaa6",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "props/cabinetWide-color.webp",
+      "bytes": 28916,
+      "sha256": "1e640347ddc4aae6d6b5a3ceb373952fdb3af489f98a0e57e467b830d66bf39d",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/cabinetWide-normal.jpg",
+      "bytes": 54667,
+      "sha256": "c8bef47fc99040366337e6a4d06276daabb3968eacbeb9c103396fdee296bf0f",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/cabinetWide.mesh",
+      "bytes": 199796,
+      "sha256": "c0cbbc32e9158f866941f292f444ba776cf9f548ea22b3317f9d2e5632b9e403"
+    },
+    {
+      "path": "props/crate-arm.webp",
+      "bytes": 42786,
+      "sha256": "a64b7ff75f0964156f6534aa28aef96e161eeb282e1f4e3071b1318531735fcc",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "props/crate-color.webp",
+      "bytes": 52104,
+      "sha256": "6b9d07cf7fc4938ba7e27c3d351f9986239b8d7f0792871a88da04c71d0a1853",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/crate-normal.jpg",
+      "bytes": 116901,
+      "sha256": "46460ac40eb558af419a22df67dd83d07b45c1589f4d8ea5f4fe2ab39eb74e51",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/crate.mesh",
+      "bytes": 186860,
+      "sha256": "fbc150c2f1d63732b78dd4e5bd184236773e29443a487924d04bddcc676e2e4a"
+    },
+    {
+      "path": "props/planter-arm.webp",
+      "bytes": 27866,
+      "sha256": "4ac9978bd8c3d5f4b544fbcd488051647ce35b3c47da828191413786974ef366",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "props/planter-color.webp",
+      "bytes": 35464,
+      "sha256": "b354f742ebecc6eb8fef8756d34ecc828b4552ed032030614fdc846d428c2556",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/planter-normal.jpg",
+      "bytes": 61641,
+      "sha256": "16e995f0c0e32c60de6b3f8ce293ce780428452f0045101e1edbedbf90a978be",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/planter.mesh",
+      "bytes": 78108,
+      "sha256": "32b87c30641a37947dd35842f16ca224a8bfe27afae4cd4331a4f33d66e01958"
+    },
+    {
+      "path": "storefronts/curtainwall-upper-orm.png",
+      "bytes": 1066,
+      "sha256": "8ff62188d473551095c383d0b80ff2c5fcc07977bc84435244129d2054b5de11",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/curtainwall-upper.jpg",
+      "bytes": 98644,
+      "sha256": "413f783fda7d70e21f1d70f1ae7ee58bf2d27bff3346a5808ffe4e6d47e16b3b",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/seoul-ceramics-orm.png",
+      "bytes": 565,
+      "sha256": "d35c1a4de1b15c92bfd0b54502f36ace31e02662ab4a9ea411534ceec8961b22",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/seoul-ceramics.jpg",
+      "bytes": 104779,
+      "sha256": "13e0d3fe606f73e68548f42c231f50c61d74a602c645a783ca002c92597fd8f2",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/seoul-hanok-cafe-orm.png",
+      "bytes": 954,
+      "sha256": "4caf7803aaa751fa45515b736fb7a8c20d1bc922267ddd3dff3697f91fb2fb6d",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/seoul-hanok-cafe.jpg",
+      "bytes": 153231,
+      "sha256": "511191f309836be16e2110ffecd784f2b67381c8e215ad5f35204ce2c8cb4d1a",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/seoul-upper-orm.png",
+      "bytes": 1328,
+      "sha256": "902916559a33143222bb524bfc540625759cbed0d83d1aeeba4321a23aeac6ed",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/seoul-upper.jpg",
+      "bytes": 136361,
+      "sha256": "d273f042f7a51f8ceb32ad2e37f877ea7bc668f86023f10013de5ff26de02a8a",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/service-kiosk-orm.png",
+      "bytes": 565,
+      "sha256": "d35c1a4de1b15c92bfd0b54502f36ace31e02662ab4a9ea411534ceec8961b22",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/service-kiosk.jpg",
+      "bytes": 117539,
+      "sha256": "ef98877f26bfa4811856e305937124609bac02a1a0ac85af3cb04b05e367e4c6",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/shanghai-artcafe-orm.png",
+      "bytes": 565,
+      "sha256": "d35c1a4de1b15c92bfd0b54502f36ace31e02662ab4a9ea411534ceec8961b22",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/shanghai-artcafe.jpg",
+      "bytes": 113140,
+      "sha256": "01878cefd4256c105c34fb085bab475124d8591159d7a2b18b94f9d2b96faa7a",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/shanghai-shikumen-orm.png",
+      "bytes": 941,
+      "sha256": "ee5ecc7918e317eab7f3c0704009834f6fbf8194886aeef38c1771c0f3d5cc6d",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/shanghai-shikumen.jpg",
+      "bytes": 180550,
+      "sha256": "a92c6442bbbf23d815a9ced7942a28ad5c942e32cee857da077c3ba71f6d6c76",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/shanghai-upper-orm.png",
+      "bytes": 1312,
+      "sha256": "613bde7dbe5518dbf4b8e3ebd3580203ca83910c024ce0c39fca12b378ec924c",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/shanghai-upper.jpg",
+      "bytes": 186991,
+      "sha256": "cf16fb5e3d00787dc85dcaf200e38e5c5a214df21b616093840c2bfd35758f5a",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/tokyo-electronics-orm.png",
+      "bytes": 565,
+      "sha256": "d35c1a4de1b15c92bfd0b54502f36ace31e02662ab4a9ea411534ceec8961b22",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/tokyo-electronics.jpg",
+      "bytes": 123559,
+      "sha256": "1e7bc70dcd76ae961d1b79a076e8a5763472bb1b0891fa6efc3ed4ddc24682e7",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/tokyo-izakaya-orm.png",
+      "bytes": 1224,
+      "sha256": "c2752550c9d079621533446c211ad61b39429d7a24500aade1bf7a82d595281f",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/tokyo-izakaya.jpg",
+      "bytes": 148728,
+      "sha256": "64f68de0dead9569d8060a59906e17dcae8e9133ee41feecc16bc15e9fec254e",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/tokyo-market-orm.png",
+      "bytes": 1597,
+      "sha256": "ffe1c943e7fcd0901f51e5f92210dbffd5ade656536d357b08f4e4d115fa1f69",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/tokyo-market.jpg",
+      "bytes": 142573,
+      "sha256": "8fc0e3c964a2696a5affe3b52675a822f3c6e00e6169da10383ba688b08be5ed",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/tokyo-upper-orm.png",
+      "bytes": 1442,
+      "sha256": "b346d03135f7a250a0575a953f09b82a9b6157b41c2db0b7c50870e02bb9a9a1",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/tokyo-upper.jpg",
+      "bytes": 152770,
+      "sha256": "83a0b4bbfb13a1758d1f1490aa9132c0d723284ec4b3dfa456424e507f619218",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "surfaces/asphalt-arm.webp",
+      "bytes": 94710,
+      "sha256": "6bc6654380c9b0d2c9dbc66a2fcd718b92fb7e63c41fb15e7cac903f153f2cb7",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/asphalt-color.webp",
+      "bytes": 349392,
+      "sha256": "8c7f84cdb988710abc58ea8584e799ba693aae347873feb9db55324f6ddfe5da",
+      "sizePx": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "path": "surfaces/asphalt-normal.jpg",
+      "bytes": 72743,
+      "sha256": "6e671e5c1bf7b5b568845f6895b38fe2aec8fdaecf7fefcb32bc4aa5fb0fd04c",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/bark-arm.webp",
+      "bytes": 140004,
+      "sha256": "35132d3fa5675f736af45bb7a7f16355c6cb87b4972817fbb47f70980ccf6995",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/bark-color.webp",
+      "bytes": 79978,
+      "sha256": "c06dc3c61c691752bbf8ec55e879bb49e802b06f13285c0b91a2b66415380dd5",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/bark-normal.jpg",
+      "bytes": 135196,
+      "sha256": "ab23d860baac999f01af4bf03c3335306a2d90e8c68b4f33766dc7ddbbf81b9c",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/brick-arm.webp",
+      "bytes": 143686,
+      "sha256": "1fa4e41aada60908f65f8e4c33b05ab7ca2dc44ed1dfdf50a2e8d4ec30fcf93d",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/brick-color.webp",
+      "bytes": 179500,
+      "sha256": "0f712ad6f107d70e682fb55504537de97c8467b7cd98f973a884eefaad312924",
+      "sizePx": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "path": "surfaces/brick-normal.jpg",
+      "bytes": 118903,
+      "sha256": "a74f200d6cde9b0073debd600de4800a4d7b1bcd4e693bb53a5f92516f8ecc47",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/bronzePatina-arm.webp",
+      "bytes": 80172,
+      "sha256": "d26aeb53f655f9ba32f83c4f5e66d33209f83000de16fef56491b9cf2d7535eb",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "surfaces/bronzePatina-color.webp",
+      "bytes": 32904,
+      "sha256": "6f3e1f4d3026c62aa5f43019f9955687e808c0295ea0e102d1f789d76335cde1",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/bronzePatina-normal.jpg",
+      "bytes": 42827,
+      "sha256": "d8e18fdbf085c43d8d4496e9f465395774d85f2acd8c97b8d458e2d289be04c3",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/ceramicMicro-arm.webp",
+      "bytes": 25926,
+      "sha256": "c1ef2cc831d353b2eff59d717343a738f320cbf4fdb6f53da408d2ab33769f5e",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "surfaces/ceramicMicro-color.webp",
+      "bytes": 7774,
+      "sha256": "9b1c707d28e4cdb107e55dca5c79f9a2a487ee5aa99cdca8208f7753b245b08e",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "surfaces/ceramicMicro-normal.jpg",
+      "bytes": 10305,
+      "sha256": "d21eedb3268f9efc7a6bd834bfddfedd3306067b560aaebd547f7980edccba12",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "surfaces/darkBrick-arm.webp",
+      "bytes": 164836,
+      "sha256": "d2d4f6681021c23887fd651d59871e3e51fad968d0a8cfec973db09ebd41c7f4",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/darkBrick-color.webp",
+      "bytes": 260838,
+      "sha256": "38f5bc9fb63c9d3bd0a5b95859b064824ba99a967f25f7d5b61070887ad97882",
+      "sizePx": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "path": "surfaces/darkBrick-normal.jpg",
+      "bytes": 242035,
+      "sha256": "5ab4e542031c42c569acc52e334b746310a87c7761a2db5d4e581d406a66408d",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/facade-arm.webp",
+      "bytes": 101050,
+      "sha256": "dfa978a683152e8274920db68cbcd778ecd79392f4c8ab5ec681fb26e80aa2c7",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/facade-color.webp",
+      "bytes": 18274,
+      "sha256": "6413e86b8c10aaa8005bd19ccd2a7c0496034c4528f53e3675d501bbdffa5130",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/facade-normal.jpg",
+      "bytes": 120389,
+      "sha256": "393496e768481cc1f9f99f0f5519280a7ab1bdb9b25d7b0a7d86901796f79ac7",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/iron-arm.webp",
+      "bytes": 92940,
+      "sha256": "bbce77e79e3592af811d6e6c5eff2c27e348d399d4332ba560518f4bd79c65db",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/iron-color.webp",
+      "bytes": 58254,
+      "sha256": "1c0c3c59cb17450616d8647bb2be8f1c70672290e162926d342682139a4f6fab",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/iron-normal.jpg",
+      "bytes": 54764,
+      "sha256": "81d1c8a7db891f0900e586daf6036620eeb58c2aee633faee00c6bfc86e77cf8",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/pavers-arm.webp",
+      "bytes": 161466,
+      "sha256": "aea1eadc7ef7fbe55a22f0fc70dcefb76c303f07edd4cb922d68a2b8b36421ad",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/pavers-color.webp",
+      "bytes": 220112,
+      "sha256": "5bfb935cebb5bca95c3a08bf1a72ee48889f99511efcef36b2461c32892b936c",
+      "sizePx": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "path": "surfaces/pavers-normal.jpg",
+      "bytes": 99749,
+      "sha256": "0fa559f9d06031a239eda3e2b9246a64a8b9a6f0ac7ddbd11a5785bcaf1c0ed2",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/plaster-arm.webp",
+      "bytes": 76284,
+      "sha256": "8facacc4202612a04ec49f777e1b6c7f41f188e11afa2c55f186bb54517834f5",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/plaster-color.webp",
+      "bytes": 45670,
+      "sha256": "7ec6ffe0b5fd5eaf83b2fe7ca1cbbae6d097b8a9ece73638fac0bf7eb2850294",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/plaster-normal.jpg",
+      "bytes": 48855,
+      "sha256": "eb7150a86f818cfbbf02a2623937dc39e9d19c4bc8b56133b62458ac3fff8ce9",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/roof-arm.webp",
+      "bytes": 149588,
+      "sha256": "d040b14fa5480f85280bb142a799257d187077b127d0fe0d51d63c322876c670",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/roof-color.webp",
+      "bytes": 80496,
+      "sha256": "145990fbbc39f00880f086d87cab352f4bd82ba25183fecabb77a142a3146803",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/roof-normal.jpg",
+      "bytes": 106553,
+      "sha256": "79907ca2c13fb17cd2d5aedc4fbca9d287260e3cd57fe19251c01e1246f52549",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/settPavers-arm.webp",
+      "bytes": 139980,
+      "sha256": "637a2fb325d00cec2ed0637b042859c9b5de2f9b3dafb520448ae273691949e8",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/settPavers-color.webp",
+      "bytes": 197738,
+      "sha256": "9c30b12c50117527db9062bdf56ea31c8e0348a258d051cf7d225b6963b61755",
+      "sizePx": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "path": "surfaces/settPavers-normal.jpg",
+      "bytes": 107356,
+      "sha256": "35f496b95ed05847fc764cb2b816b8ade2e6a4a4904eed5783621df9b94a11d0",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/stone-arm.webp",
+      "bytes": 23342,
+      "sha256": "e184d6859f0961565bd72121778a66d1cdda38082daab2d6b4a6f6374d7af4fd",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "surfaces/stone-color.webp",
+      "bytes": 81112,
+      "sha256": "c44f22a78ec0d554280b15d632928f2a68a6f87c4f412df656552b5f452925ad",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/stone-normal.jpg",
+      "bytes": 76856,
+      "sha256": "32c6de4a146cee21c5ccb6f3b3f20f671d2c997428e1a87a57f762e643c02741",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/wood-arm.webp",
+      "bytes": 117876,
+      "sha256": "406e890d00fbae743d32c02ab3553efdce2df8807decfb959a6dc47f965e771e",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/wood-color.webp",
+      "bytes": 46736,
+      "sha256": "524867d7a751453c4319bd3fd95afa32b66490cb7084d17453f7e67e3d015c98",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/wood-normal.jpg",
+      "bytes": 53944,
+      "sha256": "64c5efe7d5d6e3685ee733ab600c17e2c6c2ddfb954a850ef9b11f360588acd8",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "levels/256/props/bench-normal.jpg",
+      "bytes": 25665,
+      "sha256": "4bcd3f3ab038311c4484b335e6705f8fe75f77ff47b290abd93ef3cb151ab6a6",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "props/bench-normal.jpg",
+      "sourceSHA256": "22f72444df6a887d3424ba91f6ffc135419efc18fcce34e4fa78e24c0dd3c996"
+    },
+    {
+      "path": "levels/256/props/cabinet-normal.jpg",
+      "bytes": 19653,
+      "sha256": "d081985fa36847bd41a0add8570cd388e770a557fd294279f377d99a3f10567c",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "props/cabinet-normal.jpg",
+      "sourceSHA256": "198422b9909fb2a66255b195cb2ba79215ba884dfa57db90a2d273f9811f6732"
+    },
+    {
+      "path": "levels/256/props/cabinetWide-normal.jpg",
+      "bytes": 20310,
+      "sha256": "322da78bfbf648592994ac6d5b5f187c02506e3fd662c6a2f7d25c0a53da0f32",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "props/cabinetWide-normal.jpg",
+      "sourceSHA256": "c8bef47fc99040366337e6a4d06276daabb3968eacbeb9c103396fdee296bf0f"
+    },
+    {
+      "path": "levels/256/props/crate-normal.jpg",
+      "bytes": 37879,
+      "sha256": "45ead8d5a89b101df85aee070e87937252b3f49815fdff00f518e9fdb2eceada",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "props/crate-normal.jpg",
+      "sourceSHA256": "46460ac40eb558af419a22df67dd83d07b45c1589f4d8ea5f4fe2ab39eb74e51"
+    },
+    {
+      "path": "levels/256/props/planter-normal.jpg",
+      "bytes": 19716,
+      "sha256": "bf7eff296e2684bb5df78b621ef3ae7e27451dc4b9ec0c36d2a8757d273bca0e",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "props/planter-normal.jpg",
+      "sourceSHA256": "16e995f0c0e32c60de6b3f8ce293ce780428452f0045101e1edbedbf90a978be"
+    },
+    {
+      "path": "levels/512/storefronts/curtainwall-upper.jpg",
+      "bytes": 69785,
+      "sha256": "804aeec2536ae4a56cde5e1be1cc94c5bc41eec4533954275ffece2dd26e795c",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "storefronts/curtainwall-upper.jpg",
+      "sourceSHA256": "413f783fda7d70e21f1d70f1ae7ee58bf2d27bff3346a5808ffe4e6d47e16b3b"
+    },
+    {
+      "path": "levels/256/storefronts/curtainwall-upper.jpg",
+      "bytes": 20925,
+      "sha256": "3934461076e0bd00d907b35985508be37bb8defed70f7df5651a127f47e8ef5c",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "storefronts/curtainwall-upper.jpg",
+      "sourceSHA256": "413f783fda7d70e21f1d70f1ae7ee58bf2d27bff3346a5808ffe4e6d47e16b3b"
+    },
+    {
+      "path": "levels/512/storefronts/seoul-ceramics.jpg",
+      "bytes": 74278,
+      "sha256": "88aad63b475611eecc6d7dec823ec03366792d997c31b201a45a7e242cfe6ce1",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "storefronts/seoul-ceramics.jpg",
+      "sourceSHA256": "13e0d3fe606f73e68548f42c231f50c61d74a602c645a783ca002c92597fd8f2"
+    },
+    {
+      "path": "levels/256/storefronts/seoul-ceramics.jpg",
+      "bytes": 21160,
+      "sha256": "975db66d52ca4d60eb27ebb9be23143b4258237883551ac6dabcc3b260f75da1",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "storefronts/seoul-ceramics.jpg",
+      "sourceSHA256": "13e0d3fe606f73e68548f42c231f50c61d74a602c645a783ca002c92597fd8f2"
+    },
+    {
+      "path": "levels/512/storefronts/seoul-hanok-cafe.jpg",
+      "bytes": 99180,
+      "sha256": "300ce184b0419587daae328244160702a46f4e76151391d36aec978fbea89ef3",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "storefronts/seoul-hanok-cafe.jpg",
+      "sourceSHA256": "511191f309836be16e2110ffecd784f2b67381c8e215ad5f35204ce2c8cb4d1a"
+    },
+    {
+      "path": "levels/256/storefronts/seoul-hanok-cafe.jpg",
+      "bytes": 26015,
+      "sha256": "e057c922d3c13dc7c554db3eb7859639b932acebb95708d4b64ec0f5b1867d4a",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "storefronts/seoul-hanok-cafe.jpg",
+      "sourceSHA256": "511191f309836be16e2110ffecd784f2b67381c8e215ad5f35204ce2c8cb4d1a"
+    },
+    {
+      "path": "levels/512/storefronts/seoul-upper.jpg",
+      "bytes": 92770,
+      "sha256": "3c62e9b236cd426eba836765c993044e886c837df722c200e0111ffd8d6d9f6b",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "storefronts/seoul-upper.jpg",
+      "sourceSHA256": "d273f042f7a51f8ceb32ad2e37f877ea7bc668f86023f10013de5ff26de02a8a"
+    },
+    {
+      "path": "levels/256/storefronts/seoul-upper.jpg",
+      "bytes": 24697,
+      "sha256": "41e5886ecca3d2e7897ba708c02c454471190db37bda336c5285973ef8a55a91",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "storefronts/seoul-upper.jpg",
+      "sourceSHA256": "d273f042f7a51f8ceb32ad2e37f877ea7bc668f86023f10013de5ff26de02a8a"
+    },
+    {
+      "path": "levels/512/storefronts/service-kiosk.jpg",
+      "bytes": 84563,
+      "sha256": "1cbb1f5200c0a7bfe999af8fadd8ff575387ea9b583b0f07ce59d26929329b9e",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "storefronts/service-kiosk.jpg",
+      "sourceSHA256": "ef98877f26bfa4811856e305937124609bac02a1a0ac85af3cb04b05e367e4c6"
+    },
+    {
+      "path": "levels/256/storefronts/service-kiosk.jpg",
+      "bytes": 23813,
+      "sha256": "6b198ac7b796a02a73c8343f9fbbd70b8ae183884aa92bef3689a7ae7c332e56",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "storefronts/service-kiosk.jpg",
+      "sourceSHA256": "ef98877f26bfa4811856e305937124609bac02a1a0ac85af3cb04b05e367e4c6"
+    },
+    {
+      "path": "levels/512/storefronts/shanghai-artcafe.jpg",
+      "bytes": 79969,
+      "sha256": "3e6b7c042c33414e3d477a418269374f6c0ed13223f1e87a934655d85b4621c5",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "storefronts/shanghai-artcafe.jpg",
+      "sourceSHA256": "01878cefd4256c105c34fb085bab475124d8591159d7a2b18b94f9d2b96faa7a"
+    },
+    {
+      "path": "levels/256/storefronts/shanghai-artcafe.jpg",
+      "bytes": 21259,
+      "sha256": "a36e9ca95c3d4f1d6c996af579e1b1e3db6b32799d55f3e7ba155d2a2a8be2ba",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "storefronts/shanghai-artcafe.jpg",
+      "sourceSHA256": "01878cefd4256c105c34fb085bab475124d8591159d7a2b18b94f9d2b96faa7a"
+    },
+    {
+      "path": "levels/512/storefronts/shanghai-shikumen.jpg",
+      "bytes": 117551,
+      "sha256": "a71fbb015a84677beaab0db497bcb4d4034a90fe54db3f6a4dc8c249e364aebf",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "storefronts/shanghai-shikumen.jpg",
+      "sourceSHA256": "a92c6442bbbf23d815a9ced7942a28ad5c942e32cee857da077c3ba71f6d6c76"
+    },
+    {
+      "path": "levels/256/storefronts/shanghai-shikumen.jpg",
+      "bytes": 30937,
+      "sha256": "5df5afa4c7c100217a37f60fd18d0895c482566f5b967c5f93090e03b289566a",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "storefronts/shanghai-shikumen.jpg",
+      "sourceSHA256": "a92c6442bbbf23d815a9ced7942a28ad5c942e32cee857da077c3ba71f6d6c76"
+    },
+    {
+      "path": "levels/512/storefronts/shanghai-upper.jpg",
+      "bytes": 129185,
+      "sha256": "491dee13a8ccf5b461d2d39c29ef7431d61026e981abc78a9213c0ee192f5c6d",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "storefronts/shanghai-upper.jpg",
+      "sourceSHA256": "cf16fb5e3d00787dc85dcaf200e38e5c5a214df21b616093840c2bfd35758f5a"
+    },
+    {
+      "path": "levels/256/storefronts/shanghai-upper.jpg",
+      "bytes": 34744,
+      "sha256": "ca53ba70809f12bbff36601c8c0891fc24593c684f57993598c19135bc211173",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "storefronts/shanghai-upper.jpg",
+      "sourceSHA256": "cf16fb5e3d00787dc85dcaf200e38e5c5a214df21b616093840c2bfd35758f5a"
+    },
+    {
+      "path": "levels/512/storefronts/tokyo-electronics.jpg",
+      "bytes": 89145,
+      "sha256": "cbc4400b4f28410c6dadcb5c6c3cfd4c3b292c9b37ca969992eabed9197d25b5",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "storefronts/tokyo-electronics.jpg",
+      "sourceSHA256": "1e7bc70dcd76ae961d1b79a076e8a5763472bb1b0891fa6efc3ed4ddc24682e7"
+    },
+    {
+      "path": "levels/256/storefronts/tokyo-electronics.jpg",
+      "bytes": 25567,
+      "sha256": "a17b9687d7a4c0d6f260f9040df79f69f86db557b5a6b24224ce9e5367148d45",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "storefronts/tokyo-electronics.jpg",
+      "sourceSHA256": "1e7bc70dcd76ae961d1b79a076e8a5763472bb1b0891fa6efc3ed4ddc24682e7"
+    },
+    {
+      "path": "levels/512/storefronts/tokyo-izakaya.jpg",
+      "bytes": 96752,
+      "sha256": "555d906c1b218a134080fa15e491876c88b95f37c1dccaead227a32e14911fa4",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "storefronts/tokyo-izakaya.jpg",
+      "sourceSHA256": "64f68de0dead9569d8060a59906e17dcae8e9133ee41feecc16bc15e9fec254e"
+    },
+    {
+      "path": "levels/256/storefronts/tokyo-izakaya.jpg",
+      "bytes": 25528,
+      "sha256": "df705a3e5e27df65cacfc01c3c3b7bcc707a965077d61c7a836ad7c89815b814",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "storefronts/tokyo-izakaya.jpg",
+      "sourceSHA256": "64f68de0dead9569d8060a59906e17dcae8e9133ee41feecc16bc15e9fec254e"
+    },
+    {
+      "path": "levels/512/storefronts/tokyo-market.jpg",
+      "bytes": 91720,
+      "sha256": "b62df60a6b0c69e9e78c79378f338d54a25fe404b5236bff3187a44fdefb607e",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "storefronts/tokyo-market.jpg",
+      "sourceSHA256": "8fc0e3c964a2696a5affe3b52675a822f3c6e00e6169da10383ba688b08be5ed"
+    },
+    {
+      "path": "levels/256/storefronts/tokyo-market.jpg",
+      "bytes": 23521,
+      "sha256": "6823ef864f6a32c6500068e00ecde2cccbcc21d60502fcc28a5522e36dc2ea07",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "storefronts/tokyo-market.jpg",
+      "sourceSHA256": "8fc0e3c964a2696a5affe3b52675a822f3c6e00e6169da10383ba688b08be5ed"
+    },
+    {
+      "path": "levels/512/storefronts/tokyo-upper.jpg",
+      "bytes": 106283,
+      "sha256": "d8107d7a53b2ef558624a182a9f41d4fd7fb599d1ac82543c4e770842edd5f51",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "storefronts/tokyo-upper.jpg",
+      "sourceSHA256": "83a0b4bbfb13a1758d1f1490aa9132c0d723284ec4b3dfa456424e507f619218"
+    },
+    {
+      "path": "levels/256/storefronts/tokyo-upper.jpg",
+      "bytes": 29061,
+      "sha256": "a14037e93900e3b6b17dfd5a2e134a8c53e5a6aa6d6b82911958b4f9c11d6e7f",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "storefronts/tokyo-upper.jpg",
+      "sourceSHA256": "83a0b4bbfb13a1758d1f1490aa9132c0d723284ec4b3dfa456424e507f619218"
+    },
+    {
+      "path": "levels/256/surfaces/asphalt-arm.webp",
+      "bytes": 47728,
+      "sha256": "5d8214bd890e4bb7ba0226e81757dea410d665420fd866707a415aeea4512275",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/asphalt-arm.webp",
+      "sourceSHA256": "6bc6654380c9b0d2c9dbc66a2fcd718b92fb7e63c41fb15e7cac903f153f2cb7"
+    },
+    {
+      "path": "levels/512/surfaces/asphalt-color.webp",
+      "bytes": 67560,
+      "sha256": "665febdc4f259ce1722930216fafe429da086bd808ff44ef86b85771f09e73a8",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "surfaces/asphalt-color.webp",
+      "sourceSHA256": "8c7f84cdb988710abc58ea8584e799ba693aae347873feb9db55324f6ddfe5da"
+    },
+    {
+      "path": "levels/256/surfaces/asphalt-normal.jpg",
+      "bytes": 12556,
+      "sha256": "0584326e49a80ddc33c67a5afc62cf760255dd7c9f34782fb2c842f2a04ff53c",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/asphalt-normal.jpg",
+      "sourceSHA256": "6e671e5c1bf7b5b568845f6895b38fe2aec8fdaecf7fefcb32bc4aa5fb0fd04c"
+    },
+    {
+      "path": "levels/256/surfaces/bark-arm.webp",
+      "bytes": 58202,
+      "sha256": "ac8d2cc392892750bdec1e9adc928e535c6a813e85747583ac3cf21c1a63a0cf",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/bark-arm.webp",
+      "sourceSHA256": "35132d3fa5675f736af45bb7a7f16355c6cb87b4972817fbb47f70980ccf6995"
+    },
+    {
+      "path": "levels/256/surfaces/bark-normal.jpg",
+      "bytes": 33310,
+      "sha256": "0046a49a988faa954626641e8c49105b7d7e9f7c9dfd97a757c76239caf7bf68",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/bark-normal.jpg",
+      "sourceSHA256": "ab23d860baac999f01af4bf03c3335306a2d90e8c68b4f33766dc7ddbbf81b9c"
+    },
+    {
+      "path": "levels/256/surfaces/brick-arm.webp",
+      "bytes": 64332,
+      "sha256": "f5ed6190aff71512c3047c6e9a196df10d8fe5226cbc24dce23c1285db540a40",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/brick-arm.webp",
+      "sourceSHA256": "1fa4e41aada60908f65f8e4c33b05ab7ca2dc44ed1dfdf50a2e8d4ec30fcf93d"
+    },
+    {
+      "path": "levels/512/surfaces/brick-color.webp",
+      "bytes": 45686,
+      "sha256": "ed235862463f4861a309ed4933922d265925234c2f5b9bc38d585e8d6e64a3ff",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "surfaces/brick-color.webp",
+      "sourceSHA256": "0f712ad6f107d70e682fb55504537de97c8467b7cd98f973a884eefaad312924"
+    },
+    {
+      "path": "levels/256/surfaces/brick-normal.jpg",
+      "bytes": 27046,
+      "sha256": "fc39ae849e414b417b81f9547da5dfca75499a94f346cd4990680a5ed5c95361",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/brick-normal.jpg",
+      "sourceSHA256": "a74f200d6cde9b0073debd600de4800a4d7b1bcd4e693bb53a5f92516f8ecc47"
+    },
+    {
+      "path": "levels/256/surfaces/bronzePatina-normal.jpg",
+      "bytes": 7753,
+      "sha256": "0bed587edee704ba0e50196e45b2c9e902332f2cf3f6b467d9fe11222b94e507",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/bronzePatina-normal.jpg",
+      "sourceSHA256": "d8e18fdbf085c43d8d4496e9f465395774d85f2acd8c97b8d458e2d289be04c3"
+    },
+    {
+      "path": "levels/256/surfaces/darkBrick-arm.webp",
+      "bytes": 64666,
+      "sha256": "fadb87e1700e592a4acf02b94688fae65230adf30004b599deaa6094abfc2dc1",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/darkBrick-arm.webp",
+      "sourceSHA256": "d2d4f6681021c23887fd651d59871e3e51fad968d0a8cfec973db09ebd41c7f4"
+    },
+    {
+      "path": "levels/512/surfaces/darkBrick-color.webp",
+      "bytes": 67302,
+      "sha256": "81dddb587543ca506348452770ad03fc1bd8df6cfb00c2fc0e71b5ca8dde1018",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "surfaces/darkBrick-color.webp",
+      "sourceSHA256": "38f5bc9fb63c9d3bd0a5b95859b064824ba99a967f25f7d5b61070887ad97882"
+    },
+    {
+      "path": "levels/256/surfaces/darkBrick-normal.jpg",
+      "bytes": 60505,
+      "sha256": "f314fe6eb32839ae71a4a54fd0a5fce21e2fa1b322410b1f11fbaf26040e5c62",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/darkBrick-normal.jpg",
+      "sourceSHA256": "5ab4e542031c42c569acc52e334b746310a87c7761a2db5d4e581d406a66408d"
+    },
+    {
+      "path": "levels/256/surfaces/facade-arm.webp",
+      "bytes": 56450,
+      "sha256": "5c37df88b4a950150ae5c8f0484c2bb7977261b55539155a8118763ea67f68dc",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/facade-arm.webp",
+      "sourceSHA256": "dfa978a683152e8274920db68cbcd778ecd79392f4c8ab5ec681fb26e80aa2c7"
+    },
+    {
+      "path": "levels/256/surfaces/facade-normal.jpg",
+      "bytes": 29407,
+      "sha256": "ad1f00070f43e0f6c3ab570a292996a11922da89868d2e6596a33063c1cf38ee",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/facade-normal.jpg",
+      "sourceSHA256": "393496e768481cc1f9f99f0f5519280a7ab1bdb9b25d7b0a7d86901796f79ac7"
+    },
+    {
+      "path": "levels/256/surfaces/iron-arm.webp",
+      "bytes": 51996,
+      "sha256": "c6cce510f9ba7dddb3afd6393fb041957fa9c9991264a064ad4c465eed977188",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/iron-arm.webp",
+      "sourceSHA256": "bbce77e79e3592af811d6e6c5eff2c27e348d399d4332ba560518f4bd79c65db"
+    },
+    {
+      "path": "levels/256/surfaces/iron-normal.jpg",
+      "bytes": 16039,
+      "sha256": "6b531a6172117ed98bc902ed3b5281368ce3406e755855dd6ad028be7fe85656",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/iron-normal.jpg",
+      "sourceSHA256": "81d1c8a7db891f0900e586daf6036620eeb58c2aee633faee00c6bfc86e77cf8"
+    },
+    {
+      "path": "levels/256/surfaces/pavers-arm.webp",
+      "bytes": 65076,
+      "sha256": "90d14bc5015fd2c67cd51cd97b42a79ba693bfb5a8a72ab7ad731297ed1870e8",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/pavers-arm.webp",
+      "sourceSHA256": "aea1eadc7ef7fbe55a22f0fc70dcefb76c303f07edd4cb922d68a2b8b36421ad"
+    },
+    {
+      "path": "levels/512/surfaces/pavers-color.webp",
+      "bytes": 49222,
+      "sha256": "5010e2bd374b735bb9f5b38a935012a81514b71929297c55e231b4897e9017a9",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "surfaces/pavers-color.webp",
+      "sourceSHA256": "5bfb935cebb5bca95c3a08bf1a72ee48889f99511efcef36b2461c32892b936c"
+    },
+    {
+      "path": "levels/256/surfaces/pavers-normal.jpg",
+      "bytes": 23358,
+      "sha256": "4a6eb38dea09cf8cb56baa09a483e44f8a72c8f54c171308ccb7efdf6057ccc7",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/pavers-normal.jpg",
+      "sourceSHA256": "0fa559f9d06031a239eda3e2b9246a64a8b9a6f0ac7ddbd11a5785bcaf1c0ed2"
+    },
+    {
+      "path": "levels/256/surfaces/plaster-arm.webp",
+      "bytes": 39152,
+      "sha256": "dce585184692ad4edba5c573a17c8cda60fd469cf03dcc637225c07ccc1fab25",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/plaster-arm.webp",
+      "sourceSHA256": "8facacc4202612a04ec49f777e1b6c7f41f188e11afa2c55f186bb54517834f5"
+    },
+    {
+      "path": "levels/256/surfaces/plaster-normal.jpg",
+      "bytes": 11754,
+      "sha256": "6e847ef4006deac1a256c74f002dc80ab9c6d2908771d8c40cf84a8c8045a77e",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/plaster-normal.jpg",
+      "sourceSHA256": "eb7150a86f818cfbbf02a2623937dc39e9d19c4bc8b56133b62458ac3fff8ce9"
+    },
+    {
+      "path": "levels/256/surfaces/roof-arm.webp",
+      "bytes": 66160,
+      "sha256": "cdf721f0142e309fc05218e07cfcaa5ad3a66102a9b6c83f18be3cedb62fd87d",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/roof-arm.webp",
+      "sourceSHA256": "d040b14fa5480f85280bb142a799257d187077b127d0fe0d51d63c322876c670"
+    },
+    {
+      "path": "levels/256/surfaces/roof-normal.jpg",
+      "bytes": 35759,
+      "sha256": "1464c0b8e4b3de07b1ab0e72dd73c0f0366b347f1c8ec582b7ae7d85989e2e1e",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/roof-normal.jpg",
+      "sourceSHA256": "79907ca2c13fb17cd2d5aedc4fbca9d287260e3cd57fe19251c01e1246f52549"
+    },
+    {
+      "path": "levels/256/surfaces/settPavers-arm.webp",
+      "bytes": 65650,
+      "sha256": "1f62577f0ac3a8ae1fee285849699b713ad2dfc7c1e8e2dbc3c0041257e5ec8e",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/settPavers-arm.webp",
+      "sourceSHA256": "637a2fb325d00cec2ed0637b042859c9b5de2f9b3dafb520448ae273691949e8"
+    },
+    {
+      "path": "levels/512/surfaces/settPavers-color.webp",
+      "bytes": 55820,
+      "sha256": "1cbb18963e7b7cf890aaa6a5a0956ae3451273b4e9750b5f22f41827eedc2e67",
+      "sizePx": [
+        512,
+        512
+      ],
+      "source": "surfaces/settPavers-color.webp",
+      "sourceSHA256": "9c30b12c50117527db9062bdf56ea31c8e0348a258d051cf7d225b6963b61755"
+    },
+    {
+      "path": "levels/256/surfaces/settPavers-normal.jpg",
+      "bytes": 32996,
+      "sha256": "00427e63153daacd7faf37bede987674ec6e65f3691ead1d108f7764f95ffa8e",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/settPavers-normal.jpg",
+      "sourceSHA256": "35f496b95ed05847fc764cb2b816b8ade2e6a4a4904eed5783621df9b94a11d0"
+    },
+    {
+      "path": "levels/256/surfaces/stone-normal.jpg",
+      "bytes": 20446,
+      "sha256": "6f77639f74207f2a1c236f1e7d62cd7a4eb559f2f5aaeb306eaa54ab81758ebd",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/stone-normal.jpg",
+      "sourceSHA256": "32c6de4a146cee21c5ccb6f3b3f20f671d2c997428e1a87a57f762e643c02741"
+    },
+    {
+      "path": "levels/256/surfaces/wood-arm.webp",
+      "bytes": 50602,
+      "sha256": "344028cdfbca1dbf0d0f7c390d99a5af3b71fbb2f05a43fcf8b92eb847a50ae1",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/wood-arm.webp",
+      "sourceSHA256": "406e890d00fbae743d32c02ab3553efdce2df8807decfb959a6dc47f965e771e"
+    },
+    {
+      "path": "levels/256/surfaces/wood-normal.jpg",
+      "bytes": 13204,
+      "sha256": "13a590e82483a5f9ce7373d9aa111547b12b5b896a700f4ef8daeb2483129eee",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/wood-normal.jpg",
+      "sourceSHA256": "64c5efe7d5d6e3685ee733ab600c17e2c6c2ddfb954a850ef9b11f360588acd8"
+    }
+  ]
+}

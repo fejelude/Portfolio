@@ -1,0 +1,31 @@
+{
+  "source": "Original ATLAS-specific OpenAI ImageGen transparent plant atlas; no copied photograph, no source/stock texture, no whole scene. Botanical approximations, not measured plant scans.",
+  "atlasSHA256": "936d0090aacbbc7f7dcc8dc0972eceaf58155766f06f37c8d68940d133a5fdfc",
+  "edits": "Separate quadrants, crop transparent margins, preserve aspect, bottom-center anchor, remap low alpha to avoid fringe, pad transparent RGB with nearest covered source pixel, WebP.",
+  "outputs": {
+    "willow": {
+      "path": "willow.webp",
+      "bytes": 89354,
+      "sha256": "331181813683389f3255e3e26ad1661c0c9b6271326d045f9a638f3d80e8467a",
+      "coverageAlphaTest036": 0.17910385131835938
+    },
+    "grassTuft": {
+      "path": "grassTuft.webp",
+      "bytes": 54464,
+      "sha256": "e2421bd6e6ed2240a42046f8972d2637379d3ecfc8c3c75375ef0726809810ab",
+      "coverageAlphaTest036": 0.18463134765625
+    },
+    "azalea": {
+      "path": "azalea.webp",
+      "bytes": 53126,
+      "sha256": "31aa8a1274a920bd443dcf081c3e88b0e84c25eacd6eb1af5a8b485d61381706",
+      "coverageAlphaTest036": 0.2644004821777344
+    },
+    "maple": {
+      "path": "maple.webp",
+      "bytes": 52912,
+      "sha256": "4d7ca9ec6400d46a664f4734bc822aa89b3bd027763f1a3e49ad7e0da288fc6f",
+      "coverageAlphaTest036": 0.25193023681640625
+    }
+  }
+}

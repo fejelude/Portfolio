@@ -1,0 +1,25 @@
+{
+  "asset": "fern.webp",
+  "source": "https://polyhaven.com/a/fern_02",
+  "author": {
+    "Rob Tuytel": "scanning",
+    "Rico Cilliers": "modeling"
+  },
+  "license": "CC0-1.0",
+  "licenseURL": "https://polyhaven.com/license",
+  "processing": "Five source fronds cropped by connected opacity component and composited as original fan rooted at bottom center, soft alpha preserved. Transparent RGB padded from nearest covered pixel. No whole plant render baked in.",
+  "bytes": 86832,
+  "sha256": "04974f76d4648e18e82619732ab322e2595095f3c5ff12ae755e2faa02e8521e",
+  "inputs": {
+    "Diffuse": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_diff_1k.jpg",
+      "md5": "82c18a6cfd5ae91c37c0e078f591181c",
+      "sha256": "a828a6e7b4c01c826911e2eac4b3afc7457dab7b3b392a31c681ed88b7d50029"
+    },
+    "Alpha": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/fern_02/fern_02_alpha_1k.png",
+      "md5": "1421e5e36946c23a7ddcc907de89025c",
+      "sha256": "ea3c64284c7ebdeedf484d2d816eae92825ec526140c3bb83859ddc7a64001f9"
+    }
+  }
+}
