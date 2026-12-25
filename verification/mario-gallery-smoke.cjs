@@ -81,6 +81,15 @@ async function verify(browser,engine,mobile,url){
      &&getComputedStyle(card.querySelector('.gallery-img')).transform!=='none';
    });
   }
+  // Zoom is a fine-pointer enhancement, not an animation imposed on touch
+  // or reduced-motion users. The photo frame and caption must remain still.
+  if(!mobile){
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await page.waitForFunction(()=>getComputedStyle(document.querySelector('#mario-odyssey-grid .gallery-img')).transform==='none');
+   await page.emulateMedia({reducedMotion:'no-preference'});
+  }else{
+   assert.equal(await cards.first().locator('img').evaluate(img=>getComputedStyle(img).transform),'none');
+  }
   await page.screenshot({path:path.join(out,label+'-start.png'),scale:'css'});
   if(mobile){
    // Traverse the collection before scrolling past its lazy-loaded thumbnails.

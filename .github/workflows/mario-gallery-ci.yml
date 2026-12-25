@@ -5,6 +5,7 @@ on:
       - Gallery.html
       - gallery.js
       - style.css
+      - css/portfolio-refinement.css
       - assets/mario-odyssey-memories/**
       - tests/mario-gallery.test.mjs
       - verification/mario-gallery-smoke.cjs
