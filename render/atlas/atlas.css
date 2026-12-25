@@ -91,3 +91,8 @@ dialog::backdrop{background:#0b1b19b8}h2{font:400 2.2rem/1 var(--serif);letter-s
 
 #walk-help{display:block;margin-top:3px;color:#d2dec9;font:400 .65rem/1.35 var(--mono)}.touch-help{display:none}
 @media(pointer:coarse),(any-pointer:coarse){.key-help{display:none}.touch-help{display:inline}}
+
+/* Preflight lets a visitor choose fidelity before allocating a rendering context. */
+.arrival-quality{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px;min-width:0;color:var(--soft);font-size:.78rem;font-weight:650}.arrival-quality select{width:100%}#quality-hint{margin-top:-6px}#loading-label{letter-spacing:.045em}
+
+.capture-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid currentColor;color:inherit;text-decoration:underline;font-size:.79rem;font-weight:650}.capture-link[hidden]{display:none}

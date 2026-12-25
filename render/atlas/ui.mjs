@@ -56,7 +56,7 @@ export function createUI(callbacks={}){
     $('stick').style.removeProperty('--sx');$('stick').style.removeProperty('--sy');$('boost').setAttribute('aria-pressed','false');
   }
   function setPaused(value){paused=!!value;clear();call('onPause',paused);}
-  function setLoading(value){loading=!!value;$('loading').hidden=!loading;$('launch').disabled=loading;form.setAttribute('aria-busy',String(loading));}
+  function setLoading(value,label){if(label)text($('loading-label'),label);loading=!!value;$('loading').hidden=!loading;$('launch').disabled=loading;form.setAttribute('aria-busy',String(loading));}
   function lockDesk(disabled){for(const el of form.elements)el.disabled=disabled;}
   function selectCity(id,traveler=TRAVELERS[0]){
     const reg=REGIONS[id];if(!reg)return;
@@ -92,7 +92,7 @@ export function createUI(callbacks={}){
     $('notice').hidden=false;text($('error-text'),message||'This device could not start the renderer. Try a WebGL-capable browser.');$('retry').focus();call('onPause',true);
   }
   on($('retry'),'click',()=>location.reload());
-  on(form,'change',e=>{if(e.target.name==='region')selectCity(e.target.value);});
+  on(form,'change',e=>{if(e.target.name==='region')selectCity(e.target.value);else if(e.target.id==='arrival-quality')call('onQuality',e.target.value);});
   on(form,'submit',async e=>{
     e.preventDefault();if(loading||phase!=='desk'||!form.reportValidity())return;
     const id=selectedRegion, person=$('traveler').value, n=Number($('seed').value);if(!Number.isInteger(n)||n<0||n>4294967295)return;
@@ -160,6 +160,7 @@ export function createUI(callbacks={}){
     if(typeof state.cycle==='boolean')$('cycle').value=state.cycle?'on':'off';
     if(state.dye&&$('dye').value!==state.dye)$('dye').value=state.dye;
     if(state.quality&&$('quality').value!==state.quality)$('quality').value=state.quality;
+    if(state.quality&&typeof state.qualityAuto==='boolean')$('arrival-quality').value=state.qualityAuto?'auto':state.quality;
     if(state.weather&&$('weather').value!==state.weather)$('weather').value=state.weather;
     if(Number.isFinite(state.hour)){
       const t=timeText(state.hour);text($('hour-readout'),t);text($('hour-value'),t);
@@ -199,6 +200,17 @@ export function createUI(callbacks={}){
     if(Number.isFinite(state.fps))text($('frame-readout'),'FRAME RATE  '+Math.round(state.fps)+' FPS');
     if(state.message){announce(state.message);}
   }
+  function setCaptureState(status,url='',filename=''){
+    for(const id of ['capture','photo-save']){
+      const button=$(id);button.disabled=status==='saving';text(button,status==='saving'?'Preparing PNG…':'Save frame');
+    }
+    for(const id of ['capture-download','photo-download']){
+      const link=$(id);link.hidden=!url;if(url){link.href=url;link.download=filename;}else{link.removeAttribute('href');link.removeAttribute('download');}
+    }
+    if(status==='saving')announce('Preparing PNG.');
+    if(status==='ready')announce('PNG ready. Use the Download PNG link to save again.');
+    return consolePanel.open?$('capture-download'):$('photo-download');
+  }
   selectCity(region);modeView('third');setLoading(false);
-  return {canvas,input,update,showError,setLoading,destroy(){lifetime.abort();clear();if(consolePanel.open)consolePanel.close();}};
+  return {canvas,input,update,showError,setLoading,setCaptureState,destroy(){lifetime.abort();clear();if(consolePanel.open)consolePanel.close();}};
 }

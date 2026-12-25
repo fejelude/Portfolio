@@ -8,8 +8,10 @@ const WEATHERS = ['clear', 'rain', 'snow', 'fog'];
 const MODES = ['third', 'first', 'free', 'photo'];
 let graphics, world, player, sound, engineModules, animation = 0, generation = 0;
 let active = false, paused = true, loading = false, disposed = false;
+let captureURL='',capturePending=false,captureSerial=0;
 let region = 'tokyo', character = 'signature', seed = 20261225;
-let qualitySelected=false;
+let qualitySelected=false, weatherSelected=false, timeSelected=false;
+const ARRIVALS={tokyo:{hour:17,weather:'clear'},shanghai:{hour:18,weather:'rain'},seoul:{hour:16.25,weather:'clear'}};
 let quality = 'high', weather = 'clear', hour = 17, mode = 'third', audio = false;
 let dye = 'default', cycle = false, discovered = new Set(), nearest = null, waypoint = null, message = '', noticeUntil = 0;
 let lastFrame = 0, lastHUD = 0, lastClock = 0, fps = 0, frameMean = 0, elapsed = 0;
@@ -30,7 +32,7 @@ function pos(p) { return p ? {x:p.x,y:p.y,z:p.z} : null; }
 function snapshot() {
   const direction=graphics?.camera?.matrixWorld?.elements;
   const cameraHeading=direction ? Math.atan2(-direction[8],direction[10]) : 0;
-  return {active,loading,region,character,seed,quality,weather,hour,mode,paused,fps:Math.round(fps),position:pos(player?.position),streamPosition:pos(player?.streamPosition),
+  return {active,loading,region,character,seed,quality,qualityAuto:!qualitySelected,weather,hour,mode,paused,fps:Math.round(fps),position:pos(player?.position),streamPosition:pos(player?.streamPosition),
     landmarks:world?.landmarks || [], discovered:[...discovered], nearest, waypoint:waypoint?.id || null, cameraHeading, message, audio, cycle, dye,
     graphics:graphics?.stats(), world:world?.stats(), player:player?.stats()};
 }
@@ -55,8 +57,13 @@ function drawStill() {
   graphics.update(0, player.streamPosition || player.position);
   graphics.render();
 }
+function clearCapture() {
+  captureSerial++;capturePending=false;
+  if(captureURL){URL.revokeObjectURL(captureURL);captureURL='';}
+  ui.setCaptureState?.('idle');
+}
 function disposeWorld() {
-  stopLoop(); active = false; paused = true;
+  clearCapture();stopLoop(); active = false; paused = true;
   try { player?.dispose(); } finally { player = null; }
   try { world?.dispose(); } finally { world = null; }
 }
@@ -88,7 +95,7 @@ function initialQuality(g) {
 }
 async function enter(nextRegion,nextCharacter,nextSeed) {
   const token = ++generation;
-  loading=true; ui.setLoading(true); setPaused(true);
+  loading=true; ui.setLoading(true,'Preparing renderer…'); setPaused(true);
   // A new animation frame gives the launch transition time to paint before GPU startup.
   await frameAfter();
   try {
@@ -97,16 +104,33 @@ async function enter(nextRegion,nextCharacter,nextSeed) {
     }
     if (disposed || token !== generation) return;
     disposeWorld();
-    region=oneOf(nextRegion,REGIONS,region); character=oneOf(nextCharacter,CHARACTERS,character);
+    region=oneOf(nextRegion,REGIONS,region);character=oneOf(nextCharacter,CHARACTERS,character);
+    if(!weatherSelected)weather=ARRIVALS[region].weather;if(!timeSelected)hour=ARRIVALS[region].hour;
     seed=Number.isFinite(Number(nextSeed)) ? Number(nextSeed)>>>0 : seed;
     if (!graphics) { graphics=engineModules[0].createGraphics(ui.canvas);if(!qualitySelected)quality=initialQuality(graphics); }
     graphics.setRegion(region); graphics.setQuality(quality); graphics.setWeather(weather,{immediate:true}); graphics.setTime(hour);
+    ui.setLoading(true,'Assembling the district…');
     world=engineModules[1].createWorld(graphics.scene, graphics.materials, region, seed);
     world.update(world.spawn,quality,0);
+    // Assemble the initial neighborhood before revealing the first frame. This
+    // prevents a materially incomplete launch view and reduces popping.
+    const assembleUntil=performance.now()+8000;
+    for(let i=0;i<72 && world.stats().pendingChunks>0 && performance.now()<assembleUntil;i++){
+      if(disposed||token!==generation)return;
+      world.update(world.spawn,quality,0);
+      if(i%3===2)await frameAfter();
+    }
     player=engineModules[2].createPlayer(graphics.scene, graphics.camera, world, {region,character});
+    ui.setLoading(true,'Loading photographic materials…');
+    const waitFor=(value)=>typeof value==='function'?value():value;
+    const assetWarmup=Promise.all([waitFor(graphics.ready),waitFor(player.ready),waitFor(world.ready)]);
+    let warmupTimer;
+    const fullyLoaded=await Promise.race([assetWarmup.then(()=>true),new Promise(resolve=>{warmupTimer=setTimeout(()=>resolve(false),18000);})]).finally(()=>clearTimeout(warmupTimer));
+    if(disposed||token!==generation)return;
     player.setMode(mode);player.setDye?.(dye);
     player.update(0,{moveX:0,moveZ:0,lookX:0,lookY:0,jump:false,sprint:false});
-    discovered=readDiscovery(); nearest=null;waypoint=null;message='';noticeUntil=0;
+    discovered=readDiscovery(); nearest=null;waypoint=null;message=fullyLoaded?'':'Some optional detail is still loading';noticeUntil=fullyLoaded?0:7;
+    if(!fullyLoaded)assetWarmup.then(()=>{if(!disposed&&token===generation&&active)notify('Optional material loading finished');}).catch(()=>{});
     if (sound) sound.setRegion(region);
     active=true; loading=false; fps=0;frameMean=0; elapsed=0; lastHUD=0; lastClock=0;
     ui.setLoading(false); hud();
@@ -160,17 +184,33 @@ function frame(stamp) {
   wakeLoop();
 }
 function capture() {
-  if (!active || !graphics) return;
-  try {
-    drawStill();
-    ui.canvas.toBlob(blob=>{
-      if(!blob){notify('Image export unavailable on this device.');return;}
-      const url=URL.createObjectURL(blob), a=document.createElement('a');
-      a.href=url;a.download='atlas-'+region+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'.png';
-      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  if (!active || !graphics || capturePending) return;
+  clearCapture();capturePending=true;
+  const serial=captureSerial,token=generation,city=region;
+  ui.setCaptureState?.('saving');
+  // Let the saving label paint, then make one deliberate GPU readback.
+  // Unlike async toBlob on some browser/driver combinations, toDataURL
+  // synchronously returns the completed frame; no pending encoder can leave
+  // the save button stuck indefinitely. This never runs in the game loop.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(serial!==captureSerial||token!==generation||!active)return;
+    const failed=()=>{if(serial===captureSerial){capturePending=false;ui.setCaptureState?.('idle');notify('Image export unavailable on this device.');}};
+    try {
+      if(!paused||!graphics.presentLastFrame?.())drawStill();
+      const png=ui.canvas.toDataURL('image/png');
+      if(!png.startsWith('data:image/png;base64,')){failed();return;}
+      const binary=atob(png.slice(png.indexOf(',')+1)),bytes=new Uint8Array(binary.length);
+      for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+      if(bytes.length<8||bytes[0]!==137||bytes[1]!==80||bytes[2]!==78||bytes[3]!==71){failed();return;}
+      if(serial!==captureSerial||token!==generation||!active)return;
+      capturePending=false;captureURL=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));
+      const filename='atlas-'+city+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'.png';
+      const link=ui.setCaptureState?.('ready',captureURL,filename);
+      if(link)link.click();
+      else {const a=document.createElement('a');a.href=captureURL;a.download=filename;document.body.append(a);a.click();a.remove();}
       notify('Photograph captured');
-    },'image/png');
-  } catch { notify('Image export unavailable on this device.'); }
+    } catch {failed();}
+  }));
 }
 async function setAudio(enabled) {
   audio=!!enabled;
@@ -186,10 +226,10 @@ async function setAudio(enabled) {
 }
 const ui=createUI({
   onStart:enter,onRegion:enter,
-  onQuality(preset){ qualitySelected=true;quality=oneOf(preset,QUALITIES,quality);graphics?.setQuality(quality);if(active&&paused){world.update(player.streamPosition||player.position,quality,0);drawStill();}hud(); },
-  onWeather(value){weather=oneOf(value,WEATHERS,weather);graphics?.setWeather(weather,{immediate:paused});if(active&&paused)drawStill();hud();},
-  onTime(value){if(Number.isFinite(Number(value))) { hour=clamp(Number(value),0,24)%24;graphics?.setTime(hour);if(active&&paused)drawStill();hud();}},
-  onCycle(value){cycle=!!value;hud();},
+  onQuality(preset){qualitySelected=preset!=='auto';quality=qualitySelected?oneOf(preset,QUALITIES,quality):(graphics?initialQuality(graphics):'high');graphics?.setQuality(quality);if(active&&paused){world.update(player.streamPosition||player.position,quality,0);drawStill();}hud(); },
+  onWeather(value){weatherSelected=true;weather=oneOf(value,WEATHERS,weather);graphics?.setWeather(weather,{immediate:paused});if(active&&paused)drawStill();hud();},
+  onTime(value){if(Number.isFinite(Number(value))) {timeSelected=true; hour=clamp(Number(value),0,24)%24;graphics?.setTime(hour);if(active&&paused)drawStill();hud();}},
+  onCycle(value){cycle=!!value;if(cycle)timeSelected=true;hud();},
   onDye(value){dye=oneOf(value,['default','amber','jade','plum'],dye);player?.setDye?.(dye);if(active&&paused)drawStill();hud();},
   onMode(value){mode=oneOf(value,MODES,mode);player?.setMode(mode);if(active&&paused){player.update(0,{});drawStill();}hud();},
   onPause:setPaused,

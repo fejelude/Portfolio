@@ -11,7 +11,7 @@ const { readFile, mkdir, stat, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { chromium, webkit } = require('playwright');
-const root=path.resolve(__dirname,'..'), engine=process.env.BROWSER||'chromium';
+const root=path.resolve(process.env.ATLAS_ROOT || path.join(__dirname,'..')), engine=process.env.BROWSER||'chromium';
 const out=process.env.ATLAS_OUTPUT||path.join(tmpdir(),'fejelude-atlas-evidence');
 const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{
@@ -57,7 +57,12 @@ async function menu(page){
   if(!await page.locator('#console').isVisible()) await page.locator('#field-menu').click();
 }
 async function resume(page){
-  if(await page.locator('#console').isVisible())await page.locator('#resume').click();
+  if(await page.locator('#console').isVisible()){
+    await page.locator('#resume').click();
+    // Dialog close fires asynchronously. Sending a key before the application
+    // has returned keyboard focus to the field can lose the first press.
+    await wait(page,()=>!window.__atlasSnapshot().paused&&document.activeElement===document.querySelector('#view'));
+  }
 }
 async function captureWorld(page,name){
   // Pause through the real field desk before capturing; continuous rendering
@@ -89,6 +94,102 @@ async function captureWorld(page,name){
   }
   await resume(page);
 }
+// Release evidence: use the actual game controls and unmodified canvas pixels.
+// Unlike the input smoke journey (Low, adaptive resolution), this waits for all
+// chunks and restores the selected preset at rest so native-size pixel crops
+// are comparable. These stills are not measurements of sustained frame rate.
+async function visualBenchmark(browser,origin){
+  const presets=(process.env.ATLAS_PRESETS||'high,ultra').split(',');
+  const cities=(process.env.ATLAS_CITIES||'tokyo,shanghai,seoul').split(',');
+  assert.ok(presets.every(p=>['low','medium','high','ultra'].includes(p)));
+  assert.ok(cities.every(c=>['tokyo','shanghai','seoul'].includes(c)));
+  const views=(process.env.ATLAS_VIEWS||'arrival').split(',');
+  assert.ok(views.length&&views.every(x=>['authored','arrival','street'].includes(x)));
+  for(const preset of presets)for(const city of cities){
+    const viewport={width:1280,height:800};
+    const context=await browser.newContext({viewport,deviceScaleFactor:1}),page=await context.newPage();
+    const errors=[],missing=[],diagnostics=[];page.setDefaultTimeout(90000);
+    console.log('Starting visual evidence',city,preset,views);
+    try{
+      await safeRoute(context,origin);
+      page.on('pageerror',e=>errors.push(e.message));
+      page.on('console',e=>{if(e.type()==='error'&&/shader error|program not valid|VALIDATE_STATUS false/i.test(e.text()))errors.push(e.text());});
+      page.on('response',r=>{if(r.status()>=400&&r.url().startsWith(origin+'/render/atlas/'))missing.push(r.status()+' '+r.url());});
+      page.on('console',e=>{if(e.type()==='error'||e.type()==='warning'){diagnostics.push(e.text());if(diagnostics.length>12)diagnostics.shift();}});
+      await page.goto(origin+'/render/atlas/');await page.locator('#seed').fill('20261225');
+      if(await page.locator('#arrival-quality').count())await page.locator('#arrival-quality').selectOption(preset);
+      await launch(page,city,'signature');
+      if((await snap(page)).quality!==preset){await menu(page);await page.locator('#quality').selectOption(preset);await resume(page);}
+      await wait(page,p=>{const s=window.__atlasSnapshot();return s.quality===p&&s.world.pendingChunks===0;},preset,180000);
+      await menu(page);await page.waitForLoadState('networkidle',{timeout:30000});
+      const gpu=await page.locator('#view').evaluate(c=>{
+        const gl=c.getContext('webgl2')||c.getContext('webgl'),x=gl.getExtension('WEBGL_debug_renderer_info');
+        return x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):'unreported';
+      });
+      async function save(view){
+        // Reapplying the user's selected quality resets adaptive resolution. It
+        // does not assert that this buffer/effect set is sustainable in motion.
+        const exportMethod=process.env.ATLAS_SAVE_METHOD||'canvas';
+        assert.ok(['canvas','download'].includes(exportMethod));
+        let png;
+        if(exportMethod==='canvas'){
+          // Read the actual app framebuffer in the SAME JS task as its normal
+          // quality-change/render handler, before a non-preserved GL buffer
+          // can clear. Never inject a scene, camera, light, texture or grade.
+          const uri=await page.locator('#quality').evaluate((control,p)=>{
+            control.value=p;control.dispatchEvent(new Event('change',{bubbles:true}));
+            return document.querySelector('#view').toDataURL('image/png');
+          },preset);
+          assert.ok(uri.startsWith('data:image/png;base64,'));
+          png=Buffer.from(uri.slice(uri.indexOf(',')+1),'base64');
+        }else await page.locator('#quality').selectOption(preset);
+        const s=await snap(page),name=view+'-'+city+'-'+preset;
+        assert.ok(s.paused&&s.active&&s.region===city&&s.quality===preset&&s.world.pendingChunks===0);
+        assert.equal(s.mode,view==='street'?'first':'third');assert.equal(s.seed,20261225);
+        if(view!=='authored'){assert.equal(s.hour,17);assert.equal(s.weather,'clear');assert.equal(s.cycle,false);}
+        console.log('Saving game frame',name,s.world.loadedChunks,s.graphics.drawCalls,s.graphics.triangles);
+        if(exportMethod==='download'){
+          const [download]=await Promise.all([page.waitForEvent('download',{timeout:120000}),page.locator('#capture').click({force:true})]);
+          png=await readFile(await download.path());
+        }
+        assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);
+        const w=png.readUInt32BE(16),h=png.readUInt32BE(20);
+        assert.equal(w,s.graphics.bufferWidth);assert.equal(h,s.graphics.bufferHeight);
+        if(preset==='high'||preset==='ultra'){assert.equal(w,viewport.width);assert.equal(h,viewport.height);}
+        assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
+        const report={view,city,preset,gpu,exportMethod,viewport,framebuffer:[w,h],file:label(name)+'.png',seed:s.seed,hour:s.hour,weather:s.weather,mode:s.mode,position:s.position,heading:s.cameraHeading,graphics:s.graphics,world:s.world,landmarks:s.landmarks.map(l=>l.id)};
+        await writeFile(path.join(out,label(name)+'.png'),png);
+        await writeFile(path.join(out,label(name)+'.json'),JSON.stringify(report,null,2)+'\n');
+        log('Visual evidence',report);
+      }
+      if(views.includes('authored'))await save('authored');
+      if(views.includes('arrival')||views.includes('street')){
+        const defaults=await snap(page);
+        if(defaults.weather!=='clear')await page.locator('#weather').selectOption('clear');
+        if(defaults.hour!==17)await page.locator('#hour').evaluate(el=>{el.value='17';el.dispatchEvent(new Event('input',{bubbles:true}));});
+        if(defaults.cycle)await page.locator('#cycle').selectOption('off');
+        // No movement since default arrival; reset to the exact bookmark for
+        // both revisions. Reset closes the dialog and returns camera control.
+        await page.locator('#reset').click();await wait(page,()=>!window.__atlasSnapshot().paused);await menu(page);
+        if(views.includes('arrival'))await save('arrival');
+      }
+      if(views.includes('street')){
+        const before=await snap(page);
+        await page.locator('#mode').selectOption('first');
+        await wait(page,()=>!window.__atlasSnapshot().paused&&document.activeElement===document.querySelector('#view'));
+        await page.keyboard.down('KeyW');
+        try{await wait(page,from=>{const p=window.__atlasSnapshot().position;return Math.hypot(p.x-from.x,p.z-from.z)>=1.25;},before.position,45000);}
+        finally{await page.keyboard.up('KeyW');}
+        // One 240-CSS-pixel drag across the real view (about 60 degrees),
+        // exposing a side street/facade instead of only a frontal beauty shot.
+        await page.mouse.move(560,420);await page.mouse.down();await page.mouse.move(800,420,{steps:4});await page.mouse.up();
+        await wait(page,h=>{let a=window.__atlasSnapshot().cameraHeading-h;return Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))>.55;},before.cameraHeading);
+        await wait(page,()=>window.__atlasSnapshot().world.pendingChunks===0);
+        await menu(page);await save('street');
+      }
+    }catch(e){console.error('Visual failure',city,preset,await snap(page).catch(()=>null),diagnostics,missing);throw e;}finally{await context.close();}
+  }
+}
 async function launch(page,city,character='signature'){
   await page.locator('[name="region"][value="'+city+'"]').check({force:true});
   await page.locator('#traveler').selectOption(character);
@@ -109,7 +210,7 @@ async function runDirectory(browser,origin){
     assert.ok(loads.every(u=>!u.includes('/atlas/')||!u.endsWith('.mjs')),'directory loaded Atlas code');
     await p.locator('a[href="/render/atlas/"]').click();
     await p.locator('#departure').waitFor({state:'visible'});
-    assert.ok(loads.every(u=>!u.includes('three-r160')&&!/\/atlas\/(graphics|world|player)\.mjs/.test(u)),'3D engine loaded before explicit entry');
+    assert.ok(loads.every(u=>!u.includes('three-r160')&&!/\/atlas\/(?:(graphics|world|player)\.mjs|assets\/|characters\/|lighting\/)/.test(u)),'3D engine loaded before explicit entry');
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await p.goto(origin+'/render/atlas',{waitUntil:'load'});
     await p.locator('#launch:enabled').waitFor();
@@ -133,6 +234,78 @@ async function runUnavailable(browser,origin){
     await screenshot(page,'no-webgl');log('WebGL disabled → readable recovery');
   }finally{await ctx.close();}
 }
+async function runAssetFallback(browser,origin){
+  const ctx=await browser.newContext(profile(false)),failed=new Set();
+  try{
+    const page=await ctx.newPage(),errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await ctx.route('**/*',r=>{
+      const url=new URL(r.request().url());
+      if(url.origin!==origin)return r.abort();
+      const file=url.pathname.split('/').pop();
+      if(['asphalt-color.webp','face.mesh'].includes(file)){
+        failed.add(file);return r.fulfill({status:404,body:'Unavailable in this network fixture'});
+      }
+      return r.continue();
+    });
+    await page.goto(origin+'/render/atlas/');
+    await page.locator('#arrival-quality').selectOption('low');await launch(page,'tokyo');
+    const s=await snap(page);
+    assert.deepEqual([...failed].sort(),['asphalt-color.webp','face.mesh']);
+    assert.ok(s.active&&s.graphics.drawCalls>0&&s.player.capePoints>10);
+    assert.deepEqual(errors,[]);
+    log('Missing surface and portrait → playable local fallbacks',{files:[...failed]});
+  }finally{await ctx.close();}
+}
+// Keep a real High/Ultra photo action in the suite without making a slow
+// software GPU read back six full 1280x800 production frames for this check.
+async function nativePhoto(browser,origin){
+  for(const [city,preset] of [['tokyo','high'],['shanghai','ultra']]){
+    const ctx=await browser.newContext({viewport:{width:640,height:400},deviceScaleFactor:1});
+    try{
+      await safeRoute(ctx,origin);const page=await ctx.newPage();page.setDefaultTimeout(90000);
+      await page.goto(origin+'/render/atlas/');
+      await page.locator('#arrival-quality').selectOption(preset);
+      await launch(page,city);await menu(page);
+      const s=await snap(page);assert.equal(s.quality,preset);
+      let automatic=null;page.on('download',d=>{automatic=d;});
+      await page.locator('#capture').click();
+      const link=page.locator('#capture-download');await link.waitFor({state:'visible',timeout:120000});
+      assert.ok((await link.getAttribute('href')).startsWith('blob:'));
+      // Auto-save can be blocked by browsers' user-activation rules. The real
+      // retained fallback link must be operable even after async PNG encoding.
+      const autoBeforeManual=!!automatic;
+      const [manual]=await Promise.all([page.waitForEvent('download',{timeout:60000}),link.click()]);
+      const png=await readFile(await manual.path());
+      assert.match(manual.suggestedFilename(),new RegExp('^atlas-'+city+'-.+\\.png$'));
+      assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);
+      assert.ok(png.length>10000);assert.ok(png.readUInt32BE(16)>300&&png.readUInt32BE(20)>180);
+      await writeFile(path.join(out,label('native-'+city+'-'+preset)+'.png'),png);
+      log('Native PNG + persistent fallback',{city,preset,buffer:[png.readUInt32BE(16),png.readUInt32BE(20)],bytes:png.length,automaticObservedBeforeManualClick:autoBeforeManual});
+    }finally{await ctx.close();}
+  }
+}
+async function runStalledAsset(browser,origin){
+  const ctx=await browser.newContext(profile(false)),page=await ctx.newPage();
+  let unblock;const gate=new Promise(resolve=>{unblock=resolve;});let intercepted=false,released=false;
+  try{
+    await ctx.route('**/*',async route=>{
+      const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();
+      if(u.pathname.endsWith('/asphalt-color.webp')){
+        intercepted=true;await gate;
+        // Context may already be gone after a failing assertion/timeout.
+        if(!ctx.pages().length)return;
+      }
+      return route.continue().catch(()=>{});
+    });
+    await page.goto(origin+'/render/atlas/');
+    await page.locator('#arrival-quality').selectOption('low');await launch(page,'tokyo');
+    const s=await snap(page);assert.ok(intercepted&&!released&&s.active&&s.graphics.drawCalls>0);
+    const lateImage=page.waitForResponse(r=>r.url().endsWith('/asphalt-color.webp')&&r.ok());
+    released=true;unblock();await lateImage;
+    log('Stalled optional scan → entered with fallback; late image request completed');
+  }finally{unblock();await ctx.close();}
+}
 async function runPhysics(browser,origin) {
   const ctx=await browser.newContext();try{
     const p=await ctx.newPage();await safeRoute(ctx,origin);await p.goto(origin+'/render/atlas/');
@@ -152,8 +325,20 @@ async function runPhysics(browser,origin) {
           for(const character of ['signature','heritage','street']){
             const actor=createPlayer(scene,cam,world,{region,character});
             try{
-              let cloth;
-              scene.traverse(obj=>{if(obj.isMesh&&obj.name.includes('jacquard mantle'))cloth=obj;});
+              await actor.ready;
+              let cloth,face,hands=0,eyes=0,groom;
+              scene.traverse(obj=>{
+                if(!obj.isMesh)return;
+                if(obj.name.includes('jacquard mantle'))cloth=obj;
+                if(obj.name==='Fitted face, ears and neck')face=obj;
+                if(obj.name==='Anatomical hand')hands++;
+                if(obj.name==='Eye')eyes++;
+                if(obj.name.startsWith('Strand groom'))groom=obj;
+              });
+              // Faces and strand cards arrive asynchronously. Testing before
+              // ready only verifies the primitive fallback, not shipped art.
+              if(!face||!groom||hands!==2||eyes!==2||!face.material.map||!groom.material.map)
+                throw Error('Detailed traveler did not assemble: '+region+'/'+character);
               if(!cloth)throw Error('Missing mantle: '+region+'/'+character);
               const before=cloth.geometry.attributes.position.array.slice();let peak=0;
               for(let i=0;i<100;i++){actor.update(1/60,{moveZ:1,sprint:true,jump:i===8});peak=Math.max(peak,actor.position.y);}
@@ -177,7 +362,7 @@ async function runPhysics(browser,origin) {
       assert.ok(v.deform&&v.finite&&v.freeDetached&&v.first,JSON.stringify(v));
     }
     assert.ok(results.literal);assert.equal(results.left,0);
-    log('Nine travelers: collision, jump, branded deforming cloth, first and free camera');
+    log('Nine travelers: fitted portraits and hands, collision, jump, branded deforming cloth, first and free camera');
   }finally{await ctx.close();}
 }
 async function play(browser,origin,touch){
@@ -314,8 +499,12 @@ async function play(browser,origin,touch){
     const launcher={chromium,webkit}[engine];assert.ok(launcher,'BROWSER must be chromium or webkit');
     const options=process.env.ATLAS_LAUNCH_JSON?JSON.parse(await readFile(process.env.ATLAS_LAUNCH_JSON,'utf8')):engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{};
     browser=await launcher.launch(options);
-    await runDirectory(browser,origin);await runUnavailable(browser,origin);await runPhysics(browser,origin);
     const scope=process.env.ATLAS_SCOPE;
+    if(scope==='visual'){await visualBenchmark(browser,origin);return;}
+    if(scope==='resilience'){await runAssetFallback(browser,origin);await runStalledAsset(browser,origin);return;}
+    if(scope==='stalled'){await runStalledAsset(browser,origin);return;}
+    if(scope==='native-photo'){await nativePhoto(browser,origin);return;}
+    await runDirectory(browser,origin);await runUnavailable(browser,origin);await runPhysics(browser,origin);
     if(scope==='portable'){
       const probe=await browser.newPage();
       let available;

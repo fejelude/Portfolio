@@ -1,0 +1,52 @@
+// Two nearest real, authored ceiling fixtures. Their positions remain attached
+// to world-space lamp geometry (no 'flashlight' that travels with the player).
+import * as T from '../../../js/vendor/three-r160.1.mjs';
+export function localPracticals(scene) {
+  const slots=Array.from({length:2},()=>{// A shielded awning fitting directs light down, not a point emitter
+    // radiating full intensity sideways into the window at its own height.
+    // A broad feathered cone still lights the pavement on both sides.
+    const light=new T.SpotLight(0xffb07e,0,8,1.08,.64,2);
+    light.name='Atlas · street practical';scene.add(light,light.target);return {light,source:null,destination:null};});
+  const p=new T.Vector3(),candidates=[];
+  let old=-Infinity;
+  function update(time,dt,camera,day,cover) {
+    if(time-old>.6||!dt){old=time;candidates.length=0;
+      scene.traverseVisible(o=>{
+        const fixtures=o.userData.atlasPracticals;if(!Array.isArray(fixtures))return;
+        o.updateWorldMatrix(true,false);
+        for(const source of fixtures){
+          const pos=p.set(source.x,source.y,source.z).applyMatrix4(o.matrixWorld);
+          const d=pos.distanceToSquared(camera.position);if(d>26*26)continue;
+          candidates.push({source,position:pos.clone(),d});
+        }
+      });
+      candidates.sort((a,b)=>a.d-b.d);const near=candidates.slice(0,2);
+      for(const s of slots){
+        const i=near.findIndex(c=>c.source===s.source);s.destination=i<0?null:near.splice(i,1)[0];
+      }
+      for(const s of slots)if(!s.destination)s.destination=near.shift()||null;
+    }
+    // A paper lantern at midday remains warm, but should not bleach
+    // the adjacent awning. Preserve the inverse-square physical falloff.
+    const exposure=.23+1.06*(1-day)+.21*cover;
+    for(const slot of slots){
+      const {light,destination}=slot;
+      // Fade out old location before reusing a slot: no interpolating a lamp
+      // straight across the street and no discontinuous shader program change.
+      const moving=destination?.source!==slot.source;
+      const f=dt?1-Math.exp(-dt*(moving?13:7)):1;
+      const target=moving||!destination?0:(destination.source.power||42)*exposure;
+      light.intensity+=(target-light.intensity)*f;
+      if(moving&&(!dt||light.intensity<.5)){
+        slot.source=destination?.source||null;light.intensity=0;
+        if(destination){
+          light.position.copy(destination.position);light.target.position.copy(destination.position);light.target.position.y-=3.;
+          light.color.set(destination.source.color||0xffb07e);
+          light.distance=destination.source.range||7;
+          if(!dt)light.intensity=(destination.source.power||42)*exposure;
+        }
+      }
+    }
+  }
+  return {update,get count(){return slots.filter(s=>s.light.intensity>1).length;},dispose(){for(const s of slots){scene.remove(s.light,s.light.target);s.light.dispose();}}};
+}
