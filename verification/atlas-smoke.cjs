@@ -71,6 +71,22 @@ async function captureWorld(page,name){
   assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);
   assert.ok(png.length>4000,'scene PNG should contain nontrivial pixel content');
   await writeFile(path.join(out,label(name)+'.png'),png);
+  if(name==='desktop-tokyo'){
+    // Implicit-LOD sampling at discontinuous tile coordinates once rendered
+    // opaque pavement black on WebKit. Console/PNG-header checks miss this.
+    // Measure the sunlit forecourt only (not skyline, UI or night scenes).
+    const blackShare=await page.evaluate(async source=>{
+      const img=new Image();img.src='data:image/png;base64,'+source;await img.decode();
+      const canvas=document.createElement('canvas');canvas.width=160;canvas.height=80;
+      const ctx=canvas.getContext('2d');
+      ctx.drawImage(img,img.naturalWidth*.04,img.naturalHeight*.55,img.naturalWidth*.92,img.naturalHeight*.30,0,0,160,80);
+      const a=ctx.getImageData(0,0,160,80).data;let black=0;
+      for(let i=0;i<a.length;i+=4)if(Math.max(a[i],a[i+1],a[i+2])<9)black++;
+      return black/(a.length/4);
+    },png.toString('base64'));
+    log('Daylit forecourt color check',{blackShare});
+    assert.ok(blackShare<.07,'unexpected black material across lit paving: '+blackShare);
+  }
   await resume(page);
 }
 async function launch(page,city,character='signature'){
@@ -258,6 +274,12 @@ async function play(browser,origin,touch){
       for(const [city,look] of [['shanghai','heritage'],['seoul','street']]){
         await selectNext(page,city,look);const s=await snap(page);
         assert.equal(s.player.character,look);assert.equal(s.landmarks.length,3);
+        if(city==='shanghai'){assert.equal(s.weather,'rain');assert.ok(s.hour>=20&&s.hour<21);}
+        // Capture each stop in useful light instead of keeping the earlier
+        // night/rain test conditions for every evidence image.
+        await menu(page);await page.locator('#weather').selectOption('clear');
+        await page.locator('#hour').evaluate((range,h)=>{range.value=String(h);range.dispatchEvent(new Event('input',{bubbles:true}));},city==='shanghai'?16.75:9.5);
+        await resume(page);
         await captureWorld(page,name+'-'+city);log('Switched destination',{city,look,stats:s.world});
       }
     }
@@ -298,7 +320,7 @@ async function play(browser,origin,touch){
       const probe=await browser.newPage();
       let available;
       try{available=await probe.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'));}finally{await probe.close();}
-      if(available)await play(browser,origin,true);
+      if(available){await play(browser,origin,false);await play(browser,origin,true);}
       else log('This WebKit host has no WebGL2; runtime 3D not verified');
     }else if(scope!=='fallback'){await play(browser,origin,false);await play(browser,origin,true);}
   }finally{

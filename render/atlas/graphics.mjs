@@ -132,23 +132,25 @@ function makeMaterials(field, env) {
           colorMod=`vec2 tile=vAtlasP.xz/vec2(.94,.55);tile.x+=.5*mod(floor(tile.y),2.);
             vec2 slab=floor(tile);
             vec2 luv=fract(tile);
-            float id=texture2D(atlasField,(slab+vec2(.5))/128.).r;
-            tile+=(grain.gb-.5)*.0025;
+            // Explicit arithmetic tile hash: an implicit-LOD texture lookup
+            // at discontinuous floor() coordinates produced invalid samples
+            // in some WebKit/ANGLE drivers. Keep derivatives on smooth UVs.
+            vec2 tileSeed=mod(slab,vec2(127.,113.));
+            float id=fract(dot(tileSeed,vec2(.3183099,.4142136))+tileSeed.x*tileSeed.y*.013271);
             float pits=smoothstep(.72,.95,detail.r)*(1.-smoothstep(1.,25.,length(vViewPosition)));
             float damp=smoothstep(.26,.81,grain.b*.60+grain.g*.24+id*.16);
             float rim=1.-smoothstep(.01,.028,min(min(luv.x,1.-luv.x),min(luv.y,1.-luv.y)));
             float salts=smoothstep(.50,.85,grain.g)*rim;
-            vec2 edge=(.5-abs(fract(tile)-.5))/max(fwidth(tile),vec2(.0001));
+            vec2 edge=(.5-abs(fract(tile)-.5))/max(fwidth(vAtlasP.xz/vec2(.94,.55)),vec2(.0001));
             float seam= smoothstep(.1,1.5,min(edge.x,edge.y));
             diffuseColor.rgb *= (.74+.19*grain.g+.12*detail.r+.15*id-.09*pits)*mix(.58,1.,seam);
             diffuseColor.rgb *= mix(vec3(1.026,.994,.944),vec3(.973,1.,1.038),id);
             diffuseColor.rgb *= 1.+.08*salts-atlasWet*(.13+.24*damp);
             diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.57,.61,.64),atlasSnow*(.16+.46*damp));`;
           roughMod='roughnessFactor = mix(roughnessFactor*(.79+.19*id),.24,atlasWet*damp);';
-          normalMod=`float relief=(.0035*grain.r+.0015*(seam-1.))*(1.-smoothstep(4.,22.,length(vViewPosition)));
-             vec3 dp1=dFdx(vViewPosition),dp2=dFdy(vViewPosition);vec3 r1=cross(dp2,normal),r2=cross(normal,dp1);
-             float det=dot(dp1,r1);
-             normal=normalize(max(abs(det),.000001)*normal+sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2));`;
+          // Do not differentiate a relief function containing fwidth():
+          // second-and mixed-order derivatives are undefined in GLSL.
+          normalMod='';
         } else if(name==='wood'){
           colorMod=`float fibres=.5+.5*sin((vAtlasP.y+.22*vAtlasP.z)*43.+grain.g*12.);
             float fade=1.-smoothstep(12.,35.,length(vViewPosition)); diffuseColor.rgb*=.86+.17*grain.g+.09*fibres*fade;`;
