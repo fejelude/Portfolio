@@ -4,6 +4,8 @@
  * https://diglib.eg.org/items/deb0a7a1-2ddf-496f-889a-fe0df1feeb73
  */
 import * as T from '../../js/vendor/three-r160.1.mjs';
+import {dressPortrait} from './characters/portrait.mjs';
+import {makeTextile,cutCloth,atelierDetails} from './characters/tailoring.mjs';
 const TAU=Math.PI*2, clamp=T.MathUtils.clamp;
 const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -55,54 +57,51 @@ function batch(node,mat) {
   function finish(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(normal,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(index);g.computeBoundingSphere();const m=new T.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;node.add(m);return m;}
   return {add,oval,box,strip,finish};
 }
-function capePrint(city,look,base,trim){
-  // All insignia, warp and weft, topstitching and lettering are printed into
-  // one UV texture: no floating labels and no external or installed webfont.
-  const canvas=document.createElement('canvas');canvas.width=384;canvas.height=512;
-  const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,384,512);
-  const g=ctx.createLinearGradient(0,0,384,512);g.addColorStop(0,'#04091a22');g.addColorStop(.4,'#17191600');g.addColorStop(1,'#04081977');ctx.fillStyle=g;ctx.fillRect(0,0,384,512);
-  for(let y=0;y<512;y+=3){ctx.fillStyle=y%2?'#00000017':'#ffffff11';ctx.fillRect(0,y,384,1);}
-  for(let x=0;x<384;x+=3){ctx.fillStyle=x%2?'#00000015':'#ffffff0d';ctx.fillRect(x,0,1,512);}
-  ctx.strokeStyle=trim;ctx.fillStyle=trim;ctx.lineWidth=3;ctx.globalAlpha=.78;
-  // Fold-line embroidery converges on the yoke without sitting under the wordmark.
-  ctx.beginPath();ctx.moveTo(16,18);ctx.bezierCurveTo(80,26,113,55,192,76);ctx.bezierCurveTo(271,55,304,26,368,18);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(16,24);ctx.bezierCurveTo(80,32,113,61,192,82);ctx.bezierCurveTo(271,61,304,32,368,24);ctx.stroke();
-  ctx.strokeRect(12,-6,360,504);ctx.lineWidth=1;ctx.strokeRect(19,-4,346,495);
-  ctx.setLineDash([3,4]);ctx.strokeRect(6,-6,372,510);ctx.setLineDash([]);
-  function line(pts){ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();}
-  // One original field mark per capital: rail threads, estuary, ascending ridge.
-  ctx.save();ctx.translate(192,154);ctx.lineWidth=2;
-  for(let j=0;j<3;j++){
-    if(city==='tokyo')line([[-31,-9+j*8],[-9,-9+j*8],[5,-23+j*8],[31,-23+j*8]]);
-    else if(city==='shanghai'){ctx.beginPath();ctx.moveTo(-30,-9+j*8);ctx.bezierCurveTo(-6,-30+j*8,6,13+j*8,30,-9+j*8);ctx.stroke();}
-    else line([[-33,13+j*4],[-12,-11+j*4],[-3,-3+j*4],[12,-22+j*4],[33,6+j*4]]);
-  }
-  ctx.restore();ctx.globalAlpha=1;ctx.font='600 47px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('fejelude',192,215);
-  ctx.globalAlpha=.72;ctx.lineWidth=2;line([[115,245],[177,245]]);line([[207,245],[269,245]]);line([[187,245],[192,240],[197,245],[192,250],[187,245]]);
-  for(let k=-1;k<12;k++){const x=k*42;line([[x,470],[x+21,456],[x+42,470]]);if(look==='heritage')line([[x,478],[x+21,464],[x+42,478]]);}
-  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=2;return tex;
-}
 function makeCape(parent,city,look,base,trim){
-  const W=11,H=15,N=W*H,raw=new Float32Array(N*3),last=new Float32Array(N*3),rest=new Float32Array(N*3),uv=new Float32Array(N*2),index=[];
+  const W=19,H=19,N=W*H,raw=new Float32Array(N*3),last=new Float32Array(N*3),rest=new Float32Array(N*3);
   const aa=[],bb=[],ll=[],kk=[];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const u=x/(W-1),t=y/(H-1),w=.212+.152*Math.sin(t*1.7),i=y*W+x,j=i*3;
-    raw[j]=(2*u-1)*w;raw[j+1]=1.433-t*(look==='heritage'?1.09:.99)-.070*(2*u-1)**2+.028*Math.cos(u*TAU)*t*t;
-    raw[j+2]=.177+.12*t+(.020+.026*t)*Math.cos(u*TAU*3)-.072*(2*u-1)**2;uv[i*2]=u;uv[i*2+1]=1-t;
-    if(y<H-1 && x<W-1){index.push(i,i+W,i+1,i+1,i+W,i+W+1);}
+    const u=x/(W-1),t=y/(H-1),i=y*W+x,j=i*3,cut=cutCloth(u,t,city,look);
+    raw[j]=cut[0];raw[j+1]=cut[1];raw[j+2]=cut[2];
   }
   rest.set(raw);last.set(raw);
   function link(a,b,k){aa.push(a*3);bb.push(b*3);ll.push(Math.hypot(raw[a*3]-raw[b*3],raw[a*3+1]-raw[b*3+1],raw[a*3+2]-raw[b*3+2]));kk.push(k);}
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(x<W-1)link(i,i+1,.92);if(y<H-1)link(i,i+W,.96);if(x<W-1&&y<H-1){link(i,i+W+1,.55);link(i+1,i+W,.55);}if(y<H-2)link(i,i+2*W,.18);if(x<W-2)link(i,i+2,.22);}
-  const g=new T.BufferGeometry(),attr=new T.BufferAttribute(raw,3).setUsage(T.DynamicDrawUsage);g.setAttribute('position',attr);g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();g.attributes.normal.setUsage(T.DynamicDrawUsage);g.boundingSphere=new T.Sphere(new T.Vector3(0,1,.25),1.6);
-  let tex=capePrint(city,look,base,trim);const mat=new T.MeshStandardMaterial({map:tex,roughness:.88,metalness:.015,side:T.DoubleSide});mat.forceSinglePass=true;
+  // Simulation pins and constraints need not carry the finer sewn-in
+  // pleats. Interpolate the cloth driver to a second mesh; offset the
+  // shell along its thickness to preserve construction folds after the
+  // coarse solver relaxes. Ordinary lighting produces the shadows.
+  const SW=49,SH=31,surf=new Float32Array(SW*SH*3),suv=new Float32Array(SW*SH*2),sindex=[];
+  const cell=new Uint16Array(SW*SH),fx=new Float32Array(SW*SH),fy=new Float32Array(SW*SH),crease=new Float32Array(SW*SH),ripple=new Float32Array(SW*SH);
+  for(let j=0;j<SH;j++)for(let i=0;i<SW;i++){
+    const n=j*SW+i,u=i/(SW-1),v=j/(SH-1),sx=u*(W-1),sy=v*(H-1),xx=Math.min(W-2,Math.floor(sx)),yy=Math.min(H-2,Math.floor(sy));
+    cell[n]=(yy*W+xx)*3;fx[n]=sx-xx;fy[n]=sy-yy;suv[n*2]=u;suv[n*2+1]=1-v;
+    // Four fan-shaped lines sweep away from the nape. Irregular spacing and
+    // a pair of local branching tension wrinkles avoid a corrugated tube.
+    const pleat=Math.cos(TAU*(3.33*u+.39*u*u+.105*Math.sin(v*4.4+u*2.6)-.10*v+.09));
+    const amp=(.017+.050*v)*(1-.30*Math.abs(u*2-1))*(1-Math.exp(-v*19));
+    const ridge=(pleat+.37*Math.cos(2*Math.acos(clamp(pleat,-1,1))+.20)+1.38)*.53;
+    const tuck=.013*Math.exp(-(((v-.119-(u-.49)**2*.86)/.054)**2))*Math.sin(u*12+v*6);
+    crease[n]=amp*ridge+tuck;ripple[n]=(.0037+.0062*v)*Math.sin(u*TAU*5.2+v*3.1)*v;
+    if(j<SH-1&&i<SW-1)sindex.push(n,n+SW,n+1,n+1,n+SW,n+SW+1);
+  }
+  function dressSurface(clock,speed){
+    const pulse=Math.sin(clock*2.2)*(.28+.14*Math.min(1,speed/5));
+    for(let n=0;n<cell.length;n++){const a=cell[n],x=fx[n],y=fy[n],j=n*3,c=a+W*3;
+      for(let k=0;k<3;k++){const top=raw[a+k]+(raw[a+3+k]-raw[a+k])*x,bot=raw[c+k]+(raw[c+3+k]-raw[c+k])*x;surf[j+k]=top+(bot-top)*y;}
+      surf[j+2]+=crease[n]+ripple[n]*pulse;
+      surf[j+1]-=crease[n]*.075;
+    }
+  }dressSurface(0,0);
+  const g=new T.BufferGeometry(),attr=new T.BufferAttribute(surf,3).setUsage(T.DynamicDrawUsage);g.setAttribute('position',attr);g.setAttribute('uv',new T.BufferAttribute(suv,2));g.setIndex(sindex);g.computeVertexNormals();g.attributes.normal.setUsage(T.DynamicDrawUsage);g.boundingSphere=new T.Sphere(new T.Vector3(0,1,.25),1.6);
+  const textile=makeTextile(T,city,look,base,trim),mat=textile.mat;
   const mesh=new T.Mesh(g,mat);mesh.name='fejelude · jacquard mantle';mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
   function integrate(h,time,speed,turn,vy,weather,legs){
     const rain=weather==='rain',snow=weather==='snow',calm=weather==='fog';
     const windStrength=rain?1.7:snow?1.22:calm?.46:1,drag=rain?.966:.978;
     for(let i=W;i<N;i++){
       const j=i*3,t=(i/W|0)/(H-1),x=raw[j],y=raw[j+1],z=raw[j+2],wind=Math.sin(time*1.7+t*5.8)*.60+Math.sin(time*3.1+x*9-t*2)*.23;
-      const ax=(rest[j]-x)*8+(wind*3.9*windStrength+turn*1.0)*t,ay=(rain?-6.1:-4.3)+(rest[j+1]-y)*4+t*speed*.43,az=(rest[j+2]-z)*9+t*(1.3+speed*(rain?1.85:2.4)+wind*.94*windStrength+Math.min(5,Math.abs(vy))*.55);
+      const ax=(rest[j]-x)*5+(wind*(3.8+2.1*(x+.2))*windStrength+turn*1.3)*t,ay=(rain?-6.1:-4.3)+(rest[j+1]-y)*4+t*speed*.43,az=(rest[j+2]-z)*9+t*(1.3+speed*(rain?1.85:2.4)+wind*.94*windStrength+Math.min(5,Math.abs(vy))*.55);
       raw[j]=x+(x-last[j])*drag+ax*h*h;raw[j+1]=y+(y-last[j+1])*drag+ay*h*h;raw[j+2]=z+(z-last[j+2])*drag+az*h*h;last[j]=x;last[j+1]=y;last[j+2]=z;
     }
     for(let iter=0;iter<3;iter++){
@@ -112,7 +111,7 @@ function makeCape(parent,city,look,base,trim){
         if(invA){raw[a]+=dx*k;raw[a+1]+=dy*k;raw[a+2]+=dz*k;}if(invB){raw[b]-=dx*k;raw[b+1]-=dy*k;raw[b+2]-=dz*k;}
       }
       for(let i=W;i<N;i++){
-        const j=i*3,x=raw[j],y=raw[j+1];let back=y>.65?.145-.07*Math.min(1,Math.abs(x)/.32):.115;
+        const j=i*3,x=raw[j],y=raw[j+1];let back=y>.65?.148*Math.sqrt(Math.max(0,1-(x/.211)**2))-.005:.109*Math.sqrt(Math.max(0,1-(x/.176)**2));
         // Project away from the animated leg, especially the trailing knee/shin in a sprint.
         if(y<legs[0]+.025&&Math.abs(Math.abs(x)-.089)<.090){
           const k=x<0?1:5,ky=legs[k],kz=legs[k+1],fy=legs[k+2],fz=legs[k+3];
@@ -124,11 +123,15 @@ function makeCape(parent,city,look,base,trim){
       }
     }
   }
-  let accum=0,t=0;
+  const q=new T.Vector3();let accum=0,t=0;
   return {points:N,setDye(id){
-    const [color,edge]=DYES[id]||[base,trim],next=capePrint(city,look,color,edge);
-    mat.map=next;tex.dispose();tex=next;
-  },update(dt,speed,turn,vy,weather,legs){accum+=Math.min(.075,dt);const step=1/60;let count=0;while(accum>=step&&count<5){accum-=step;t+=step;integrate(step,t,speed,turn,vy,weather,legs);count++;}if(count){attr.needsUpdate=true;g.computeVertexNormals();}},dispose(){tex.dispose();mat.dispose();}};
+    const [color,edge]=DYES[id]||[base,trim];textile.setDye(color,edge);
+  },update(dt,speed,turn,vy,weather,legs,shoulder){textile.setWeather(weather==='rain');
+    // Shoulder pins follow the actual ribcage (including its rest weight shift,
+    // counterturn and stride). The loose sections lag; they are not parented.
+    for(let x=0;x<W;x++){const j=x*3;q.fromArray(rest,j).applyMatrix4(shoulder);
+      raw[j]=last[j]=q.x;raw[j+1]=last[j+1]=q.y;raw[j+2]=last[j+2]=q.z;}
+    accum+=Math.min(.075,dt);const step=1/60;let count=0;while(accum>=step&&count<5){accum-=step;t+=step;integrate(step,t,speed,turn,vy,weather,legs);count++;}if(count){dressSurface(t,speed);attr.needsUpdate=true;g.computeVertexNormals();}},dispose(){textile.dispose();}};
 }
 function traveler(root,region,look){
   const [ink,coat,thread,skin,hair]=THEMES[region][look],dark='#20222b',sole='#292831';
@@ -164,7 +167,7 @@ function traveler(root,region,look){
     else{torso.strip(thread,[-.161,.392,-.085],[-.045,.374,-.124],.006);torso.strip(thread,[.161,.392,-.085],[.045,.374,-.124],.006);}
   }
   for(const side of [-1,1]){torso.oval(thread,.147*side,.414,.088,.020,.024,.012);torso.strip(ink,[.143*side,.412,.085],[.170*side,.33,.104],.010);}
-  torso.finish();skirt.finish();
+  const coatFallback=[torso.finish(),skirt.finish()],shoeFallback=[];
   const face=batch(head,mat);
   face.add(loft([[-.062,.061,.059,.007],[.044,.066,.07,.007]]),skin);
   face.add(loft([[.012,.043,.055,-.035],[.031,.073,.084,-.024],[.064,.088,.092,-.019],[.115,.100,.096,-.011],[.170,.101,.091,-.006],[.214,.089,.084],[.241,.051,.055]],22),skin);
@@ -199,7 +202,7 @@ function traveler(root,region,look){
   }else if(heritage){face.oval(hair,0,.251,.040,.047,.043,.046);face.add(loft([[.223,.10,.089],[.236,.098,.089]]),ink);if(region==='shanghai')face.strip(thread,[-.078,.251,.044],[.085,.255,.047],.004);}
   else if(street){face.add(loft([[.162,.105,.105,.001],[.172,.112,.111,.001],[.229,.103,.102],[.262,.070,.073],[.277,.027,.036]]),ink);if(region!=='seoul')face.oval(ink,0,.176,-.11,.091,.010,.057,-.08);else face.add(loft([[.165,.111,.109,.002],[.198,.11,.108,.002]]),coat);}
   else if(region==='seoul')face.oval(hair,0,.174,.094,.06,.056,.073);
-  face.finish();
+  const faceFallback=face.finish();
   const legs=[],arms=[];
   for(const side of [-1,1]){
     const thigh=group(hip,side*.089,-.03,0),shin=group(thigh,0,-.405,0),shoe=group(shin,0,-.376,0);
@@ -211,7 +214,7 @@ function traveler(root,region,look){
     foot.add(loft([[-.070,.062,.127,-.045],[-.052,.066,.130,-.045],[-.029,.062,.121,-.042],[.001,.058,.079,-.018],[.041,.052,.054,.006]]),dark);
     foot.add(loft([[-.071,.063,.128,-.045],[-.056,.067,.131,-.045]]),sole);
     if(!heritage)for(let j=0;j<3;j++)foot.strip(thread,[-.025,-.002-j*.006,-.052-j*.021],[.025,-.002-j*.006,-.052-j*.021],.002);
-    top.finish();lower.finish();foot.finish();legs.push({thigh,shin,shoe,side});
+    coatFallback.push(top.finish(),lower.finish());shoeFallback.push(foot.finish());legs.push({thigh,shin,shoe,side});
     const arm=group(chest,side*.185,.391,0),elbow=group(arm,side*.015,-.244,0),hand=group(elbow,0,-.230,0);
     const sleeve=batch(arm,mat),cuff=batch(elbow,mat),palm=batch(hand,mat),sleeveW=heritage?.081:.062;
     sleeve.add(loft([[-.251,sleeveW*.79,.061],[-.189,sleeveW*.95,.067],[-.074,sleeveW*1.2,.085],[-.017,sleeveW*1.27,.083],[.029,sleeveW*.83,.057]]),coat);
@@ -219,10 +222,12 @@ function traveler(root,region,look){
     cuff.add(loft([[-.237,heritage?.083:.044,heritage?.072:.044],[-.208,heritage?.086:.046,heritage?.074:.049]]),ink);
     sleeve.strip(thread,[side*sleeveW,.003,-.009],[side*sleeveW*.98,-.15,-.018],.004);
     palm.oval(skin,0,-.047,-.004,.030,.063,.026);palm.oval(skin,-side*.024,-.041,-.018,.015,.029,.015,.32);
-    sleeve.finish();cuff.finish();palm.finish();arms.push({arm,elbow,hand,side});
+    coatFallback.push(sleeve.finish(),cuff.finish());const palmMesh=palm.finish();arms.push({arm,elbow,hand,side,palmMesh});
   }
+  const portrait=dressPortrait({rig,hip,chest,head,faceFallback,arms,legs,coatFallback,shoeFallback,region,look,skin,thread});
+  const atelier=atelierDetails(T,{rig,hip,chest,head,arms,legs,region,look,ink,coat,thread});
   const cape=makeCape(rig,region,look,ink,thread);
-  return {rig,hip,chest,head,arms,legs,cape,dispose(){rig.removeFromParent();rig.traverse(o=>o.geometry?.dispose());cape.dispose();mat.dispose();}};
+  return {rig,hip,chest,head,arms,legs,cape,portrait,atelier,ready:portrait.ready,dispose(){portrait.dispose();atelier.dispose();rig.removeFromParent();rig.traverse(o=>o.geometry?.dispose());cape.dispose();mat.dispose();}};
 }
 /** Build and control a traveler. Input frame deltas for look are CSS pixels.
  * jump is edge-triggered in walking modes. In free camera jump/down fly up/down.
@@ -240,6 +245,12 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
   const stampMap=new T.CanvasTexture(stamp),shadowMaterial=new T.MeshBasicMaterial({map:stampMap,color:0x182028,transparent:true,depthWrite:false,opacity:.30,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),shadowMesh=new T.Mesh(new T.PlaneGeometry(1,1),shadowMaterial);
   const shadowNormal=new T.Vector3(),up=new T.Vector3(0,1,0),attitude=new T.Quaternion(),shadowYaw=new T.Quaternion(),shadowFloor=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2);
   shadowMesh.name='Traveler contact';shadowMesh.renderOrder=1;scene.add(shadowMesh);
+  // Split broad body occlusion from the short high-density patch immediately
+  // beneath each sole. A raised foot must not leave a still-dark decal.
+  const soles=[-1,1].map(side=>{const m=shadowMaterial.clone();m.opacity=.8;
+    const o=new T.Mesh(shadowMesh.geometry,m);o.name='Sole contact '+side;o.renderOrder=2;scene.add(o);return o;});
+  const solePoint=new T.Vector3();
+  const coatShoulder=new T.Matrix4(),chestBind=new T.Matrix4().makeTranslation(0,-.945,0);
   let dye='default',clothLegs=new Float32Array(9);let model=traveler(actor,city,look),yaw=0,pitch=.18,bodyYaw=0,time=0,phase=0,walk=0,vertical=0,grounded=true,jumpWasDown=false,snap=true,coyote=.1,jumpBuffer=0,boom=3.55;
   const stepInto=(x,z)=>!world.collides(x,z,.225)&&world.groundHeight(x,z)-position.y<.39;
   const groundAt=()=>world.groundHeight(position.x,position.z);
@@ -258,24 +269,31 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
     if(disposed)return;world=nextWorld;const c=validCity(nextRegion),l=validLook(id);
     if(c!==city||l!==look){city=c;look=l;model.dispose();model=traveler(actor,city,look);if(dye!=='default')model.cape.setDye(dye);}
     const spawn=world.spawn;position.set(spawn.x,spawn.y,spawn.z);position.y=groundAt();vel.set(0,0,0);vertical=0;grounded=true;coyote=.1;jumpBuffer=0;jumpWasDown=false;walk=0;phase=0;
-    bodyYaw=0;actor.rotation.y=0;yaw=0;pitch=.18;mode='third';actor.visible=true;snap=true;boom=3.55;
+    yaw=Number.isFinite(spawn.yaw)?spawn.yaw:0;bodyYaw=-yaw-.095;actor.rotation.y=bodyYaw;pitch=.18;mode='third';actor.visible=true;snap=true;boom=3.55;
     update(0,{});
   }
   function animate(dt,speed,turn,weather){
     const m=model;walk=damp(walk,Math.min(1,speed/2),9,dt);const pace=Math.min(1,speed/5.6);
     // World-space step frequency follows walk speed; stand gently over the planted foot.
     phase+=dt*(3.1+speed*1.72)*walk;const cycle=Math.sin(phase),bounce=(.018+.023*pace)*walk;
-    const breath=Math.sin(time*2.45)*.005*(1-walk),hipY=.88+breath-bounce*(.55+.45*Math.cos(phase*2));
-    m.hip.position.y=hipY;m.hip.rotation.y=cycle*.080*walk;m.hip.rotation.z=-cycle*.033*walk;
-    m.chest.rotation.y=-cycle*.139*walk;m.chest.rotation.x=-.06*pace+.013*Math.sin(time*1.82)*(1-walk);
+    const resting=1-walk,breath=Math.sin(time*1.58)*.0036*resting;
+    const hipY=.881+breath-bounce*(.55+.45*Math.cos(phase*2));
+    // Contrapposto: weight shifts over the stance leg, while the frame of
+    // the head counters the hips. Opposite arms pass with an elbow-led delay.
+    m.hip.position.x=.023*cycle*walk+.022*resting;
+    m.chest.rotation.z=.028*cycle*walk+.012*resting;
+    m.chest.position.z=-.008*pace;
+    m.head.rotation.x=.013*Math.sin(time*.88)*resting-.014*Math.cos(phase*2)*walk;
+    m.hip.position.y=hipY;m.hip.rotation.y=cycle*.086*walk+.124*resting;m.hip.rotation.z=-cycle*.033*walk-.034*resting;
+    m.chest.rotation.y=-cycle*.139*walk-.106*resting;m.chest.rotation.x=-.071*pace+(.026+.010*Math.sin(time*1.68))*resting;
     m.head.rotation.y=cycle*.049*walk+Math.sin(time*.63)*.05*(1-walk);m.head.rotation.z=cycle*.02*walk;
     for(let k=0;k<2;k++){
       const leg=m.legs[k],arm=m.arms[k],p=phase+k*Math.PI;
       // Swing leg clears pavement; stance leg extends to the actual surface.
-      const reach=(.174+.072*pace)*walk,z=-Math.sin(p)*reach,lift=Math.max(0,Math.cos(p))**1.4*(.073+.09*pace)*walk;
+      const reach=(.174+.072*pace)*walk,z=-Math.sin(p)*reach+leg.side*.047*resting,lift=Math.max(0,Math.cos(p))**1.4*(.073+.09*pace)*walk;
       const wx=position.x+Math.cos(bodyYaw)*leg.side*.089+Math.sin(bodyYaw)*z,wz=position.z-Math.sin(bodyYaw)*leg.side*.089+Math.cos(bodyYaw)*z;
       const terrain=grounded?clamp(world.groundHeight(wx,wz)-position.y,-.085,.115):0;
-      const down=grounded?hipY-.03-.074-.008-lift-terrain:.61+.043*leg.side;
+      const down=grounded?hipY-.03-.071-lift-terrain:.61+.043*leg.side;
       const strideZ=grounded?z:.044*leg.side;
       const a=.405,b=.376,d=clamp(Math.hypot(down,strideZ),Math.abs(a-b)+.001,a+b-.001);
       const knee=-Math.acos(clamp((d*d-a*a-b*b)/(2*a*b),-1,1));
@@ -285,10 +303,12 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
       const j=1+k*4,upper=leg.thigh.rotation.x,lower=upper+leg.shin.rotation.x;
       clothLegs[0]=hipY-.03;clothLegs[j]=clothLegs[0]-.405*Math.cos(upper);clothLegs[j+1]=-.405*Math.sin(upper);
       clothLegs[j+2]=clothLegs[j]-.376*Math.cos(lower);clothLegs[j+3]=clothLegs[j+1]-.376*Math.sin(lower);
-      arm.arm.rotation.x=damp(arm.arm.rotation.x,grounded?-.68*Math.sin(p)*walk*(.55+.5*pace):-.29+leg.side*.15,10,dt);
-      arm.arm.rotation.z=leg.side*(.12+.03*Math.cos(p)*walk);arm.elbow.rotation.x=.15+pace*.58+Math.max(.0,-Math.sin(p))*.24*walk;
+      arm.arm.rotation.x=damp(arm.arm.rotation.x,grounded?-.68*Math.sin(p)*walk*(.55+.5*pace)+(.07+.082*leg.side)*resting:-.29+leg.side*.15,10,dt);
+      arm.arm.rotation.z=leg.side*(.120+.025*Math.cos(p)*walk+.008*Math.sin(time*.75)*resting);
+      arm.elbow.rotation.x=.12+.13*(1-leg.side)*resting+pace*.61+Math.max(0,-Math.sin(p-.24))*.23*walk;
+      arm.hand.rotation.x=-.06-.12*pace+Math.cos(p-.28)*.095*walk;arm.hand.rotation.z=leg.side*(.060+.035*walk*Math.sin(p));
     }
-    if(actor.visible)m.cape.update(dt,speed,turn,vertical,weather,clothLegs);
+    if(actor.visible){m.portrait.update(time,walk);m.atelier.update(time,walk,cycle,turn);m.hip.updateMatrix();m.chest.updateMatrix();coatShoulder.multiplyMatrices(m.hip.matrix,m.chest.matrix).multiply(chestBind);m.cape.update(dt,speed,turn,vertical,weather,clothLegs,coatShoulder);}
   }
   function placeCamera(dt){
     const alpha=snap?1:1-Math.exp(-12*dt);
@@ -300,7 +320,13 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
       aim.copy(camera.position).addScaledVector(forward,10);camera.lookAt(aim);snap=false;return;
     }
     target.set(position.x,position.y+1.09,position.z);
-    const distance=mode==='photo'?4.25:3.55,cp=Math.cos(pitch),dx=-Math.sin(yaw)*cp,dy=Math.sin(pitch),dz=Math.cos(yaw)*cp;
+    // A small right-shoulder offset creates foreground/subject/background
+    // separation. Suppress it at walls; photo mode remains centered.
+    const lateral=mode==='third'?.33:0,sx=Math.cos(yaw)*lateral,sz=Math.sin(yaw)*lateral;
+    let shifted=!!lateral;
+    for(let j=1;shifted&&j<=3;j++)if(world.collides(target.x+sx*j/3,target.z+sz*j/3,.19))shifted=false;
+    if(shifted){target.x+=sx;target.z+=sz;}
+    const distance=mode==='photo'?4.25:3.21,cp=Math.cos(pitch),dx=-Math.sin(yaw)*cp,dy=Math.sin(pitch),dz=Math.cos(yaw)*cp;
     let maxBoom=distance;
     // Sweep the boom against walkable space, rather than reveal building interiors.
     for(let d=.32;d<=distance+.24;d+=.25){const l=Math.min(d,distance),x=target.x+dx*l,z=target.z+dz*l;
@@ -341,14 +367,27 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
     }
     jumpWasDown=!!input.jump;
     const ground=groundAt(),gap=Math.max(0,position.y-ground),spread=1+Math.min(1.2,gap*.6);
-    shadowMesh.position.set(position.x,ground+.009,position.z);shadowMesh.scale.set(.58*spread,.50*spread,1);
+    shadowMesh.position.set(position.x,ground+.020,position.z);shadowMesh.scale.set(.65*spread,.56*spread,1);
     shadowNormal.set(world.groundHeight(position.x-.08,position.z)-world.groundHeight(position.x+.08,position.z),.16,world.groundHeight(position.x,position.z-.08)-world.groundHeight(position.x,position.z+.08)).normalize();
     shadowMesh.quaternion.copy(attitude.setFromUnitVectors(up,shadowNormal)).multiply(shadowYaw.setFromAxisAngle(up,bodyYaw)).multiply(shadowFloor);
     shadowMaterial.opacity=.45/(1+gap*3.8);shadowMesh.visible=actor.visible;
-    animate(dt,mode==='first'||mode==='third'?Math.hypot(vel.x,vel.z):0,turn,input.weather);placeCamera(dt);
+    animate(dt,mode==='first'||mode==='third'?Math.hypot(vel.x,vel.z):0,turn,input.weather);
+    for(let i=0;i<soles.length;i++){const o=soles[i],shoe=model.legs[i].shoe;o.visible=actor.visible;if(!o.visible)continue;
+      // The pelvis can tilt after the leg-target solve. Settle heel/ball
+      // against the actual surface in stance (never pull a swing foot down).
+      shoe.position.y=-.376;shoe.localToWorld(solePoint.set(0,-.069,-.115));
+      const ball=solePoint.y-world.groundHeight(solePoint.x,solePoint.z);
+      shoe.localToWorld(solePoint.set(0,-.069,.034));
+      const lowest=Math.min(ball,solePoint.y-world.groundHeight(solePoint.x,solePoint.z));
+      if(grounded&&lowest<.035)shoe.position.y+=clamp((.003-lowest)*(1-T.MathUtils.smoothstep(lowest,.018,.035)),-.018,.021);
+      shoe.localToWorld(solePoint.set(0,-.065,-.040));
+      const h=world.groundHeight(solePoint.x,solePoint.z),lift=Math.max(0,solePoint.y-h);
+      o.position.set(solePoint.x,h+.021,solePoint.z);o.quaternion.copy(shadowMesh.quaternion);
+      o.scale.set(.182+lift*.18,.295+lift*.2,1);o.material.opacity=.77*Math.exp(-lift*18);
+    }placeCamera(dt);
   }
   reset(world,city,look);
-  return {position,get streamPosition(){return mode==='free'?camera.position:position;},update,setCharacter,setDye,setMode,reset,
-    stats:()=>({region:city,character:look,dye,mode,speed:Math.hypot(vel.x,vel.z),grounded,verticalSpeed:vertical,heading:bodyYaw,capePoints:model.cape.points}),
-    dispose(){if(disposed)return;disposed=true;model.dispose();actor.removeFromParent();shadowMesh.removeFromParent();shadowMesh.geometry.dispose();shadowMaterial.dispose();stampMap.dispose();}};
+  return {position,get ready(){return model.ready;},get streamPosition(){return mode==='free'?camera.position:position;},update,setCharacter,setDye,setMode,reset,
+    stats:()=>({region:city,character:look,dye,mode,speed:Math.hypot(vel.x,vel.z),grounded,verticalSpeed:vertical,heading:bodyYaw,capePoints:model.cape.points,portrait:model.portrait.state.face,wardrobe:model.portrait.state.coat}),
+    dispose(){if(disposed)return;disposed=true;model.dispose();actor.removeFromParent();shadowMesh.removeFromParent();for(const o of soles){o.removeFromParent();o.material.dispose();}shadowMesh.geometry.dispose();shadowMaterial.dispose();stampMap.dispose();}};
 }
