@@ -1,0 +1,507 @@
+{
+  "note": "Runtime assets only. See the relative provenance page or manifest for original author, license and transformations. Hashes refer to shipped bytes, not source downloads.",
+  "provenance": {
+    "surfaces": "surfaces/manifest.json",
+    "props": "props/manifest.json",
+    "foliage": "foliage/README.md",
+    "storefronts": "storefronts/PROVENANCE.md"
+  },
+  "files": [
+    {
+      "path": "foliage/blossom.webp",
+      "bytes": 124418,
+      "sha256": "2c3e9ec2fc1e14de36edd072fb15dfa7ff42237ca14ab25a6f6a5cfd1b1e5e93",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "foliage/broadleaf.webp",
+      "bytes": 89712,
+      "sha256": "ba418d3d7d61e21eb2e6f8050275b4e9f4d1e3fc4aac2875cdbb9909b3d8600b",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/cabinet-arm.webp",
+      "bytes": 52820,
+      "sha256": "cb1c60ba74892f443f1e45a0790696baed3457312ec865ac84a6a8d8953f56b9",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "props/cabinet-color.webp",
+      "bytes": 32554,
+      "sha256": "3d5b5e8e6b8d197602a9f5c56c84d756e6ee4ebd6fe606ff8bac02c4fbda381c",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/cabinet-normal.jpg",
+      "bytes": 51724,
+      "sha256": "198422b9909fb2a66255b195cb2ba79215ba884dfa57db90a2d273f9811f6732",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/cabinet.mesh",
+      "bytes": 142564,
+      "sha256": "f683bf9462a5409a428ba3c45fe29b7aa63a7462c7984f9eeee7024e0967491f"
+    },
+    {
+      "path": "props/planter-arm.webp",
+      "bytes": 27866,
+      "sha256": "4ac9978bd8c3d5f4b544fbcd488051647ce35b3c47da828191413786974ef366",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "props/planter-color.webp",
+      "bytes": 35464,
+      "sha256": "b354f742ebecc6eb8fef8756d34ecc828b4552ed032030614fdc846d428c2556",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/planter-normal.jpg",
+      "bytes": 61641,
+      "sha256": "16e995f0c0e32c60de6b3f8ce293ce780428452f0045101e1edbedbf90a978be",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/planter.mesh",
+      "bytes": 78108,
+      "sha256": "32b87c30641a37947dd35842f16ca224a8bfe27afae4cd4331a4f33d66e01958"
+    },
+    {
+      "path": "storefronts/curtainwall-upper-orm.png",
+      "bytes": 1066,
+      "sha256": "8ff62188d473551095c383d0b80ff2c5fcc07977bc84435244129d2054b5de11",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/curtainwall-upper.jpg",
+      "bytes": 98644,
+      "sha256": "413f783fda7d70e21f1d70f1ae7ee58bf2d27bff3346a5808ffe4e6d47e16b3b",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/seoul-hanok-cafe-orm.png",
+      "bytes": 954,
+      "sha256": "4caf7803aaa751fa45515b736fb7a8c20d1bc922267ddd3dff3697f91fb2fb6d",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/seoul-hanok-cafe.jpg",
+      "bytes": 153231,
+      "sha256": "511191f309836be16e2110ffecd784f2b67381c8e215ad5f35204ce2c8cb4d1a",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/seoul-upper-orm.png",
+      "bytes": 1328,
+      "sha256": "902916559a33143222bb524bfc540625759cbed0d83d1aeeba4321a23aeac6ed",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/seoul-upper.jpg",
+      "bytes": 136361,
+      "sha256": "d273f042f7a51f8ceb32ad2e37f877ea7bc668f86023f10013de5ff26de02a8a",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/shanghai-shikumen-orm.png",
+      "bytes": 941,
+      "sha256": "ee5ecc7918e317eab7f3c0704009834f6fbf8194886aeef38c1771c0f3d5cc6d",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/shanghai-shikumen.jpg",
+      "bytes": 180550,
+      "sha256": "a92c6442bbbf23d815a9ced7942a28ad5c942e32cee857da077c3ba71f6d6c76",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/shanghai-upper-orm.png",
+      "bytes": 1312,
+      "sha256": "613bde7dbe5518dbf4b8e3ebd3580203ca83910c024ce0c39fca12b378ec924c",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/shanghai-upper.jpg",
+      "bytes": 186991,
+      "sha256": "cf16fb5e3d00787dc85dcaf200e38e5c5a214df21b616093840c2bfd35758f5a",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/tokyo-izakaya-orm.png",
+      "bytes": 1224,
+      "sha256": "c2752550c9d079621533446c211ad61b39429d7a24500aade1bf7a82d595281f",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/tokyo-izakaya.jpg",
+      "bytes": 148728,
+      "sha256": "64f68de0dead9569d8060a59906e17dcae8e9133ee41feecc16bc15e9fec254e",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/tokyo-market-orm.png",
+      "bytes": 1597,
+      "sha256": "ffe1c943e7fcd0901f51e5f92210dbffd5ade656536d357b08f4e4d115fa1f69",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/tokyo-market.jpg",
+      "bytes": 142573,
+      "sha256": "8fc0e3c964a2696a5affe3b52675a822f3c6e00e6169da10383ba688b08be5ed",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "storefronts/tokyo-upper-orm.png",
+      "bytes": 1442,
+      "sha256": "b346d03135f7a250a0575a953f09b82a9b6157b41c2db0b7c50870e02bb9a9a1",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "storefronts/tokyo-upper.jpg",
+      "bytes": 152770,
+      "sha256": "83a0b4bbfb13a1758d1f1490aa9132c0d723284ec4b3dfa456424e507f619218",
+      "sizePx": [
+        640,
+        640
+      ]
+    },
+    {
+      "path": "surfaces/asphalt-arm.webp",
+      "bytes": 94710,
+      "sha256": "6bc6654380c9b0d2c9dbc66a2fcd718b92fb7e63c41fb15e7cac903f153f2cb7",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/asphalt-color.webp",
+      "bytes": 349392,
+      "sha256": "8c7f84cdb988710abc58ea8584e799ba693aae347873feb9db55324f6ddfe5da",
+      "sizePx": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "path": "surfaces/asphalt-normal.jpg",
+      "bytes": 72743,
+      "sha256": "6e671e5c1bf7b5b568845f6895b38fe2aec8fdaecf7fefcb32bc4aa5fb0fd04c",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/bark-arm.webp",
+      "bytes": 140004,
+      "sha256": "35132d3fa5675f736af45bb7a7f16355c6cb87b4972817fbb47f70980ccf6995",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/bark-color.webp",
+      "bytes": 79978,
+      "sha256": "c06dc3c61c691752bbf8ec55e879bb49e802b06f13285c0b91a2b66415380dd5",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/bark-normal.jpg",
+      "bytes": 135196,
+      "sha256": "ab23d860baac999f01af4bf03c3335306a2d90e8c68b4f33766dc7ddbbf81b9c",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/brick-arm.webp",
+      "bytes": 143686,
+      "sha256": "1fa4e41aada60908f65f8e4c33b05ab7ca2dc44ed1dfdf50a2e8d4ec30fcf93d",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/brick-color.webp",
+      "bytes": 179500,
+      "sha256": "0f712ad6f107d70e682fb55504537de97c8467b7cd98f973a884eefaad312924",
+      "sizePx": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "path": "surfaces/brick-normal.jpg",
+      "bytes": 118903,
+      "sha256": "a74f200d6cde9b0073debd600de4800a4d7b1bcd4e693bb53a5f92516f8ecc47",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/facade-arm.webp",
+      "bytes": 101050,
+      "sha256": "dfa978a683152e8274920db68cbcd778ecd79392f4c8ab5ec681fb26e80aa2c7",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/facade-color.webp",
+      "bytes": 18274,
+      "sha256": "6413e86b8c10aaa8005bd19ccd2a7c0496034c4528f53e3675d501bbdffa5130",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/facade-normal.jpg",
+      "bytes": 120389,
+      "sha256": "393496e768481cc1f9f99f0f5519280a7ab1bdb9b25d7b0a7d86901796f79ac7",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/iron-arm.webp",
+      "bytes": 92940,
+      "sha256": "bbce77e79e3592af811d6e6c5eff2c27e348d399d4332ba560518f4bd79c65db",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/iron-color.webp",
+      "bytes": 58254,
+      "sha256": "1c0c3c59cb17450616d8647bb2be8f1c70672290e162926d342682139a4f6fab",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/iron-normal.jpg",
+      "bytes": 54764,
+      "sha256": "81d1c8a7db891f0900e586daf6036620eeb58c2aee633faee00c6bfc86e77cf8",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/pavers-arm.webp",
+      "bytes": 161466,
+      "sha256": "aea1eadc7ef7fbe55a22f0fc70dcefb76c303f07edd4cb922d68a2b8b36421ad",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/pavers-color.webp",
+      "bytes": 220112,
+      "sha256": "5bfb935cebb5bca95c3a08bf1a72ee48889f99511efcef36b2461c32892b936c",
+      "sizePx": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "path": "surfaces/pavers-normal.jpg",
+      "bytes": 99749,
+      "sha256": "0fa559f9d06031a239eda3e2b9246a64a8b9a6f0ac7ddbd11a5785bcaf1c0ed2",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/plaster-arm.webp",
+      "bytes": 76284,
+      "sha256": "8facacc4202612a04ec49f777e1b6c7f41f188e11afa2c55f186bb54517834f5",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/plaster-color.webp",
+      "bytes": 45670,
+      "sha256": "7ec6ffe0b5fd5eaf83b2fe7ca1cbbae6d097b8a9ece73638fac0bf7eb2850294",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/plaster-normal.jpg",
+      "bytes": 48855,
+      "sha256": "eb7150a86f818cfbbf02a2623937dc39e9d19c4bc8b56133b62458ac3fff8ce9",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/roof-arm.webp",
+      "bytes": 149588,
+      "sha256": "d040b14fa5480f85280bb142a799257d187077b127d0fe0d51d63c322876c670",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/roof-color.webp",
+      "bytes": 80496,
+      "sha256": "145990fbbc39f00880f086d87cab352f4bd82ba25183fecabb77a142a3146803",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/roof-normal.jpg",
+      "bytes": 106553,
+      "sha256": "79907ca2c13fb17cd2d5aedc4fbca9d287260e3cd57fe19251c01e1246f52549",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/stone-arm.webp",
+      "bytes": 23342,
+      "sha256": "e184d6859f0961565bd72121778a66d1cdda38082daab2d6b4a6f6374d7af4fd",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "surfaces/stone-color.webp",
+      "bytes": 81112,
+      "sha256": "c44f22a78ec0d554280b15d632928f2a68a6f87c4f412df656552b5f452925ad",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/stone-normal.jpg",
+      "bytes": 76856,
+      "sha256": "32c6de4a146cee21c5ccb6f3b3f20f671d2c997428e1a87a57f762e643c02741",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/wood-arm.webp",
+      "bytes": 117876,
+      "sha256": "406e890d00fbae743d32c02ab3553efdce2df8807decfb959a6dc47f965e771e",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/wood-color.webp",
+      "bytes": 46736,
+      "sha256": "524867d7a751453c4319bd3fd95afa32b66490cb7084d17453f7e67e3d015c98",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/wood-normal.jpg",
+      "bytes": 53944,
+      "sha256": "64c5efe7d5d6e3685ee733ab600c17e2c6c2ddfb954a850ef9b11f360588acd8",
+      "sizePx": [
+        512,
+        512
+      ]
+    }
+  ]
+}
