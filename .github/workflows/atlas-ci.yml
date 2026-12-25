@@ -8,6 +8,7 @@ on:
       - 'js/vendor/three-r160.1.mjs'
       - 'tests/atlas.test.mjs'
       - 'tests/atlas-assets.test.mjs'
+      - 'tests/atlas-economy.test.mjs'
       - 'verification/atlas-smoke.cjs'
       - '.github/workflows/atlas-ci.yml'
 permissions:
@@ -33,7 +34,7 @@ jobs:
           node-version: '24'
       - name: Verify local asset manifests
         run: node render/atlas/assets/verify.mjs
-      - run: node --test tests/atlas.test.mjs tests/atlas-assets.test.mjs render/atlas/characters/rig.test.mjs tests/render-integration.test.mjs tests/render-gateway.test.mjs
+      - run: node --test tests/atlas.test.mjs tests/atlas-assets.test.mjs tests/atlas-economy.test.mjs render/atlas/characters/rig.test.mjs tests/render-integration.test.mjs tests/render-gateway.test.mjs
       - run: npm install --no-save --package-lock=false playwright@1.62.1
       - run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
       - run: node verification/atlas-smoke.cjs

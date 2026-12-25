@@ -8,7 +8,7 @@ const WEATHERS = ['clear', 'rain', 'snow', 'fog'];
 const MODES = ['third', 'first', 'free', 'photo'];
 let graphics, world, player, sound, engineModules, animation = 0, generation = 0;
 let active = false, paused = true, loading = false, disposed = false;
-let captureURL='',capturePending=false,captureSerial=0;
+let captureURL='',capturePending=false,captureSerial=0,economyShown=false;
 let region = 'tokyo', character = 'signature', seed = 20261225;
 let qualitySelected=false, weatherSelected=false, timeSelected=false;
 const ARRIVALS={tokyo:{hour:17,weather:'clear'},shanghai:{hour:18,weather:'rain'},seoul:{hour:16.25,weather:'clear'}};
@@ -132,7 +132,7 @@ async function enter(nextRegion,nextCharacter,nextSeed) {
     discovered=readDiscovery(); nearest=null;waypoint=null;message=fullyLoaded?'':'Some optional detail is still loading';noticeUntil=fullyLoaded?0:7;
     if(!fullyLoaded)assetWarmup.then(()=>{if(!disposed&&token===generation&&active)notify('Optional material loading finished');}).catch(()=>{});
     if (sound) sound.setRegion(region);
-    active=true; loading=false; fps=0;frameMean=0; elapsed=0; lastHUD=0; lastClock=0;
+    active=true; loading=false; economyShown=false;fps=0;frameMean=0; elapsed=0; lastHUD=0; lastClock=0;
     ui.setLoading(false); hud();
     await frameAfter();
     if (disposed || token!==generation) return;
@@ -173,6 +173,8 @@ function frame(stamp) {
     world.update(focus,quality,dt);
     if(cycle){hour=(hour+dt/25)%24; if(elapsed-lastClock>.15){graphics.setTime(hour);lastClock=elapsed;}}
     graphics.update(raw,focus);
+    world.setEconomy?.(!!graphics.economyActive);
+    if(graphics.economyActive&&!economyShown){economyShown=true;notify('Economy rendering enabled for this device');}
     graphics.render();
     if(sound){const motor=player.stats();sound.update(graphics.camera,player.position,weather,motor.grounded ? motor.speed || 0 : 0,dt,world.landmarks,mode);}
     if(elapsed-lastHUD>.14) {
@@ -226,7 +228,7 @@ async function setAudio(enabled) {
 }
 const ui=createUI({
   onStart:enter,onRegion:enter,
-  onQuality(preset){qualitySelected=preset!=='auto';quality=qualitySelected?oneOf(preset,QUALITIES,quality):(graphics?initialQuality(graphics):'high');graphics?.setQuality(quality);if(active&&paused){world.update(player.streamPosition||player.position,quality,0);drawStill();}hud(); },
+  onQuality(preset){qualitySelected=preset!=='auto';quality=qualitySelected?oneOf(preset,QUALITIES,quality):(graphics?initialQuality(graphics):'high');graphics?.setQuality(quality);world?.setEconomy?.(false);economyShown=false;if(active&&paused){world.update(player.streamPosition||player.position,quality,0);drawStill();}hud(); },
   onWeather(value){weatherSelected=true;weather=oneOf(value,WEATHERS,weather);graphics?.setWeather(weather,{immediate:paused});if(active&&paused)drawStill();hud();},
   onTime(value){if(Number.isFinite(Number(value))) {timeSelected=true; hour=clamp(Number(value),0,24)%24;graphics?.setTime(hour);if(active&&paused)drawStill();hud();}},
   onCycle(value){cycle=!!value;if(cycle)timeSelected=true;hud();},

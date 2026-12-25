@@ -127,7 +127,7 @@ function builder(kit,waterMaterial) {
   // These shared textures are owned by the renderer, never by an individual district.
   const surfacesByType=new Map();
   const pbr=cat=>{if(!kitSurface[cat]||!kit?.maps||!Object.hasOwn(SURFACE_LIBRARY,kitSurface[cat]))return null;if(!surfacesByType.has(cat))surfacesByType.set(cat,kit.maps(kitSurface[cat]));return surfacesByType.get(cat);};
-  const group=new T.Group(), bins=new Map(), owned=[],colliders=[], signs=[],leases=[],surfaces=[];
+  const group=new T.Group(), bins=new Map(), owned=[],colliders=[], signs=[],leases=[],surfaces=[],switchable=[];let economy=false;
   const add=(geo,cat,color,x,y,z,sx=1,sy=1,sz=1,rot=0,q=null)=>{
     if(!geo.attributes.position.count)return;
     let bin=bins.get(cat);if(!bin)bins.set(cat,bin={p:[],n:[],c:[],i:[],uv:[]});
@@ -149,6 +149,13 @@ function builder(kit,waterMaterial) {
       }else{const ux=Math.abs(V2.x),uy=Math.abs(V2.y),uz=Math.abs(V2.z),factor=cat==='brick'?.39:cat==='wood'?.65:.70;
         const spans=source?.span;bin.uv.push((ux>uz&&ux>uy?V.z:V.x)*(spans?1/spans[0]:factor),(uy>ux&&uy>uz?V.z:V.y)*(spans?1/spans[1]:factor));}
 
+    }
+    const alt=geo.userData?.economyIndex;
+    if(alt&&!bin.econ)bin.econ=bin.i.slice();
+    if(bin.econ){
+      if(alt)for(let i=0;i<alt.length;i++)bin.econ.push(start+alt[i]);
+      else if(idx)for(let i=0;i<idx.count;i++)bin.econ.push(start+idx.getX(i));
+      else for(let i=0;i<p.count;i++)bin.econ.push(start+i);
     }
     if(idx)for(let i=0;i<idx.count;i++)bin.i.push(start+idx.getX(i));
     else for(let i=0;i<p.count;i++)bin.i.push(start+i);
@@ -213,6 +220,15 @@ function builder(kit,waterMaterial) {
         m.customProgramCacheKey=()=> 'atlas-branch-hemisphere-v2';
       }
       const mesh=new T.Mesh(g,m);mesh.name='Atlas · '+cat;mesh.castShadow=!['glow','glazing','bulb','water','contact'].includes(cat);mesh.receiveShadow=cat!=='contact';group.add(mesh);owned.push(g);if(m!==waterMaterial)owned.push(m);
+      if(bin.econ){
+        // The alternate geometry references the same immutable vertex data.
+        // Only the topology index is independent; material/shadow shader
+        // variants, bounding volumes and collision are unchanged on Low.
+        const low=new T.BufferGeometry();
+        for(const [key,attribute] of Object.entries(g.attributes))low.setAttribute(key,attribute);
+        low.setIndex(bin.econ);low.boundingSphere=g.boundingSphere.clone();
+        switchable.push({mesh,full:g,low});owned.push(low);
+      }
     }
     // One atlas and draw for all lettering on this landmark. Node builds geometry without DOM.
     if(signs.length&&typeof document!=='undefined'){
@@ -255,7 +271,10 @@ function builder(kit,waterMaterial) {
         group.add(new T.Mesh(geom,mat));owned.push(geom,mat,tx);
       }
     }
-    return {group,colliders,floorHeight,dispose(){group.removeFromParent();for(const res of owned)res.dispose();for(const key of leases)releaseMap(key);leases.length=0;group.clear();}};
+    return {group,colliders,floorHeight,setEconomy(value){
+      value=!!value;if(value===economy)return;economy=value;
+      for(const lod of switchable)lod.mesh.geometry=value?lod.low:lod.full;
+    },dispose(){group.removeFromParent();for(const res of owned)res.dispose();for(const key of leases)releaseMap(key);leases.length=0;group.clear();}};
   }
   return {add,box,cyl,orb,beam,hit,sign,finish,floor,inlay};
 }
@@ -330,7 +349,7 @@ function roof(b,x,z,w,d,y,rise,colr=C.tile,yaw=0,curve=.32){
     const pz=side<2?sign*hd*(1-r):u*hd*(1-r);
     return transform(px,y+rise*r*(.61+.39*r)+curve*(1-r)**2*Math.abs(u)**3+h,pz);
   };
-  const pos=[],normTint=[],uv=[],idx=[],parts=(side)=>Math.max(5,Math.round((side<2?w:d)/.288));
+  const pos=[],normTint=[],uv=[],idx=[],lowIdx=[],parts=(side)=>Math.max(5,Math.round((side<2?w:d)/.288));
   const rib=(u,n)=>{const f=((u+1)*.5*n)%1;
     return .055*Math.cos(f*Math.PI*2)+.028*Math.max(0,Math.cos(f*Math.PI*2));};
   for(let side=0;side<4;side++){
@@ -351,6 +370,14 @@ function roof(b,x,z,w,d,y,rise,colr=C.tile,yaw=0,curve=.32){
     }
     for(let j=0;j<rows.length-1;j++)for(let i=0;i<nu;i++){let a=last+j*(nu+1)+i,c=a+nu+1;
       if(side===0||side===3)idx.push(a,a+1,c,a+1,c+1,c);else idx.push(a,c,a+1,a+1,c,c+1);}
+    // Low economy retains every ridge/valley cross-section, the complete
+    // perimeter and pitch, but samples shared seam vertices only once per
+    // course. The original dense rolled tile geometry is restored on high.
+    const rsel=[0];for(let r=2;r<rows.length-1;r+=2)rsel.push(r);rsel.push(rows.length-1);
+    for(let j=0;j<rsel.length-1;j++)for(let i=0;i<nu;i+=2){
+      const a=last+rsel[j]*(nu+1)+i,dd=last+rsel[j+1]*(nu+1)+i,c=a+2,f=dd+2;
+      if(side===0||side===3)lowIdx.push(a,c,dd,c,f,dd);else lowIdx.push(a,dd,c,c,dd,f);
+    }
     const segs=10;for(let j=0;j<segs;j++){
       const l=j/segs*2-1,r=(j+1)/segs*2-1,p=profile(l,0,side,-.058),q=profile(r,0,side,-.058);
       b.beam(...p,...q,.15,'#534535','wood',.164,true);
@@ -376,7 +403,7 @@ function roof(b,x,z,w,d,y,rise,colr=C.tile,yaw=0,curve=.32){
       const u=(i+.45)/tiles*2-1;let p=profile(u,0,side,-.176),q=profile(u,.34,side,-.17);b.beam(...p,...q,.094,'#81664d','wood',.090,true);
     }
   }
-  const g=quadGeometry(pos,idx);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(normTint,3));b.add(g,'ceramic',colr,0,0,0);g.dispose();
+  const g=quadGeometry(pos,idx);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(normTint,3));g.userData.economyIndex=lowIdx;b.add(g,'ceramic',colr,0,0,0);g.dispose();
   const p=profile(-1,1,0,.035),q=profile(1,1,0,.035);b.beam(...p,...q,.231,'#666a65','ceramic');
 }
 function posts(b,x,z,w,d,h,colr=C.wood){

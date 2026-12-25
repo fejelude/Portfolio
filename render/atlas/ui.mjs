@@ -197,7 +197,7 @@ export function createUI(callbacks={}){
     }else $('needle').hidden=true;
     text($('nearest'),near?.name?near.name+(Number.isFinite(dist)?' · '+bearing+Math.round(dist)+' m':''):'Explore the district');
     $('field-note').hidden=!state.message; if(state.message)text($('field-note'),state.message);
-    if(Number.isFinite(state.fps))text($('frame-readout'),'FRAME RATE  '+Math.round(state.fps)+' FPS');
+    if(Number.isFinite(state.fps))text($('frame-readout'),'FRAME RATE  '+Math.round(state.fps)+' FPS'+(state.graphics?.economyActive?' · LOW / ECONOMY':'') );
     if(state.message){announce(state.message);}
   }
   function setCaptureState(status,url='',filename=''){

@@ -4,6 +4,7 @@ import * as T from '../../js/vendor/three-r160.1.mjs';
 import {localPracticals} from './lighting/practicals.mjs';
 import {capturedSky} from './lighting/captured-sky.mjs';
 import {createSurfaces} from './lighting/surfaces.mjs';
+import {lowEconomyMonitor} from './lighting/low-economy.mjs';
 import {createAtlasAssetKit} from './asset-loader.mjs';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -188,15 +189,17 @@ export function createGraphics(canvas) {
   const shLight=new T.LightProbe(skyRig.diffuseSH,1);
   shLight.name='ATLAS · low-tier incident sky radiance';scene.add(shLight);shLight.visible=false;
   const reflective=[materials.water,materials.glass,materials.metal,materials.road,materials.sidewalk,materials.windowLit];
+  const economy=lowEconomyMonitor();
   let envPolicy=null,prevProbe=undefined;
   function applyEnvironment(){
-    skyRig.sync();const tex=skyRig.texture;
+    skyRig.sync(!economy.active);const tex=skyRig.texture;
     const compact=quality==='low'||!tex;
     shLight.visible=compact&&skyRig.loaded;
-    if(prevProbe===tex&&envPolicy===compact)return;
-    envPolicy=compact;prevProbe=tex;scene.environment=compact?null:tex;
+    const policy=economy.active?'economy':compact?'compact':'full';
+    if(prevProbe===tex&&envPolicy===policy)return;
+    envPolicy=policy;prevProbe=tex;scene.environment=compact?null:tex;
     for(const m of reflective){
-      const explicit=compact?tex:null;
+      const explicit=compact&&!economy.active?tex:null;
       if(m.envMap!==explicit){m.envMap=explicit;m.needsUpdate=true;}
     }
   }
@@ -217,14 +220,16 @@ export function createGraphics(canvas) {
   function resize(w=canvas.clientWidth||canvas.parentElement?.clientWidth||1,h=canvas.clientHeight||canvas.parentElement?.clientHeight||1) {
     if(disposed) return;
     const cfg=QUALITY[quality]; w=clamp(Math.round(w)||1,1,16384);h=clamp(Math.round(h)||1,1,16384);
-    const dpr=clamp(Math.min(globalThis.devicePixelRatio||1,cfg.dpr,Math.sqrt(cfg.pixels/(w*h)))*autoScale,.32,2);
+    const usual=Math.min(globalThis.devicePixelRatio||1,cfg.dpr,Math.sqrt(cfg.pixels/(w*h)))*autoScale;
+    const dpr=economy.active?clamp(Math.min(usual,.60,Math.sqrt(145000/(w*h))),.22,.60):clamp(usual,.32,2);
     if(width===w&&height===h&&Math.abs(dpr-bufferRatio)<.008) return;
     replay=false;width=w;height=h;bufferRatio=dpr;renderer.setDrawingBufferSize(w,h,dpr);
     camera.aspect=w/h;camera.updateProjectionMatrix();fxU.pixelScale.value=dpr;
   }
   function setQuality(value) {
     if(!Object.hasOwn(QUALITY,value)||disposed) return;
-    quality=value;replay=false;
+    quality=value;replay=false;economy.reset();practicals.setEnabled(true);
+    materials.metal.metalness=.83;
     // Even Low keeps local contact shadows and a roughness-filtered light probe.
     // Reduce refresh frequency and footprint instead of erasing material identity.
     envTick=1;
@@ -240,6 +245,20 @@ export function createGraphics(canvas) {
       const n=Math.floor(cfg.particles*obj.userData.count);obj.geometry.setDrawRange(0,obj===rain?n-n%2:n);
     }
     camera.far=cfg.range;camera.updateProjectionMatrix();autoScale=1;externalScale=false;stable=0;frameAvg=1/60;resize();
+  }
+  function enterEconomy(){
+    // Low can still overload a software GPU. Preserve the photographic
+    // surfaces, static/procedural contact cues and sky irradiance; remove
+    // extra scene traversals and per-fragment lighting/shadow work instead.
+    renderer.shadowMap.enabled=false;renderer.shadowMap.needsUpdate=false;
+    sun.castShadow=false;lastShadow=-1;
+    if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+    practicals.setEnabled(false);
+    materials.metal.metalness=.38; // retain readable metal without specular IBL
+    for(const obj of [rain,snow]){
+      const n=Math.floor(.035*obj.userData.count);obj.geometry.setDrawRange(0,obj===rain?n-n%2:n);
+    }
+    envTick=1;replay=false;resize();
   }
   function setResolutionScale(value) {
     if(!Number.isFinite(value)) return;
@@ -278,6 +297,11 @@ export function createGraphics(canvas) {
     hemi.intensity=(.28+.24*high)*daylight+.13*darkness+cover*.18+skyFill;
     sun.color.copy(sunTone.copy(gold).lerp(ivory,high).lerp(moon,darkness));
     sun.intensity=(2.85+2.05*high)*daylight*(1.-cover*.89)+.20*darkness;
+    if(economy.active){
+      // Without the shadow map, do not pour a full direct sun into occluded
+      // awnings. Scanned AO and authored contact meshes remain intact.
+      sun.intensity*=.55;hemi.intensity+=.12*daylight;
+    }
     renderer.toneMappingExposure=.98+evening*.085+darkness*.39;
     materials.lamp.emissiveIntensity=.68+2.65*darkness+cover*.36;
     materials.windowLit.emissiveIntensity=.38+1.66*darkness+cover*.15;
@@ -287,6 +311,7 @@ export function createGraphics(canvas) {
   function update(dt, playerPosition) {
     if(disposed) return;
     const raw=Number.isFinite(dt)?clamp(dt,0,1):0;
+    if(quality==='low'&&!economy.active&&economy.sample(raw))enterEconomy();
     replay=false;stillFrame=raw===0;const step=Math.min(.12,raw);age+=step;fxU.clock.value=age;
     if(sun.castShadow && (step===0||age-lastShadow>(quality==='ultra'?.065:quality==='high'?.095:quality==='low'?.31:.16))){
       renderer.shadowMap.needsUpdate=true;lastShadow=age;
@@ -311,8 +336,8 @@ export function createGraphics(canvas) {
     // Hysteresis: ignore initialization stalls and dropped/background frames;
     // lower drawing resolution before destabilizing simulation or world LOD.
     if(raw>0 && frames>2){frameAvg+=(raw-frameAvg)*.065;stable+=Math.min(raw,.25);}
-    if(!externalScale&&frames>12&&stable>2.1&&frameAvg>1/34&&autoScale>(quality==='low'?.53:.66)){autoScale=Math.max(quality==='low'?.53:.66,autoScale-.095);stable=0;resize();}
-    else if(!externalScale&&stable>8&&frameAvg<1/56&&autoScale<1){autoScale=Math.min(1,autoScale+.04);stable=0;resize();}
+    if(!economy.active&&!externalScale&&frames>12&&stable>2.1&&frameAvg>1/34&&autoScale>(quality==='low'?.53:.66)){autoScale=Math.max(quality==='low'?.53:.66,autoScale-.095);stable=0;resize();}
+    else if(!economy.active&&!externalScale&&stable>8&&frameAvg<1/56&&autoScale<1){autoScale=Math.min(1,autoScale+.04);stable=0;resize();}
   }
   // Local river/wet-pavement reflections, not a full-screen post effect. Skip the
   // second view outdoors away from a wet plane, in lower presets, and on an
@@ -439,7 +464,8 @@ export function createGraphics(canvas) {
   function stats(){return {photographicSky:skyRig.loaded,skyCaptures:skyRig.count,practicals:practicals.count,quality,region,weather,hour,frames,drawCalls:mainCalls+reflectionDraws,obscurance:aoActive,reflectionActive:fxU.riverGain.value>0,reflectionDraws,triangles:mainTris,
     textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries,frameMs:Math.round(frameAvg*10000)/10,
     pixelRatio:bufferRatio,bufferWidth:canvas.width,bufferHeight:canvas.height,webgl2:renderer.capabilities.isWebGL2,
-    probe:!!skyRig.texture,irradianceMode:shLight.visible?'SH9 / selective specular':'full material IBL',shadowSize:sun.castShadow?sun.shadow.mapSize.x:0,wetness};}
+    probe:!economy.active&&!!skyRig.texture,irradianceMode:shLight.visible?(economy.active?'SH9 / diffuse economy':'SH9 / selective specular'):'full material IBL',shadowSize:sun.castShadow?sun.shadow.mapSize.x:0,wetness,
+    economyActive:economy.active,economySamples:economy.samples};}
   function dispose(){
     if(disposed)return;disposed=true;
     for(const obj of [rain,snow]){obj.geometry.dispose();obj.material.dispose();scene.remove(obj);}
@@ -447,5 +473,5 @@ export function createGraphics(canvas) {
     for(const m of Object.values(materials))m.dispose();sun.shadow.dispose();renderer.dispose();
   }
   setQuality('high');relight();update(0,camera.position);
-  return {scene,camera,renderer,materials,get ready(){return Promise.all([skyRig.ready,kit.ready]);},setRegion,setQuality,setResolutionScale,setWeather,setTime,update,render,presentLastFrame,resize,dispose,stats};
+  return {scene,camera,renderer,materials,get economyActive(){return economy.active;},get ready(){return Promise.all([skyRig.ready,kit.ready]);},setRegion,setQuality,setResolutionScale,setWeather,setTime,update,render,presentLastFrame,resize,dispose,stats};
 }

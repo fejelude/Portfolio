@@ -339,10 +339,10 @@ function drawTree(batch,region,c,x,z,scale,k){
   };
   const lean=(rn(2)-.5)*.38,leanZ=(rn(7)-.5)*.35;
   limb(0,0,0,lean,2.35,leanZ,.39,trunk);
-  for(let j=0;j<6;j++){
+  for(let j=0;j<(batch.economy?3:6);j++){
     const a=j*2.39996+rn(3)*3.6,rr=j===5?.62:1.08+.59*rn(j+9),dx=Math.cos(a)*rr,dz=Math.sin(a)*rr,cy=(j===5?4.72:3.45)+.57*rn(j+16);
     limb(lean,1.63+.12*j,leanZ,dx*.63,cy-.58,dz*.63,.18,trunk);limb(dx*.63,cy-.58,dz*.63,dx,cy+.07,dz,.105,trunk);
-    for(let t=0;t<3;t++){
+    for(let t=0;t<(batch.economy?2:3);t++){
       const phase=a+t*2.39996,ex=dx+.41*Math.cos(phase),ez=dz+.41*Math.sin(phase),sz=.78+.33*rn(j*6+t+30);
       const col=batch.useScannedFoliage?pick(['#e3e1b4','#cacc9a','#ece7bf','#d1d2ae'],rn(j*6+t+62)):pick(c.trees,rn(j*6+t+62));
       batch.put('leaves','spray',x+ex*scale,y+(cy+.17*t)*scale,z+ez*scale,sz*scale,sz*scale,sz*scale,col,.27*Math.sin(phase),phase,.24*Math.cos(phase));
@@ -392,10 +392,10 @@ function pavementSample(r,c,x,z){
   if(du+dv<1)return (1-du-dv)*e(0,0)+du*e(1,0)+dv*e(0,1);
   return (du+dv-1)*e(1,1)+(1-dv)*e(1,0)+(1-du)*e(0,1);
 }
-function buildBlock(ctx,ix,iz,detail,lite=false){
-  const {region,c,seed,mats}=ctx,geo=lite?ctx.geoLite:ctx.geo, plan=planParcels(region,c,seed,ix,iz), group=new T.Group();
+function buildBlock(ctx,ix,iz,detail,lite=false,economy=false){
+  const {region,c,seed,mats}=ctx,geo=economy?ctx.geoEco:lite?ctx.geoLite:ctx.geo, plan=planParcels(region,c,seed,ix,iz), group=new T.Group();
   const B=batchBuilder(group,geo,mats),ox=ix*BLOCK,oz=iz*BLOCK,h=(x,z)=>elevation(region,x,z),pave=(x,z)=>h(x,z)+CURB,detailNear=detail===0;
-  B.useScannedFoliage=!!mats.leaves.userData.photoLeaf;
+  B.useScannedFoliage=!!mats.leaves.userData.photoLeaf;B.economy=economy;
   const a=HALF_ROAD, xx=ox+26,zz=oz+26;
   if(plan.type==='river')B.surface('road',ox,oz,ox+52,oz+52,h,3);
   else{
@@ -431,7 +431,7 @@ function buildBlock(ctx,ix,iz,detail,lite=false){
       }
     }
     if(plan.type==='court'||plan.type==='grove'){
-      if(plan.type==='court')group.userData.atlasPracticals=buildLanes(B,region,siteId(ix,iz),ox,oz,detail,elevation,CURB,contact,type=>!!geo['scan-'+type],lite);
+      if(plan.type==='court')group.userData.atlasPracticals=buildLanes(B,region,siteId(ix,iz),ox,oz,detail,elevation,CURB,contact,type=>!!geo['scan-'+type],lite,economy);
       if(plan.type==='grove') B.surface('grass',ox+9,oz+9,ox+43,oz+43,(x,z)=>pave(x,z)+.022,3);
       const trees=plantSites(plan.type,region);
       for(const [sx,sz] of trees){
@@ -449,7 +449,7 @@ function buildBlock(ctx,ix,iz,detail,lite=false){
         }
       }
     }else{
-      plan.lots.forEach((p,k)=>drawBuilding(B,p,region,c,detail,k));
+      plan.lots.forEach((p,k)=>drawBuilding(B,p,region,c,economy&&detail===1?2:detail,k));
       if(detail<2)for(const [sx,sz] of plantSites(plan.type,region))drawTree(B,region,c,ox+sx,oz+sz,.67+.18*noise(seed,ix,iz),ix+iz+sx);
     }
     if(region==='tokyo'&&mod(iz+1,6)===0)drawRail(B,region,ox,oz,detailNear);
@@ -644,7 +644,7 @@ function makeLife(scene,region,c,seed,geo,mats,blocked){
     }
     for(const o of pending){o.instanceMatrix.needsUpdate=true;o.instanceColor.needsUpdate=true;}
   }
-  return {update:frame,ready,dispose(){dead=true;for(const o of pending)o.dispose();for(const g of [...nearGeo,...Object.values(vehicle),...Object.values(crowdGeom),...Object.values(cityLOD)])g.dispose();for(const m of [skinMat,groomMat,...Object.values(coats)])m.dispose();for(const t of nearMaps)t.dispose();group.removeFromParent();}};
+  return {update:frame,ready,setEconomy(on){group.visible=!on;},dispose(){dead=true;for(const o of pending)o.dispose();for(const g of [...nearGeo,...Object.values(vehicle),...Object.values(crowdGeom),...Object.values(cityLOD)])g.dispose();for(const m of [skinMat,groomMat,...Object.values(coats)])m.dispose();for(const t of nearMaps)t.dispose();group.removeFromParent();}};
 }
 function makeHorizon(region,c,seed,geo,scene,facade){
   const group=new T.Group();group.name='atlas:distant-geography';scene.add(group);
@@ -655,7 +655,7 @@ function makeHorizon(region,c,seed,geo,scene,facade){
   const ridgeLOD=[];
   const ridgeRanges=region==='seoul'?[205,251,312]:region==='tokyo'?[267,329]:[];
   for(let k=0;k<ridgeRanges.length;k++){
-    const radius=ridgeRanges[k],verts=[],colors=[],idx=[],steps=576,strips=6;
+    const radius=ridgeRanges[k],verts=[],colors=[],idx=[],steps=576,strips=12;
     const base=region==='seoul'?[55,76,62][k]:[30,46][k],ridges=[.3,1.69,2.96,3.7,4.56,5.4];
     function ridge(a){
       let sum=.045;
@@ -663,17 +663,23 @@ function makeHorizon(region,c,seed,geo,scene,facade){
         const da=Math.atan2(Math.sin(a-ridges[b]-k*.13),Math.cos(a-ridges[b]-k*.13));
         const wid=.13+.12*noise(seed,b,k,28);sum+=(.29+noise(seed,b,k,31)*.75)*Math.exp(-(da*da)/(wid*wid*2));
       }
-      return sum*(.80+.146*Math.sin(a*19.1+1.1*k)+.049*Math.sin(a*41.7+2)+.025*Math.sin(a*91.1));
+      const phase=noise(seed,k,70)*6.28;
+      return sum*(.84+.12*Math.sin(a*19+phase)+.052*Math.sin(a*39+2.1*phase)+.028*Math.sin(a*71+phase)+.011*Math.sin(a*173+3.3*phase));
     }
-    const low=new T.Color(['#53646b','#71838b','#8e9fa6'][k]),peak=new T.Color(['#697e87','#81949e','#9daeb6'][k]);
+    const low=new T.Color(['#536963','#6c8187','#8e9ca4'][k]),peak=new T.Color(['#7a8e7e','#82989a','#a1afba'][k]);
     for(let i=0;i<=steps;i++){
-      const a=2*Math.PI*i/steps,lift=base*ridge(a);
+      const a=2*Math.PI*i/steps,lift=base*ridge(a),sideSlope=(ridge(a+.004)-ridge(a-.004))*.5/.004;
       for(let l=0;l<=strips;l++){
         const t=l/strips,spur=Math.cos(a*18+k*.7)*.52+Math.sin(a*31.7+1)*.31,
-          sl=a+Math.sin(a*7+.3*k)*(1-t)*.035,rr=radius-(1-t)*(30+5*spur),
-          yy=-4+(lift+4)*Math.pow(t,.79+.12*spur);
+          sl=a+Math.sin(a*7+.3*k)*(1-t)*.035,rr=radius-(1-t)*(38+6*spur),
+          terrace=Math.sin(Math.PI*t)*(.54*Math.sin(a*28+t*5.8+2.4*k)+.31*Math.sin(a*51-t*7.1))*Math.min(4.4,lift*.10),
+          yy=-4+(lift+4)*Math.pow(t,.80+.13*spur)+terrace;
         verts.push(Math.sin(sl)*rr,yy,Math.cos(sl)*rr);
-        tint.copy(low).lerp(peak,t).multiplyScalar(1+.036*spur*(1-t)+.026*Math.sin(a*8.7+k)*t);
+        // Coherent slope shade: side derivative of the same terrain that
+        // creates the geometry. Aerial-perspective layers lose contrast
+        // with distance. No flat uniformly coloured triangular silhouette.
+        const light=clamp(sideSlope*.47,-1,1),strength=[.14,.09,.045][k];
+        tint.copy(low).lerp(peak,t*.64+.18).multiplyScalar(1+strength*(light+.45*spur)*Math.sin(Math.PI*t*.75)+.025*Math.sin(a*52+t*4.3));
         colors.push(tint.r,tint.g,tint.b);
       }
       if(i<steps)for(let l=0;l<strips;l++){const n=i*(strips+1)+l;idx.push(n,n+1,n+strips+1,n+strips+1,n+1,n+strips+2);}
@@ -682,8 +688,8 @@ function makeHorizon(region,c,seed,geo,scene,facade){
     const o=new T.Mesh(g,mountain);group.add(o);
     // Low reuses the same contour and color buffers; only the grid index
     // changes (every third azimuth and every second radial contour).
-    const reduced=new T.BufferGeometry();reduced.setAttribute('position',g.attributes.position);reduced.setAttribute('color',g.attributes.color);const li=[];for(let i=0;i<steps;i+=3)for(let j=0;j<strips;j+=2){
-      const n=i*(strips+1)+j,f=n+3*(strips+1);li.push(n,n+2,f,f,n+2,f+2);
+    const reduced=new T.BufferGeometry();reduced.setAttribute('position',g.attributes.position);reduced.setAttribute('color',g.attributes.color);const li=[];for(let i=0;i<steps;i+=3)for(let j=0;j<strips;j+=4){
+      const n=i*(strips+1)+j,f=n+3*(strips+1);li.push(n,n+4,f,f,n+4,f+4);
     }reduced.setIndex(li);ridgeLOD.push({o,g,low:reduced});
   }
   // The silhouette is always beyond the high-detail resident ring. Shaped crowns and
@@ -802,15 +808,17 @@ export function createWorld(scene,materials,regionId,seedInput){
   const liteShapes={round:new T.CylinderGeometry(.5,.5,1,8),taper:new T.CylinderGeometry(.44,.5,1,6),
     hoop:new T.TorusGeometry(.5,.027,4,16)};
   const geoLite={...geo,...liteShapes,hipRoof:geo.hipRoofLite,gableRoof:geo.gableRoofLite};
-  const resident=new Map(), plans=new Map(),ctx={region,c,seed,geo,geoLite,mats};
+  const economyShapes={taper:new T.CylinderGeometry(.44,.5,1,4),round:new T.CylinderGeometry(.5,.5,1,6)};
+  const geoEco={...geoLite,...economyShapes,canopy:geo.canopyEco,shopOld:geo.shopOldEco,shopMarket:geo.shopMarketEco,shopStone:geo.shopStoneEco,shopHan:geo.shopHanEco};
+  const resident=new Map(), plans=new Map(),ctx={region,c,seed,geo,geoLite,geoEco,mats};
   const key=(x,z)=>x+','+z;
-  let queue=[],lastX=NaN,lastZ=NaN,lastQ='',time=0,lifeTime=0,dead=false;
+  let queue=[],lastX=NaN,lastZ=NaN,lastQ='',time=0,lifeTime=0,dead=false,economyRequested=false,economyActive=false;
   function schedule(ix,iz,q){
     const radius=q==='ultra'?3:q==='high'||q==='medium'?2:1,desired=new Map(),jobs=[];
     for(let dz=-radius;dz<=radius;dz++)for(let dx=-radius;dx<=radius;dx++){
       const n=Math.max(Math.abs(dx),Math.abs(dz)),x=ix+dx,z=iz+dz,id=key(x,z);
       const detail=n===0?0:n===1?(q==='low'?1:0):n===2&&q==='ultra'?1:2;
-      const lite=q==='low';desired.set(id,detail);const prior=resident.get(id);if(prior?.detail!==detail||prior.lite!==lite)jobs.push({id,x,z,detail,lite,d:dx*dx+dz*dz,forward:dz});
+      const lite=q==='low',economy=lite&&economyRequested;desired.set(id,detail);const prior=resident.get(id);if(prior?.detail!==detail||prior.lite!==lite||prior.economy!==economy)jobs.push({id,x,z,detail,lite,economy,d:dx*dx+dz*dz,forward:dz});
     }
     for(const [id,b] of resident)if(!desired.has(id)){releaseBlock(b.group);resident.delete(id);}
     for(const id of plans.keys())if(!desired.has(id))plans.delete(id);
@@ -819,16 +827,25 @@ export function createWorld(scene,materials,regionId,seedInput){
   function pump(max){
     while(max--&&queue.length){
       const j=queue.shift(),old=resident.get(j.id);if(old)releaseBlock(old.group);
-      const g=buildBlock(ctx,j.x,j.z,j.detail,j.lite);resident.set(j.id,{detail:j.detail,lite:j.lite,group:g});group.add(g);
+      const g=buildBlock(ctx,j.x,j.z,j.detail,j.lite,j.economy);resident.set(j.id,{detail:j.detail,lite:j.lite,economy:j.economy,group:g});group.add(g);
     }
   }
   function update(pos=spawn,quality='medium',dt=1/60){
     if(dead)return;const x=Number.isFinite(pos.x)?pos.x:spawn.x,z=Number.isFinite(pos.z)?pos.z:spawn.z,ix=Math.floor(x/BLOCK),iz=Math.floor(z/BLOCK);
-    if(ix!==lastX||iz!==lastZ||quality!==lastQ)schedule(ix,iz,quality);pump(1);
+    const nextEconomy=quality==='low'&&economyRequested,economyChanged=nextEconomy!==economyActive;
+    economyActive=nextEconomy;
+    if(economyChanged){life.setEconomy(economyActive);for(const a of arts)a.setEconomy?.(economyActive);}
+    if(ix!==lastX||iz!==lastZ||quality!==lastQ||economyChanged)schedule(ix,iz,quality);pump(1);
     time+=clamp(Number.isFinite(dt)?dt:0,0,.12);horizon.update(pos,quality);under.position.x=x;under.position.z=z;
-    lifeTime+=clamp(dt||0,0,.12);if(lifeTime>=1/(quality==='low'?20:30)||time===0){life.update(time,pos,quality);lifeTime=0;}
+    lifeTime+=clamp(dt||0,0,.12);if(!economyActive&&(economyChanged||lifeTime>=1/(quality==='low'?20:30)||time===0)){life.update(time,pos,quality);lifeTime=0;}
     for(let i=0;i<arts.length;i++){
-      const [bx,bz]=SITES[i];arts[i].group.visible=Math.max(Math.abs(ix-bx),Math.abs(iz-bz))<4;
+      const [bx,bz]=SITES[i];const near=(x-bx*BLOCK-26)**2+(z-bz*BLOCK-26)**2<76**2;
+      // Distant landmark sculpture/ornament is visual-only LOD; discovery
+      // positions, floor geometry in reach, and collision never change.
+      arts[i].group.visible=Math.max(Math.abs(ix-bx),Math.abs(iz-bz))<4&&(!economyActive||near);
+      if(economyChanged&&economyActive)for(const o of arts[i].group.children){
+        const hide=o.name==='Atlas · contact';if(hide)o.visible=false;
+      }else if(economyChanged)for(const o of arts[i].group.children)if(o.name==='Atlas · contact')o.visible=true;
     }
   }
   function surfaceHeight(x,z){
@@ -861,9 +878,9 @@ export function createWorld(scene,materials,regionId,seedInput){
   function dispose(){
     if(dead)return;dead=true;queue.length=0;for(const b of resident.values())releaseBlock(b.group);resident.clear();plans.clear();
     life.dispose();horizon.dispose();for(const a of arts)a.dispose();under.geometry.dispose();
-    for(const [k,g] of Object.entries(geo))if(!scanned.has(k))g.dispose();for(const g of Object.values(liteShapes))g.dispose();facade.userData.release();curtain.userData.release();brick.userData.release();sign?.userData.release();
+    for(const [k,g] of Object.entries(geo))if(!scanned.has(k))g.dispose();for(const g of [...Object.values(liteShapes),...Object.values(economyShapes)])g.dispose();facade.userData.release();curtain.userData.release();brick.userData.release();sign?.userData.release();
     fronts.dispose();neutral.dispose();ao.userData.release();plant.dispose();foliage.material.userData.release();ownGlow.dispose();group.removeFromParent();
   }
   schedule(0,0,'medium');pump(3);life.update(0,spawn,'medium');horizon.update(spawn);
-  return {spawn,landmarks,update,collides,groundHeight:surfaceHeight,get ready(){return Promise.all([sign?.userData.ready,fronts.ready,materials.assetKit?.ready,life.ready]);},stats:()=>({region,seed,loadedChunks:resident.size,pendingChunks:queue.length,activeChunks:resident.size,elapsed:time}),dispose};
+  return {spawn,landmarks,update,setEconomy(enabled){if(!dead)economyRequested=!!enabled;},collides,groundHeight:surfaceHeight,get ready(){return Promise.all([sign?.userData.ready,fronts.ready,materials.assetKit?.ready,life.ready]);},stats:()=>({region,seed,loadedChunks:resident.size,pendingChunks:queue.length,activeChunks:resident.size,elapsed:time,economyActive}),dispose};
 }

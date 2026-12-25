@@ -415,6 +415,16 @@ async function play(browser,origin,touch){
     if(!touch){
       // Sample browser rAF continuously; exclude menu pauses, include streamed
       // world, JS, GPU queue pressure and compositing (not GPU timer-query data).
+      if(process.env.ATLAS_SCOPE==='low-pressure'){
+        // This deliberately targets an actually slow adapter (e.g. CI's
+        // SwiftShader). Never synthesize timings or force an economy flag.
+        await wait(page,()=>{const s=window.__atlasSnapshot();return s.graphics.economyActive===true&&s.world.economyActive===true;},undefined,120000);
+        const pressure=await snap(page);
+        assert.equal(pressure.graphics.shadowSize,0);assert.equal(pressure.graphics.practicals,0);
+        assert.equal(pressure.graphics.probe,false);assert.ok(pressure.graphics.photographicSky);
+        assert.match(pressure.graphics.irradianceMode,/SH9/);
+        log('Sustained pressure selected real Low economy',{graphics:pressure.graphics,world:pressure.world});
+      }
       const beforeFrames=(await snap(page)).graphics.frames;
       const times=await page.evaluate(()=>new Promise(resolve=>{const xs=[];let prev=0;
         const frame=t=>{if(prev)xs.push(t-prev);prev=t;if(xs.length>=30)resolve(xs);else requestAnimationFrame(frame)};requestAnimationFrame(frame);
@@ -428,6 +438,13 @@ async function play(browser,origin,touch){
       });
       log('Real frames',{gpu,viewport:'980×620 CSS pixels',quality:after.quality,samples:times.length,engineFrames:after.graphics.frames-beforeFrames,meanFrameMs,effectiveRafHz:1000/meanFrameMs,medianFrameMs:quantile(times,.5),p95FrameMs:quantile(times,.95),graphics:after.graphics,world:after.world});
       await menu(page);
+      if(process.env.ATLAS_SCOPE==='low-pressure'){
+        // An explicit choice should restore the full Low profile while paused,
+        // without a hidden fallback latching the user's next quality selection.
+        await page.locator('#quality').selectOption('low');const reset=await snap(page);
+        assert.equal(reset.graphics.economyActive,false);assert.equal(reset.world.economyActive,false);
+        log('Explicit Low retry restores full profile');
+      }
       const waypoint=page.locator('#journal button[data-waypoint]').last();
       const siteId=await waypoint.getAttribute('data-waypoint');await waypoint.click();
       await wait(page,id=>window.__atlasSnapshot().waypoint===id,siteId);
@@ -501,6 +518,7 @@ async function play(browser,origin,touch){
     browser=await launcher.launch(options);
     const scope=process.env.ATLAS_SCOPE;
     if(scope==='visual'){await visualBenchmark(browser,origin);return;}
+    if(scope==='low-pressure'){await play(browser,origin,false);return;}
     if(scope==='resilience'){await runAssetFallback(browser,origin);await runStalledAsset(browser,origin);return;}
     if(scope==='stalled'){await runStalledAsset(browser,origin);return;}
     if(scope==='native-photo'){await nativePhoto(browser,origin);return;}

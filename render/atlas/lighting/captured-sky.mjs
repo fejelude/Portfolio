@@ -52,7 +52,7 @@ void main(){
 // glow is included here. Lower hemisphere estimates local street/ground bounce.
 export function capturedSky(renderer,scene,u,floatRT) {
   const diffuseSH=new T.SphericalHarmonics3(),shBasis=new Float32Array(9),shDir=new T.Vector3(),shRGB=new T.Vector3();
-  let dead=false,plates=null,prefilter=null,target=null,oldKey=-1,pending=true,numPlates=0,probeFailed=false;
+  let dead=false,plates=null,prefilter=null,target=null,oldKey=-1,probeKey=-1,pending=true,numPlates=0,probeFailed=false;
   const a=new Uint8Array([0,0,0,255]),stub=new T.DataTexture(a,1,1);stub.needsUpdate=true;
   Object.assign(u,{photoDay:{value:stub},photoDusk:{value:stub},photoNight:{value:stub},photoReady:{value:0}});
   const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthFunc:T.LessEqualDepth,uniforms:u,vertexShader:skyVert,fragmentShader:skyFrag});
@@ -81,15 +81,18 @@ export function capturedSky(renderer,scene,u,floatRT) {
     plates=[rows[0]||rows[1],rows[1]||rows[0],rows[2]||black];
     u.photoDay.value=plates[0].t;u.photoDusk.value=plates[1].t;u.photoNight.value=plates[2].t;u.photoReady.value=1;
   }).catch(()=>{}).finally(()=>{pending=false;});
-  function sync() {
+  function sync(specular=true) {
     if(dead||!plates)return false;
     const sf=u.sunVec.value,e=Math.min(.93,Math.max(.035,Math.asin(sf.y)*2/PI)),day=u.daylight.value,cloud=u.overcast.value;
     const az=Math.atan2(sf.z,sf.x);
     // Do not convolve a cubemap per RAF. A changing clock/weather only
     // recaptures at perceptible thresholds; the visible sky remains continuous.
     const key=(((8+Math.round(az/.52))*8+Math.round(e*5))*4+Math.round(day*3))*4+Math.round(cloud*2);
-    if(key===oldKey)return true;oldKey=key;diffuseSH.zero();
-    const w=256,h=128,bytes=new Uint16Array(w*h*4),weight=smooth(.045,.44,e);
+    const updateSH=key!==oldKey,updateProbe=specular&&floatRT&&!probeFailed&&key!==probeKey;
+    if(!updateSH&&!updateProbe)return true;
+    oldKey=key;
+    if(updateSH)diffuseSH.zero();
+    const w=256,h=128,bytes=updateProbe?new Uint16Array(w*h*4):null,weight=smooth(.045,.44,e);
     // Cache column geometry outside the row loop: a reflection update does
     // not allocate arrays or evaluate a skyline of transcendental functions
     // per pixel. All this work occurs only when a threshold above is crossed.
@@ -107,6 +110,10 @@ export function capturedSky(renderer,scene,u,floatRT) {
       const nightRow=Math.min(63,Math.max(0,Math.floor((1-elev)*64)))*w;
       const starGain=.016*(1-.82*cloud)*smooth(.06,.42,elev);
       for(let x=0;x<w;x++){
+        const quadrature=y%8===4&&x%8===4;
+        // Economy needs the same hemispherical irradiance, at only its 512
+        // quadrature points. No radiance-map allocation or GPU convolution.
+        if(!bytes&&!quadrature)continue;
         const q=(y*w+x)*4;
         if(skyline[x]>sy){
           const V=(.027+.028*facade[x]+.012*Math.max(0,sy))*(.23+.77*day);
@@ -127,21 +134,21 @@ export function capturedSky(renderer,scene,u,floatRT) {
         // Solid-angle quadrature on a 32×16 stratified sphere. Each RGB SH
         // coefficient stores incident radiance; Three applies the cosine-lobe
         // irradiance convolution when evaluating a diffuse surface.
-        if(y%8===4&&x%8===4){
+        if(updateSH&&quadrature){
           const theta=(x+.5)/w*TAU-PI,cosElev=Math.cos(elev*PI*.5);
           shDir.set(Math.cos(theta)*cosElev,sy,Math.sin(theta)*cosElev);
           T.SphericalHarmonics3.getBasisAt(shDir,shBasis);shRGB.fromArray(rgb);
           const omega=cosElev*TAU*PI*64/(w*h);
           for(let k=0;k<9;k++)diffuseSH.coefficients[k].addScaledVector(shRGB,shBasis[k]*omega);
         }
-        for(let c=0;c<3;c++)bytes[q+c]=T.DataUtils.toHalfFloat(rgb[c]);bytes[q+3]=15360;
+        if(bytes){for(let c=0;c<3;c++)bytes[q+c]=T.DataUtils.toHalfFloat(rgb[c]);bytes[q+3]=15360;}
       }
     }
-    if(!floatRT||probeFailed)return true;
+    if(!bytes)return true;
     const tex=new T.DataTexture(bytes,w,h,T.RGBAFormat,T.HalfFloatType);
     tex.mapping=T.EquirectangularReflectionMapping;tex.colorSpace=T.LinearSRGBColorSpace;
     tex.minFilter=tex.magFilter=T.LinearFilter;tex.needsUpdate=true;
-    try {prefilter||=new T.PMREMGenerator(renderer);target=prefilter.fromEquirectangular(tex,target||undefined);}
+    try {prefilter||=new T.PMREMGenerator(renderer);target=prefilter.fromEquirectangular(tex,target||undefined);probeKey=key;}
     catch {probeFailed=true;scene.environment=null;return false;} // Retain sky and hemisphere illumination if this target cannot be allocated.
     finally {tex.dispose();}
     return true;

@@ -8,8 +8,15 @@ export function localPracticals(scene) {
     const light=new T.SpotLight(0xffb07e,0,8,1.08,.64,2);
     light.name='Atlas · street practical';scene.add(light,light.target);return {light,source:null,destination:null};});
   const p=new T.Vector3(),candidates=[];
-  let old=-Infinity;
+  let old=-Infinity,enabled=true;
+  function setEnabled(value){
+    if(enabled===value)return;enabled=value;old=-Infinity;
+    for(const slot of slots){
+      slot.light.visible=enabled;slot.light.intensity=0;slot.source=null;slot.destination=null;
+    }
+  }
   function update(time,dt,camera,day,cover) {
+    if(!enabled)return;
     if(time-old>.6||!dt){old=time;candidates.length=0;
       scene.traverseVisible(o=>{
         const fixtures=o.userData.atlasPracticals;if(!Array.isArray(fixtures))return;
@@ -48,5 +55,5 @@ export function localPracticals(scene) {
       }
     }
   }
-  return {update,get count(){return slots.filter(s=>s.light.intensity>1).length;},dispose(){for(const s of slots){scene.remove(s.light,s.light.target);s.light.dispose();}}};
+  return {update,setEnabled,get count(){return enabled?slots.filter(s=>s.light.intensity>1).length:0;},dispose(){for(const s of slots){scene.remove(s.light,s.light.target);s.light.dispose();}}};
 }
