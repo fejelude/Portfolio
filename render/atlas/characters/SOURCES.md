@@ -21,3 +21,21 @@ All final meshes are meter-scaled, indexed triangles with quantized per-vertex p
 - [Khronos glTF skinning tutorial](https://github.khronos.org/glTF-Tutorials/gltfTutorial/gltfTutorial_020_Skins.html): rest-space inverse bind matrices allow continuous clothing deformation across elbows and knees. The small local binary does not require another model importer.
 
 Rendered proof should include the normal camera, the opposite angle, and a moving frame. A close-up alone does not establish how the avatar reads at its actual gameplay size. The movement is authored analytical gait/IK, not mocap; browser quality tiers, lighting state and resolution affect the visible fine detail.
+
+## Captured motion and expression upgrade
+
+**Traveler movement adapted from [Open Motion Project](https://accad.osu.edu/research/motion-lab/mocap-system-and-data) by ACCAD/The Ohio State University, under [Creative Commons Attribution 3.0 Unported](https://creativecommons.org/licenses/by/3.0/).** The original project lists its motion data under that license. This credit is also presented in the field desk.
+
+The source [Female1 BVH ZIP](https://accad.osu.edu/sites/accad.osu.edu/files/Female1_bvh.zip) contains the following actually captured movement clips. Its server ETag was 5e13e1d3-4ee8b1; the exact uncompressed BVHs used are hashed in source-files.sha256.
+
+| Original file | Used 0-indexed inclusive frame interval | Nature of modifications |
+| --- | --- | --- |
+| Female1_A01_Stand.bvh | 6–66 | Quiet standing pose; continuous low-level postural motion |
+| Female1_B03_Walk1.bvh | 90–127 | One left-contact to left-contact stride |
+| Female1_C03_Run.bvh | 5–26 | One left-contact to left-contact run cycle |
+
+All source files were acquired from ACCAD's official teaching/research site; no Mixamo or proprietary animation files. The BVH hierarchy was evaluated offline at its stated 30 Hz. Horizontal trajectory was stripped and the basis rotated to our meter-scaled, negative-Z facing rig. Captured pelvis height/side motion, pelvis/shoulder heading and roll, chest/head posture and forearm/upper-arm directions were detrended, endpoint-corrected, resampled into 48 equally spaced cyclic keys, and quantized at 1e-4 in capture-curves.mjs. Original skeleton and raw motion data are not distributed. ATLAS authored blend/range adjustments, foot placement, stance duration, heel-toe roll, jump pose and steering bank take place on top of the captured motion; thus this is a retargeted hybrid, not the source actor's exact full-body performance.
+
+The [pinned MakeHuman facial expression units](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/expression/units/asian) are additional CC0 assets, with the individual target headers confirming their 2020 CC0 release. Used targets: eye-left-closure, eye-right-closure, mouth-compression, mouth-corner-puller, mouth-open, eyebrows-left-inner-up and eyebrows-right-inner-up. The captured release files are hashed alongside the earlier sources. These offsets are fitted to the existing face topology and the fitted eyebrow/lash geometry using the same core CC0 clothing map, then compacted as sparse signed relative morph displacements. The hand-curl targets were authored for Atlas using the CC0 finger-joint landmarks; there are no separately downloaded hand animations. Micro-surface texture, independent blink timing, expression weights, roughness, tailoring patterns, world-space contact gait, and elastic cloth inertia are original.
+
+A neutral standing floor and recorded movement afford quantitative checks, rather than judging a single attractive pose. Gameplay retains the same walking/sprint speeds, region/character selection and cameras. Gait world-space stance anchors are released after each step and terrain-aware analytic IK solves both legs. The rendered cape is a cubic-reconstructed fine surface over the constrained lattice, including dynamic yarn-scale relief, cloth-local sewn folds, and actual moving thigh/shin collision capsules. The character remains game art, not photoreal reconstruction, and the solver is not full cloth self-collision or captured full-body inverse dynamics.

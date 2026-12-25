@@ -28,6 +28,31 @@ export async function loadPortraitGeometry(name){
   if(!['face','bob01','braid01','ponytail01','brows','lashes','hand'].includes(name))throw Error('Unknown portrait mesh');
   return geometry(await sourceBytes(name+'.mesh'));
 }
+/** Sparse, quantized relative morph displacement. Separate streams preserve
+ * the exact fitted asset indices, including split UV vertices at seams. */
+function morphs(bytes,g,limit=4){
+  const q=new DataView(bytes),n=q.getUint32(0,true),vertices=q.getUint32(4,true);
+  if(n>limit||vertices!==g.attributes.position.count)throw Error('Traveler morph mismatch');
+  let p=8;const result=[];
+  for(let k=0;k<n;k++){
+    const count=q.getUint32(p,true);p+=4;const arr=new Float32Array(vertices*3);
+    if(p+count*8>bytes.byteLength)throw Error('Truncated traveler morph');
+    for(let i=0;i<count;i++,p+=8){const idx=q.getUint16(p,true)*3;if(idx>=arr.length)throw Error('Traveler morph index');
+      for(let c=0;c<3;c++)arr[idx+c]=q.getInt16(p+2+c*2,true)/100000;
+    }result.push(new T.Float32BufferAttribute(arr,3));
+  }g.morphAttributes.position=result;g.morphTargetsRelative=true;return g;
+}
+function skinMicrosurface(){
+  const w=128,a=new Uint8Array(w*w*4);let seed=0x153421;
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const h=new Float32Array(w*w);for(let i=0;i<h.length;i++)h[i]=rand();
+  for(let y=0;y<w;y++)for(let x=0;x<w;x++){
+    const i=y*w+x,j=i*4;
+    const pore=(h[i]>.86),broad=.45+.16*Math.sin(x*.17+y*.35)+.14*Math.sin(y*.23-x*.12);
+    a[j]=Math.round(118+(pore?-18:h[i]*15));a[j+1]=Math.round(202+broad*22+(pore?11:0));a[j+2]=128;a[j+3]=255;
+  }
+  const t=new T.DataTexture(a,w,w);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(8,8);t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true;return t;
+}
 function eyeSurface(){
   const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');
   x.fillStyle='#d1beb3';x.fillRect(0,0,256,128);
@@ -39,7 +64,7 @@ function eyeSurface(){
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex;
 }
 export function dressPortrait({rig,hip,chest,head,faceFallback,arms,legs,coatFallback,shoeFallback,region,look,skin,thread}){
-  let disposed=false;const materials=[],maps=[],extras=[],eyes=[],lids=[],loose=[];const loader=new T.TextureLoader();
+  let disposed=false;const materials=[],maps=[],extras=[],eyes=[],lids=[],loose=[],hands=[],bootFittings=[];const loader=new T.TextureLoader();
   const style=look==='heritage'?'braid01':look==='street'?'bob01':({tokyo:'ponytail01',shanghai:'bob01',seoul:'braid01'})[region];
   const state={face:false,coat:false},skeletons=[];
   const group=new T.Group();head.add(group);group.name='Fitted portrait and groom';
@@ -49,31 +74,21 @@ export function dressPortrait({rig,hip,chest,head,faceFallback,arms,legs,coatFal
     const t=await loader.loadAsync(source(name));if(disposed){t.dispose();throw Error('Traveler released');}
     t.colorSpace=data?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=4;maps.push(t);return t;
   }
-  // Author a tiny, GPU-evaluated eyelid motion on the fitted skin (and lash
-  // strip), rather than scaling the entire eyeball or painting a closed eye.
-  function eyelids(mesh){
-    const g=mesh.geometry,p=g.attributes.position,m=new Float32Array(p.count*3);
-    for(let i=0;i<p.count;i++){const x=Math.abs(p.getX(i))-.0364,y=p.getY(i)-.1205,z=p.getZ(i);
-      if(Math.abs(x)>.0215||y<-.0130||y>.030||z>-.087)continue;
-      const side=1-T.MathUtils.smoothstep(Math.abs(x),.012,.022),front=1-T.MathUtils.smoothstep(z,-.096,-.087);
-      let leader=0;if(y>=-.0005)leader=(1-T.MathUtils.smoothstep(y,.008,.027))*.0113;
-      else leader=-(1-T.MathUtils.smoothstep(-y,.007,.013))*.0026;
-      m[i*3+1]=-leader*side*front;m[i*3+2]=-.0037*side*front*(1-T.MathUtils.smoothstep(Math.abs(y),.012,.029));
-    }
-    g.morphAttributes.position=[new T.Float32BufferAttribute(m,3)];g.morphTargetsRelative=true;mesh.updateMorphTargets();lids.push(mesh);
-  }
-  const handTask=sourceBytes('hand.mesh').then(bytes=>{
+  const handTask=Promise.all([sourceBytes('hand.mesh'),sourceBytes('hand.morph')]).then(([bytes,hb])=>{
     if(disposed)return;const m=material(T.MeshStandardMaterial,{color:region==='shanghai'?'#bf9078':'#c99880',roughness:.6});
-    const g=geometry(bytes);
+    const g=morphs(hb,geometry(bytes),2);
     for(let i=0;i<arms.length;i++){const a=arms[i],o=add(a.hand,i===0?g:g.clone(),m,'Anatomical hand');
-      o.scale.x=a.side;o.rotation.y=a.side*.12;o.scale.multiplyScalar(.9);a.palmMesh.visible=false;}
+      o.scale.x=a.side;o.rotation.y=a.side*.12;o.scale.multiplyScalar(.9);o.updateMorphTargets();hands.push(o);a.palmMesh.visible=false;}
   });
-  const faceTask=Promise.all([sourceBytes('face.mesh'),texture('face.webp'),sourceBytes(style+'.mesh'),texture(style+'.webp')]).then(([fb,tex,hb,strands])=>{
+  const faceTask=Promise.all([sourceBytes('face.mesh'),texture('face.webp'),sourceBytes('face.morph'),sourceBytes(style+'.mesh'),texture(style+'.webp')]).then(([fb,tex,delta,hb,strands])=>{
     if(disposed)return;
     const skinTint=look==='heritage'?0xf7ece8:region==='seoul'?0xfff0ed:0xf8efed;
-    const skinMat=material(T.MeshStandardMaterial,{color:skinTint,map:tex,roughness:.62,metalness:0});
-    eyelids(add(group,geometry(fb),skinMat,'Fitted face, ears and neck'));
-    const hairMat=material(T.MeshStandardMaterial,{color:look==='street'?0x786a71:region==='shanghai'?0x8c7a73:0x77747c,map:strands,alphaTest:.29,side:T.DoubleSide,roughness:.76});
+    const surface=skinMicrosurface();maps.push(surface);
+    const skinMat=material(T.MeshPhysicalMaterial,{color:skinTint,map:tex,roughness:.73,roughnessMap:surface,bumpMap:surface,bumpScale:.00019,clearcoat:.075,clearcoatRoughness:.57,specularIntensity:.51,metalness:0});
+    const faceMesh=add(group,morphs(delta,geometry(fb)),skinMat,'Fitted face, ears and neck');faceMesh.updateMorphTargets();lids.push(faceMesh);
+    group.userData.expression='Independent blink, mouth corners, breathing and brow';
+
+    const hairMat=material(T.MeshPhysicalMaterial,{color:look==='street'?0x82777b:region==='shanghai'?0x91837f:0x817d80,map:strands,alphaTest:.29,alphaToCoverage:true,side:T.DoubleSide,roughness:.71,specularIntensity:.44,clearcoat:.07,clearcoatRoughness:.67});
     const hg=geometry(hb);
     if(look==='street'&&style==='bob01'){
       // A hat compresses hair above its turned-up band. Fit the active copy,
@@ -110,13 +125,27 @@ export function dressPortrait({rig,hip,chest,head,faceFallback,arms,legs,coatFal
   const coatTask=Promise.all([sourceBytes('fieldcoat.mesh'),sourceBytes('fieldcoat.weights'),texture('fieldcoat.webp'),texture('fieldcoat-normal.webp',true)]).then(([gb,wb,tx,norm])=>{
     if(disposed)return;const g=geometry(gb),n=g.attributes.position.count;
     if(wb.byteLength!==n*8)throw Error('Invalid traveler weights');
+    const bindIndices=new Uint8Array(wb,0,4*n),bindWeights=new Uint8Array(wb,4*n,4*n);
+    const cols=new Float32Array(n*3),tone=new T.Color(),coatColor=new T.Color(0xffffff);
+    const legTone=new T.Color(look==='heritage'?0x9b9690:look==='signature'?0xc0c9d6:0xd9d8ce);
+    const armTone=new T.Color(look==='heritage'?({tokyo:0xd0b7a0,shanghai:0xc7d4c3,seoul:0xc3cddd})[region]:0xdce0e5);
     for(let i=0;i<n;i++){
       const pos=g.attributes.position,y=pos.getY(i)+.850;pos.setY(i,y);
+      let leg=0,arm=0;for(let k=0;k<4;k++){const bone=bindIndices[i*4+k],w=bindWeights[i*4+k]/255;if([2,3,6,7].includes(bone))leg+=w;else if([4,5,8,9].includes(bone))arm+=w;}
       if(look!=='street'&&y<.31){const x=pos.getX(i),ctr=Math.sign(x)*.089;
-        const tuck=.57+.43*T.MathUtils.smoothstep(y,.16,.31);pos.setX(i,ctr+(x-ctr)*tuck);pos.setZ(i,pos.getZ(i)*tuck);}
+        const tuck=.39+.61*T.MathUtils.smoothstep(y,.105,.31);pos.setX(i,ctr+(x-ctr)*tuck);pos.setZ(i,pos.getZ(i)*tuck);}
+      if(look==='heritage'&&arm>.36){
+        const x=pos.getX(i),side=Math.sign(x),center=side*(.185+.015*T.MathUtils.smoothstep(1.336-y,0,.25));
+        const cuff=T.MathUtils.smoothstep(1.275-y,0,.39)*arm,scale=1+(region==='shanghai'?.62:region==='seoul'?.52:.34)*cuff;
+        pos.setX(i,center+(x-center)*scale);pos.setZ(i,pos.getZ(i)*scale);
+      }
+      tone.copy(coatColor).lerp(legTone,leg*.74).lerp(armTone,arm*.55);tone.toArray(cols,i*3);
     }
+    g.setAttribute('color',new T.BufferAttribute(cols,3));
+    if(look==='heritage'){g.deleteAttribute('normal');g.computeVertexNormals();}
+
     if(look!=='street'){const kept=[],ix=g.index.array,pos=g.attributes.position;
-      for(let j=0;j<ix.length;j+=3){if(Math.max(pos.getY(ix[j]),pos.getY(ix[j+1]),pos.getY(ix[j+2]))>=.176)kept.push(ix[j],ix[j+1],ix[j+2]);}g.setIndex(kept);}
+      for(let j=0;j<ix.length;j+=3){if(Math.max(pos.getY(ix[j]),pos.getY(ix[j+1]),pos.getY(ix[j+2]))>=.077)kept.push(ix[j],ix[j+1],ix[j+2]);}g.setIndex(kept);}
     g.setAttribute('skinIndex',new T.Uint8BufferAttribute(new Uint8Array(wb,0,4*n),4));
     g.setAttribute('skinWeight',new T.Uint8BufferAttribute(new Uint8Array(wb,4*n,4*n),4,true));
     const bx=[hip,chest],bind=[[0,.88,0],[0,.945,0]];
@@ -125,27 +154,63 @@ export function dressPortrait({rig,hip,chest,head,faceFallback,arms,legs,coatFal
       bind.push([side*.089,.850,0],[side*.089,.445,0],[side*.185,1.336,0],[side*.200,1.092,0]);}
     const inv=bind.map(([x,y,z])=>new T.Matrix4().makeTranslation(-x,-y,-z));
     const skeleton=new T.Skeleton(bx,inv);skeletons.push(skeleton);
-    const tint=({tokyo:{signature:0xa4b8da,street:0xbbc8d4,heritage:0xa2aea6},shanghai:{signature:0xa9c2af,street:0xa8bace,heritage:0xabbeb6},seoul:{signature:0xc5a5ae,street:0xa9c2bf,heritage:0xa8b7c2}})[region][look];
-    const m=material(T.MeshStandardMaterial,{color:tint,map:tx,normalMap:norm,normalScale:new T.Vector2(.61,.61),roughness:.78,metalness:0,side:T.DoubleSide});
+    const tint=({tokyo:{signature:0xaec5ef,street:0xc6d1e0,heritage:0xbac7bd},shanghai:{signature:0xbbd2bf,street:0xb4c8dc,heritage:0xc6d6ce},seoul:{signature:0xdec0ca,street:0xb8d4d0,heritage:0xbcccdc}})[region][look];
+    const m=material(T.MeshStandardMaterial,{color:tint,map:tx,vertexColors:true,normalMap:norm,normalScale:new T.Vector2(.72,.72),roughness:.85,metalness:0,side:T.DoubleSide});
     const coat=new T.SkinnedMesh(g,m);coat.name='Tailor-fitted travel layers';coat.castShadow=true;coat.receiveShadow=true;coat.frustumCulled=false;
     rig.add(coat);coat.bind(skeleton,new T.Matrix4());for(const o of coatFallback)o.visible=false;state.coat=true;
   });
   const shoe=look==='street'?'street-shoe':'riding-boot';
   const shoeTask=Promise.all([sourceBytes(shoe+'.mesh'),texture(shoe+'.webp')]).then(([buf,tx])=>{
     if(disposed)return;const m=material(T.MeshStandardMaterial,{color:0xc9b9ac,map:tx,roughness:look==='street'?.77:.52});
-    const g=geometry(buf);for(let i=0;i<legs.length;i++){const side=legs[i].side,o=add(legs[i].shoe,i===0?g:g.clone(),m,'Fitted footwear');o.scale.x=-side;shoeFallback[i].visible=false;}
+    const g=geometry(buf);
+    for(let i=0;i<legs.length;i++){
+      const side=legs[i].side,o=add(legs[i].shoe,i===0?g:g.clone(),m,'Fitted footwear');o.scale.x=-side;shoeFallback[i].visible=false;
+      if(shoe==='riding-boot'){
+        const geom=o.geometry,attr=geom.attributes.position,n=attr.count,rest=attr.array.slice(),normal=new Float32Array(n*3),weights=new Float32Array(n);
+        const no=geom.attributes.normal;
+        for(let j=0;j<n;j++){normal[j*3]=no.getX(j);normal[j*3+1]=no.getY(j);normal[j*3+2]=no.getZ(j);weights[j]=T.MathUtils.smoothstep(rest[j*3+1],.031,.132);}
+        geom.setAttribute('normal',new T.BufferAttribute(normal.slice(),3).setUsage(T.DynamicDrawUsage));attr.setUsage(T.DynamicDrawUsage);
+        bootFittings.push({o,geom,attr,rest,normal,weights,mirror:-side,shoe:legs[i].shoe});
+      }
+    }
   });
   const browsTask=faceTask.then(async()=>{
     if(disposed)return;
-    for(const name of ['brows','lashes']){const [b,t]=await Promise.all([sourceBytes(name+'.mesh'),texture(name+'.webp')]);if(disposed)return;
-      const m=material(T.MeshStandardMaterial,{color:name==='brows'?0xbbada8:0xae9990,map:t,alphaTest:name==='brows'?.32:.40,side:T.DoubleSide,roughness:.94});const o=add(group,geometry(b),m,name);o.castShadow=false;if(name==='lashes')eyelids(o);}
+    for(const name of ['brows','lashes']){const [b,t,delta]=await Promise.all([sourceBytes(name+'.mesh'),texture(name+'.webp'),sourceBytes(name+'.morph')]);if(disposed)return;
+      const m=material(T.MeshStandardMaterial,{color:name==='brows'?0xbbada8:0xae9990,map:t,alphaTest:name==='brows'?.31:.44,alphaToCoverage:true,side:T.DoubleSide,roughness:.94});const o=add(group,morphs(delta,geometry(b)),m,name);o.castShadow=false;o.updateMorphTargets();lids.push(o);}
   });
+  const bootQ=new T.Quaternion(),bootV=new T.Vector3(),bootN=new T.Vector3();
+  function flexBoots(){
+    for(const f of bootFittings){
+      bootQ.copy(f.shoe.quaternion).invert();const norm=f.geom.attributes.normal;
+      for(let j=0;j<f.weights.length;j++){
+        const w=f.weights[j],k=j*3;if(w<.0001)continue;
+        bootV.set(f.rest[k]*f.mirror,f.rest[k+1],f.rest[k+2]).applyQuaternion(bootQ);
+        f.attr.setXYZ(j,T.MathUtils.lerp(f.rest[k],bootV.x*f.mirror,w),T.MathUtils.lerp(f.rest[k+1],bootV.y,w),T.MathUtils.lerp(f.rest[k+2],bootV.z,w));
+        bootN.set(f.normal[k]*f.mirror,f.normal[k+1],f.normal[k+2]).applyQuaternion(bootQ);
+        bootN.set(T.MathUtils.lerp(f.normal[k],bootN.x*f.mirror,w),T.MathUtils.lerp(f.normal[k+1],bootN.y,w),T.MathUtils.lerp(f.normal[k+2],bootN.z,w)).normalize();
+        norm.setXYZ(j,bootN.x,bootN.y,bootN.z);
+      }f.attr.needsUpdate=true;norm.needsUpdate=true;
+    }
+  }
   return {state,ready:Promise.allSettled([handTask,faceTask,coatTask,shoeTask,browsTask]),headwear(o){extras.push(o);},
-    update(t,moving){
-      for(const mesh of loose){mesh.morphTargetInfluences[0]=(.15+moving*.65)*Math.sin(t*(2.1+moving*4.6)-.37);mesh.morphTargetInfluences[1]=moving*(.65+.20*Math.sin(t*5.2));}
-      const phase=(t+.38*Math.sin(t*.31))%4.87,blink=phase<.095?phase/.095:phase<.215?1-(phase-.095)/.12:0;
-      for(const lid of lids)lid.morphTargetInfluences[0]=blink*blink*(3-2*blink);
-      const gaze=.072*Math.sin(t*.57)*(1-moving)+.019*Math.tanh(8*Math.sin(t*1.07))*(1-moving);
+    update(t,moving,running=0,turn=0,grounded=true){
+      flexBoots();
+      for(const mesh of loose){mesh.morphTargetInfluences[0]=(.15+moving*.65)*Math.sin(t*(2.1+moving*4.6)-.37)+Math.max(-.3,Math.min(.3,turn*.065));mesh.morphTargetInfluences[1]=moving*(.65+.20*Math.sin(t*5.2));}
+      // Two natural blink envelopes and an occasional shorter second blink,
+      // separate from eyebrow and jaw action. No scaling of the eyeball.
+      const clock=t+.72*Math.sin(t*.29),phase=((clock%4.68)+4.68)%4.68;
+      const close=(x)=>x>=0&&x<.22?x<.083?x/.083:1-(x-.083)/.137:0;
+      const b=Math.max(close(phase),Math.floor(clock/4.68)%3===2?close(phase-.30)*.78:0),blink=b*b*(3-2*b);
+      for(const lid of lids){
+        const k=lid.morphTargetInfluences;k[0]=blink;
+        k[1]=(look==='signature'?.15:.09)*(1-moving)+.07*Math.max(0,Math.sin(t*.47));
+        k[2]=(grounded?.017+.102*running:.12)+(.009+.022*running)*(.5+.5*Math.sin(t*(1.75+running*2.8)));
+        k[3]=.08+.15*Math.max(0,Math.sin(t*.71+.4))*(1-moving)+.13*running;
+      }
+      for(const hand of hands){hand.morphTargetInfluences[0]=.46*(1-running);hand.morphTargetInfluences[1]=.52*running+.045*Math.max(0,Math.cos(t*4.8));}
+      // Short nonuniform saccades follow the head and the current turn.
+      const gaze=.071*Math.sin(t*.57)*(1-moving)+.019*Math.tanh(8*Math.sin(t*1.07))*(1-moving)+Math.max(-.085,Math.min(.085,turn*.022));
       for(const eye of eyes){eye.rotation.y=Math.PI+gaze;eye.rotation.x=.027*Math.sin(t*.8);}
     },
     dispose(){disposed=true;for(const sk of skeletons)sk.dispose();for(const t of maps)t.dispose();for(const m of materials)m.dispose();}

@@ -74,7 +74,11 @@ export function laneGeometry(){
      const x=-.5+i/ends,xx=x+1/ends,t=j/rows,u=(j+1)/rows;
      const f=(x,t)=>[x*(1-t),H*(1-t)**2*(2*Math.abs(x))**4+t*(.5+.5*t),side*(.5*(1-t)+tip*t)];
      const pts=[f(x,t),f(xx,t),f(xx,u),f(x,u)];if(side<0)pts.reverse();face(...pts);
+     if(j===0){const p=f(x,0),q=f(xx,0),bp=[...p],bq=[...q];bp[1]-=.12;bq[1]-=.12;const e=[p,q,bq,bp];if(side>0)e.reverse();face(...e);}
    }
+   // The closed soffit lies within the true plan dimensions. At grazing
+   // camera angles the sloped roof retains its finite eave thickness.
+   face([-.5,-.13,-.5],[.5,-.13,-.5],[.5,-.13,.5],[-.5,-.13,.5]);
    return geom(pos,idx,uv);
  };
  // Interpret the original front-elevation art as construction geometry:
@@ -147,8 +151,25 @@ export function laneGeometry(){
    return geom(pos,idx,uv);
  };
  const wallCard=new T.PlaneGeometry(1,1);const hoop=new T.TorusGeometry(.5,.027,5,28);
+ // Isolated glazing crops from the upper atlases. Continuous physical wall
+ // cladding supplies the masonry; only the matching window itself is sampled.
+ // Coordinates are normalized image pixels (top-origin y). No façade poster.
+ const glassCrop=([x,y,x1,y1])=>geom([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0],[0,1,2,0,2,3],[x,1-y1,x1,1-y1,x1,1-y,x,1-y]);
+ const windowCrops={
+   tokyo:[[.031,.581,.316,.875],[.400,.579,.680,.842],[.763,.593,.945,.783],[.034,.161,.317,.452],[.399,.125,.684,.417],[.767,.187,.940,.287]],
+   shanghai:[[.115,.786,.288,.935],[.417,.782,.585,.936],[.725,.785,.885,.936],[.113,.475,.287,.625],[.416,.475,.583,.626],[.723,.475,.886,.628]],
+   seoul:[[.061,.715,.300,.925],[.422,.732,.701,.925],[.760,.724,.930,.925],[.063,.398,.300,.585],[.423,.411,.702,.588],[.761,.405,.912,.578]]
+ };
+ const windows={};for(const [region,crops] of Object.entries(windowCrops))for(let i=0;i<crops.length;i++)windows['upperGlass-'+region+'-'+i]=glassCrop(crops[i]);
  const cover=new T.CylinderGeometry(.5,.5,1,24);
- return {...reveals,lowBowl,grassBlade,hoop,wallCard,canopy:canopy(),canopyEco:canopy(true),gableRoof:roof(false),hipRoof:roof(true),hipRoofLite:roof(true,true),gableRoofLite:roof(false,true),paperLamp:lamp,round:cover};
+ return {...reveals,...windows,lowBowl,grassBlade,hoop,wallCard,canopy:canopy(),canopyEco:canopy(true),gableRoof:roof(false),hipRoof:roof(true),hipRoofLite:roof(true,true),gableRoofLite:roof(false,true),paperLamp:lamp,round:cover};
+}
+export function laneOccluders(region,site,ox,oz){
+ const p=palettes[region];return lots(region,site).map(({f,a,b,d,s,n,t,id})=>{
+   const han=t==='hanok',sh=region==='shanghai',timber=t==='kissaten'||t==='books';
+   const ground=han?2.52:sh?3.35:3.04,step=sh?3.16:2.83,pitch=han?1.63:sh?1.55:timber?1.85:.45;
+   return {x:ox+f-s*d*.5,z:oz+(a+b)*.5,w:d,d:b-a,h:ground+(n-1)*step+pitch,shade:sh?p.brick:p.plaster[id%4]};
+ });
 }
 export function laneObstacles(region,site,ox,oz){
  const out=[];for(const {f,a,b,d,s} of lots(region,site)){
@@ -445,11 +466,11 @@ export function buildLanes(batch,region,site,ox,oz,detail,elev,curb,distShade,ha
 // the fallback immediately renders, including the offline/headless path.
 export function createFrontages(region,kit){
  const ids=region==='tokyo'?['tokyo-izakaya','tokyo-market']:region==='shanghai'?['shanghai-shikumen']:['seoul-hanok-cafe'];
- ids.push(region+'-upper','curtainwall-upper');
+ ids.push(region+'-upper','curtainwall-upper',({tokyo:'tokyo-electronics',shanghai:'shanghai-artcafe',seoul:'seoul-ceramics'})[region],'service-kiosk');
  const materials={},textures=[],pending=[],loader=typeof document!=='undefined'?new T.TextureLoader():null;
  for(const [i,id] of ids.entries()){
    const mat=new T.MeshStandardMaterial({color:loader?'#ffffff':'#988772',roughness:.89,metalness:.16});
-   mat.name='Street elevation · '+id;materials[id.endsWith('-upper')?(id==='curtainwall-upper'?'towerInset':'upperInset'):'streetInset'+i]=mat;
+   mat.name='Street elevation · '+id;materials[id.endsWith('-upper')?(id==='curtainwall-upper'?'towerInset':'upperInset'):id==='service-kiosk'?'streetService':['tokyo-electronics','shanghai-artcafe','seoul-ceramics'].includes(id)?'streetSpecial':'streetInset'+i]=mat;
    if(kit?.storefront){const art=kit.storefront(id);mat.map=art.color;mat.roughnessMap=mat.metalnessMap=art.roughness;mat.metalness=.75;continue;}
    if(!loader)continue;
    // A failed optional image leaves a coherent warm base color, not a black

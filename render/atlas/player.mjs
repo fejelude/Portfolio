@@ -4,6 +4,7 @@
  * https://diglib.eg.org/items/deb0a7a1-2ddf-496f-889a-fe0df1feeb73
  */
 import * as T from '../../js/vendor/three-r160.1.mjs';
+import {createLocomotion} from './characters/locomotion.mjs';
 import {dressPortrait} from './characters/portrait.mjs';
 import {makeTextile,cutCloth,atelierDetails} from './characters/tailoring.mjs';
 const TAU=Math.PI*2, clamp=T.MathUtils.clamp;
@@ -66,16 +67,16 @@ function makeCape(parent,city,look,base,trim){
   }
   rest.set(raw);last.set(raw);
   function link(a,b,k){aa.push(a*3);bb.push(b*3);ll.push(Math.hypot(raw[a*3]-raw[b*3],raw[a*3+1]-raw[b*3+1],raw[a*3+2]-raw[b*3+2]));kk.push(k);}
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(x<W-1)link(i,i+1,.92);if(y<H-1)link(i,i+W,.96);if(x<W-1&&y<H-1){link(i,i+W+1,.55);link(i+1,i+W,.55);}if(y<H-2)link(i,i+2*W,.18);if(x<W-2)link(i,i+2,.22);}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(x<W-1)link(i,i+1,.92);if(y<H-1)link(i,i+W,.96);if(x<W-1&&y<H-1){link(i,i+W+1,.55);link(i+1,i+W,.55);}if(y<H-2)link(i,i+2*W,.085);if(x<W-2)link(i,i+2,.11);}
   // Simulation pins and constraints need not carry the finer sewn-in
   // pleats. Interpolate the cloth driver to a second mesh; offset the
   // shell along its thickness to preserve construction folds after the
   // coarse solver relaxes. Ordinary lighting produces the shadows.
   const SW=49,SH=31,surf=new Float32Array(SW*SH*3),suv=new Float32Array(SW*SH*2),sindex=[];
-  const cell=new Uint16Array(SW*SH),fx=new Float32Array(SW*SH),fy=new Float32Array(SW*SH),crease=new Float32Array(SW*SH),ripple=new Float32Array(SW*SH);
+  const crease=new Float32Array(SW*SH),ripple=new Float32Array(SW*SH);
   for(let j=0;j<SH;j++)for(let i=0;i<SW;i++){
-    const n=j*SW+i,u=i/(SW-1),v=j/(SH-1),sx=u*(W-1),sy=v*(H-1),xx=Math.min(W-2,Math.floor(sx)),yy=Math.min(H-2,Math.floor(sy));
-    cell[n]=(yy*W+xx)*3;fx[n]=sx-xx;fy[n]=sy-yy;suv[n*2]=u;suv[n*2+1]=1-v;
+    const n=j*SW+i,u=i/(SW-1),v=j/(SH-1);
+    suv[n*2]=u;suv[n*2+1]=1-v;
     // Four fan-shaped lines sweep away from the nape. Irregular spacing and
     // a pair of local branching tension wrinkles avoid a corrugated tube.
     const pleat=Math.cos(TAU*(3.33*u+.39*u*u+.105*Math.sin(v*4.4+u*2.6)-.10*v+.09));
@@ -85,13 +86,40 @@ function makeCape(parent,city,look,base,trim){
     crease[n]=amp*ridge+tuck;ripple[n]=(.0037+.0062*v)*Math.sin(u*TAU*5.2+v*3.1)*v;
     if(j<SH-1&&i<SW-1)sindex.push(n,n+SW,n+1,n+1,n+SW,n+SW+1);
   }
-  function dressSurface(clock,speed){
-    const pulse=Math.sin(clock*2.2)*(.28+.14*Math.min(1,speed/5));
-    for(let n=0;n<cell.length;n++){const a=cell[n],x=fx[n],y=fy[n],j=n*3,c=a+W*3;
-      for(let k=0;k<3;k++){const top=raw[a+k]+(raw[a+3+k]-raw[a+k])*x,bot=raw[c+k]+(raw[c+3+k]-raw[c+k])*x;surf[j+k]=top+(bot-top)*y;}
-      surf[j+2]+=crease[n]+ripple[n]*pulse;
-      surf[j+1]-=crease[n]*.075;
+  const folds=new Float32Array(surf.length),xIds=new Uint16Array(SW*4),yIds=new Uint16Array(SH*4),xWeights=new Float32Array(SW*4),yWeights=new Float32Array(SH*4),row=new Float32Array(H*SW*3);
+  function basis(n,old,ids,weights){
+    for(let i=0;i<n;i++){
+      const u=i*(old-1)/(n-1),k=Math.floor(u),t=u-k,t2=t*t,t3=t2*t,j=i*4;
+      const coeff=[-.5*t+t2-.5*t3,1-2.5*t2+1.5*t3,.5*t+2*t2-1.5*t3,-.5*t2+.5*t3];
+      for(let d=0;d<4;d++){ids[j+d]=clamp(k+d-1,0,old-1);weights[j+d]=coeff[d];}
     }
+  }basis(SW,W,xIds,xWeights);basis(SH,H,yIds,yWeights);
+  function dressSurface(clock,speed){
+    // Separable cubic reconstruction avoids the flat triangular patches
+    // of a coarse constraint lattice. Fine tailored folds follow the local
+    // cloth normal, including when the hem streams sideways in a sprint.
+    for(let y=0;y<H;y++)for(let x=0;x<SW;x++){
+      const j=(y*SW+x)*3,q=x*4;
+      for(let c=0;c<3;c++){let p=0;for(let k=0;k<4;k++)p+=raw[(y*W+xIds[q+k])*3+c]*xWeights[q+k];row[j+c]=p;}
+    }
+    for(let y=0;y<SH;y++)for(let x=0;x<SW;x++){
+      const j=(y*SW+x)*3,q=y*4;
+      for(let c=0;c<3;c++){let p=0;for(let k=0;k<4;k++)p+=row[(yIds[q+k]*SW+x)*3+c]*yWeights[q+k];surf[j+c]=p;}
+    }
+    const pull=1-.38*Math.min(1,speed/5.8);
+    // Evaluate all normals against the original reconstructed surface before
+    // changing any vertices, so iteration order does not bias wrinkle normals.
+    for(let y=0;y<SH;y++)for(let x=0;x<SW;x++){
+      const n=y*SW+x,j=n*3,l=(y*SW+Math.max(0,x-1))*3,r=(y*SW+Math.min(SW-1,x+1))*3;
+      const u=(Math.max(0,y-1)*SW+x)*3,d=(Math.min(SH-1,y+1)*SW+x)*3;
+      const dx=surf[r]-surf[l],ex=surf[d]-surf[u],dy=surf[r+1]-surf[l+1],ey=surf[d+1]-surf[u+1],dz=surf[r+2]-surf[l+2],ez=surf[d+2]-surf[u+2];
+      const nx=ey*dz-ez*dy,ny=ez*dx-ex*dz,nz=ex*dy-ey*dx,len=Math.hypot(nx,ny,nz)||1;
+      const v=y/(SH-1),u1=x/(SW-1),t=clock*(1.9+speed*.23);
+      const flutter=.006*Math.sin(t*3.1-u1*14-v*8.4)*v*v+.012*Math.sin(t*1.7+u1*16-v*5.2)*v**3*Math.min(1,speed*.20);
+      const ridge=(crease[n]*pull+ripple[n]*Math.sin(t)*.38+flutter)/len;
+      folds[j]=nx*ridge;folds[j+1]=ny*ridge;folds[j+2]=nz*ridge;
+    }
+    for(let i=0;i<surf.length;i++)surf[i]+=folds[i];
   }dressSurface(0,0);
   const g=new T.BufferGeometry(),attr=new T.BufferAttribute(surf,3).setUsage(T.DynamicDrawUsage);g.setAttribute('position',attr);g.setAttribute('uv',new T.BufferAttribute(suv,2));g.setIndex(sindex);g.computeVertexNormals();g.attributes.normal.setUsage(T.DynamicDrawUsage);g.boundingSphere=new T.Sphere(new T.Vector3(0,1,.25),1.6);
   const textile=makeTextile(T,city,look,base,trim),mat=textile.mat;
@@ -101,10 +129,10 @@ function makeCape(parent,city,look,base,trim){
     const windStrength=rain?1.7:snow?1.22:calm?.46:1,drag=rain?.966:.978;
     for(let i=W;i<N;i++){
       const j=i*3,t=(i/W|0)/(H-1),x=raw[j],y=raw[j+1],z=raw[j+2],wind=Math.sin(time*1.7+t*5.8)*.60+Math.sin(time*3.1+x*9-t*2)*.23;
-      const ax=(rest[j]-x)*5+(wind*(3.8+2.1*(x+.2))*windStrength+turn*1.3)*t,ay=(rain?-6.1:-4.3)+(rest[j+1]-y)*4+t*speed*.43,az=(rest[j+2]-z)*9+t*(1.3+speed*(rain?1.85:2.4)+wind*.94*windStrength+Math.min(5,Math.abs(vy))*.55);
+      const ax=(rest[j]-x)*(5-1.6*t)+(wind*(3.8+2.1*(x+.2))*windStrength+turn*.8+swayX*.72)*t,ay=(rain?-9.1:-7.8)+(rest[j+1]-y)*2.3+t*speed*.43,az=(rest[j+2]-z)*(7.4-3.9*t)+t*(1.3+speed*(rain?1.10:1.56)+wind*.82*windStrength+swayZ*.63+Math.min(5,Math.abs(vy))*.45);
       raw[j]=x+(x-last[j])*drag+ax*h*h;raw[j+1]=y+(y-last[j+1])*drag+ay*h*h;raw[j+2]=z+(z-last[j+2])*drag+az*h*h;last[j]=x;last[j+1]=y;last[j+2]=z;
     }
-    for(let iter=0;iter<3;iter++){
+    for(let iter=0;iter<4;iter++){
       for(let i=0;i<aa.length;i++){
         const a=aa[i],b=bb[i],invA=a>=W*3?1:0,invB=b>=W*3?1:0;if(!invA&&!invB)continue;
         const dx=raw[b]-raw[a],dy=raw[b+1]-raw[a+1],dz=raw[b+2]-raw[a+2],len=Math.sqrt(dx*dx+dy*dy+dz*dz)||.0001,k=(1-ll[i]/len)*kk[i]/(invA+invB);
@@ -112,25 +140,47 @@ function makeCape(parent,city,look,base,trim){
       }
       for(let i=W;i<N;i++){
         const j=i*3,x=raw[j],y=raw[j+1];let back=y>.65?.148*Math.sqrt(Math.max(0,1-(x/.211)**2))-.005:.109*Math.sqrt(Math.max(0,1-(x/.176)**2));
-        // Project away from the animated leg, especially the trailing knee/shin in a sprint.
-        if(y<legs[0]+.025&&Math.abs(Math.abs(x)-.089)<.090){
-          const k=x<0?1:5,ky=legs[k],kz=legs[k+1],fy=legs[k+2],fz=legs[k+3];
-          const upper=y>=ky,t=upper?clamp((legs[0]-y)/Math.max(.03,legs[0]-ky),0,1):clamp((ky-y)/Math.max(.03,ky-fy),0,1);
-          const z=upper?kz*t:kz+(fz-kz)*t,dx=Math.abs(Math.abs(x)-.089),r=upper?.093:.083;
-          back=Math.max(back,z+Math.sqrt(Math.max(0,r*r-dx*dx))+.013);
+        // Collide against actual hip/knee/ankle capsule sections. A banked
+        // or turning leg is no longer approximated by a fixed centerline.
+        for(let side=0;side<2;side++)for(let k=0;k<2;k++){
+          const ia=side*9+k*3,ib=ia+3,ax=legs[ia],ay=legs[ia+1],az=legs[ia+2];
+          const dx=legs[ib]-ax,dy=legs[ib+1]-ay,dz=legs[ib+2]-az;
+          const hyp=dx*dx+dy*dy||.00001,u=clamp(((x-ax)*dx+(y-ay)*dy)/hyp,0,1);
+          const ex=x-ax-u*dx,ey=y-ay-u*dy,r=k===0?.100:.078,ds=ex*ex+ey*ey;
+          if(ds<r*r)back=Math.max(back,az+u*dz+Math.sqrt(r*r-ds)+.013);
         }
         raw[j+2]=Math.max(raw[j+2],back);
+        // Rows nearest the sewn neckline are only partially attached. This
+        // follows shoulder motion without allowing the neck seam to flip up.
+        if(i<3*W){const w=i<2*W?.34:.12;raw[j]+=(anchorField[j]-raw[j])*w;raw[j+1]+=(anchorField[j+1]-raw[j+1])*w;raw[j+2]+=(anchorField[j+2]-raw[j+2])*w;}
+
       }
     }
   }
-  const q=new T.Vector3();let accum=0,t=0;
-  return {points:N,setDye(id){
+  const q=new T.Vector3(),anchorField=new Float32Array(3*W*3);let accum=0,t=0;const localMove=new T.Vector3();let lastVelocity=new T.Vector3(),swayX=0,swayZ=0;
+  return {points:N,reset(){raw.set(rest);last.set(rest);accum=t=0;lastVelocity.set(0,0,0);swayX=swayZ=0;dressSurface(0,0);attr.needsUpdate=true;g.computeVertexNormals();},setDye(id){
     const [color,edge]=DYES[id]||[base,trim];textile.setDye(color,edge);
-  },update(dt,speed,turn,vy,weather,legs,shoulder){textile.setWeather(weather==='rain');
+  },update(dt,speed,turn,vy,weather,legs,shoulder,movement,deltaYaw){
+    if(dt>0){
+      localMove.copy(movement).multiplyScalar(1/dt);
+      // Convert torso acceleration to the local frame. Smooth the impulse at
+      // contact discontinuities and keep it bounded on low-frame-rate devices.
+      swayX=damp(swayX,clamp((lastVelocity.x-localMove.x)/dt,-19,19),8,dt);
+      swayZ=damp(swayZ,clamp((lastVelocity.z-localMove.z)/dt,-17,17),8,dt);
+      lastVelocity.copy(localMove);
+      const ca=Math.cos(deltaYaw),sa=Math.sin(deltaYaw);
+      for(let i=W;i<N;i++){
+        const j=i*3,w=(i/W|0)/(H-1),a=w*.62,b=w*.78,x=raw[j],z=raw[j+2],lx=last[j],lz=last[j+2];
+        raw[j]+=((ca*x-sa*z)-x)*a;raw[j+2]+=((sa*x+ca*z)-z)*a;
+        last[j]+=((ca*lx-sa*lz)-lx)*b;last[j+2]+=((sa*lx+ca*lz)-lz)*b;
+      }
+    }
+    textile.setWeather(weather==='rain');
     // Shoulder pins follow the actual ribcage (including its rest weight shift,
     // counterturn and stride). The loose sections lag; they are not parented.
-    for(let x=0;x<W;x++){const j=x*3;q.fromArray(rest,j).applyMatrix4(shoulder);
-      raw[j]=last[j]=q.x;raw[j+1]=last[j+1]=q.y;raw[j+2]=last[j+2]=q.z;}
+    for(let r=0;r<3;r++)for(let x=0;x<W;x++){const j=(r*W+x)*3;q.fromArray(rest,j).applyMatrix4(shoulder);q.toArray(anchorField,j);
+      if(r===0){raw[j]=last[j]=q.x;raw[j+1]=last[j+1]=q.y;raw[j+2]=last[j+2]=q.z;}
+    }
     accum+=Math.min(.075,dt);const step=1/60;let count=0;while(accum>=step&&count<5){accum-=step;t+=step;integrate(step,t,speed,turn,vy,weather,legs);count++;}if(count){dressSurface(t,speed);attr.needsUpdate=true;g.computeVertexNormals();}},dispose(){textile.dispose();}};
 }
 function traveler(root,region,look){
@@ -234,7 +284,7 @@ function traveler(root,region,look){
  */
 export function createPlayer(scene,camera,world,{region='tokyo',character='signature'}={}){
   let city=validCity(region),look=validLook(character),mode='third',disposed=false;
-  const actor=group(scene),position=actor.position,vel=new T.Vector3(),target=new T.Vector3(),aim=new T.Vector3(),desired=new T.Vector3(),forward=new T.Vector3(),freePos=new T.Vector3();
+  const actor=group(scene),position=actor.position,camCandidate=new T.Vector3(),vel=new T.Vector3(),target=new T.Vector3(),aim=new T.Vector3(),desired=new T.Vector3(),forward=new T.Vector3(),freePos=new T.Vector3();
   actor.name='Atlas traveler';
   // A short-range contact term anchors the soles even on tiers without shadow maps.
   // Feather to zero on the outskirts, then fade and broaden as the actor leaves the ground.
@@ -251,14 +301,15 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
     const o=new T.Mesh(shadowMesh.geometry,m);o.name='Sole contact '+side;o.renderOrder=2;scene.add(o);return o;});
   const solePoint=new T.Vector3();
   const coatShoulder=new T.Matrix4(),chestBind=new T.Matrix4().makeTranslation(0,-.945,0);
-  let dye='default',clothLegs=new Float32Array(9);let model=traveler(actor,city,look),yaw=0,pitch=.18,bodyYaw=0,time=0,phase=0,walk=0,vertical=0,grounded=true,jumpWasDown=false,snap=true,coyote=.1,jumpBuffer=0,boom=3.55;
+  const gait=createLocomotion(),clothLegs=new Float32Array(18),capeMotion=new T.Vector3(),lastActor=new T.Vector3(),kneeWorld=new T.Vector3();
+  let dye='default';let model=traveler(actor,city,look),yaw=0,pitch=.18,bodyYaw=0,time=0,phase=0,walk=0,vertical=0,grounded=true,jumpWasDown=false,snap=true,coyote=.1,jumpBuffer=0,boom=3.55;
   const stepInto=(x,z)=>!world.collides(x,z,.225)&&world.groundHeight(x,z)-position.y<.39;
   const groundAt=()=>world.groundHeight(position.x,position.z);
   function setDye(id){
     const next=Object.prototype.hasOwnProperty.call(DYES,id)?id:'default';
     if(disposed||next===dye)return;dye=next;model.cape.setDye(dye);
   }
-  function setCharacter(id){const next=validLook(id);if(next===look||disposed)return;look=next;model.dispose();model=traveler(actor,city,look);if(dye!=='default')model.cape.setDye(dye);}
+  function setCharacter(id){const next=validLook(id);if(next===look||disposed)return;look=next;model.dispose();model=traveler(actor,city,look);gait.reset();if(dye!=='default')model.cape.setDye(dye);}
   function setMode(id){if(!['third','first','free','photo'].includes(id)||disposed||id===mode)return;
     if(id==='free'){freePos.copy(camera.position);camera.getWorldDirection(forward);yaw=Math.atan2(forward.x,-forward.z);pitch=clamp(Math.asin(clamp(-forward.y,-1,1)),-1.32,1.32);}
     if(id==='first'&&mode==='third')pitch=.02;
@@ -267,48 +318,39 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
   }
   function reset(nextWorld=world,nextRegion=city,id=look){
     if(disposed)return;world=nextWorld;const c=validCity(nextRegion),l=validLook(id);
-    if(c!==city||l!==look){city=c;look=l;model.dispose();model=traveler(actor,city,look);if(dye!=='default')model.cape.setDye(dye);}
-    const spawn=world.spawn;position.set(spawn.x,spawn.y,spawn.z);position.y=groundAt();vel.set(0,0,0);vertical=0;grounded=true;coyote=.1;jumpBuffer=0;jumpWasDown=false;walk=0;phase=0;
+    if(c!==city||l!==look){city=c;look=l;model.dispose();model=traveler(actor,city,look);gait.reset();if(dye!=='default')model.cape.setDye(dye);}
+    const spawn=world.spawn;position.set(spawn.x,spawn.y,spawn.z);position.y=groundAt();vel.set(0,0,0);vertical=0;grounded=true;coyote=.1;jumpBuffer=0;jumpWasDown=false;walk=0;phase=0;gait.reset();model.cape.reset();lastActor.copy(position);capeMotion.set(0,0,0);
     yaw=Number.isFinite(spawn.yaw)?spawn.yaw:0;bodyYaw=-yaw-.095;actor.rotation.y=bodyYaw;pitch=.18;mode='third';actor.visible=true;snap=true;boom=3.55;
     update(0,{});
   }
   function animate(dt,speed,turn,weather){
-    const m=model;walk=damp(walk,Math.min(1,speed/2),9,dt);const pace=Math.min(1,speed/5.6);
-    // World-space step frequency follows walk speed; stand gently over the planted foot.
-    phase+=dt*(3.1+speed*1.72)*walk;const cycle=Math.sin(phase),bounce=(.018+.023*pace)*walk;
-    const resting=1-walk,breath=Math.sin(time*1.58)*.0036*resting;
-    const hipY=.881+breath-bounce*(.55+.45*Math.cos(phase*2));
-    // Contrapposto: weight shifts over the stance leg, while the frame of
-    // the head counters the hips. Opposite arms pass with an elbow-led delay.
-    m.hip.position.x=.023*cycle*walk+.022*resting;
-    m.chest.rotation.z=.028*cycle*walk+.012*resting;
-    m.chest.position.z=-.008*pace;
-    m.head.rotation.x=.013*Math.sin(time*.88)*resting-.014*Math.cos(phase*2)*walk;
-    m.hip.position.y=hipY;m.hip.rotation.y=cycle*.086*walk+.124*resting;m.hip.rotation.z=-cycle*.033*walk-.034*resting;
-    m.chest.rotation.y=-cycle*.139*walk-.106*resting;m.chest.rotation.x=-.071*pace+(.026+.010*Math.sin(time*1.68))*resting;
-    m.head.rotation.y=cycle*.049*walk+Math.sin(time*.63)*.05*(1-walk);m.head.rotation.z=cycle*.02*walk;
-    for(let k=0;k<2;k++){
-      const leg=m.legs[k],arm=m.arms[k],p=phase+k*Math.PI;
-      // Swing leg clears pavement; stance leg extends to the actual surface.
-      const reach=(.174+.072*pace)*walk,z=-Math.sin(p)*reach+leg.side*.047*resting,lift=Math.max(0,Math.cos(p))**1.4*(.073+.09*pace)*walk;
-      const wx=position.x+Math.cos(bodyYaw)*leg.side*.089+Math.sin(bodyYaw)*z,wz=position.z-Math.sin(bodyYaw)*leg.side*.089+Math.cos(bodyYaw)*z;
-      const terrain=grounded?clamp(world.groundHeight(wx,wz)-position.y,-.085,.115):0;
-      const down=grounded?hipY-.03-.071-lift-terrain:.61+.043*leg.side;
-      const strideZ=grounded?z:.044*leg.side;
-      const a=.405,b=.376,d=clamp(Math.hypot(down,strideZ),Math.abs(a-b)+.001,a+b-.001);
-      const knee=-Math.acos(clamp((d*d-a*a-b*b)/(2*a*b),-1,1));
-      const thigh=Math.atan2(-strideZ,down)+Math.acos(clamp((a*a+d*d-b*b)/(2*a*d),-1,1));
-      leg.thigh.rotation.x=damp(leg.thigh.rotation.x,thigh,24,dt);leg.shin.rotation.x=damp(leg.shin.rotation.x,knee,24,dt);
-      leg.shoe.rotation.x=-(leg.thigh.rotation.x+leg.shin.rotation.x)+(grounded?Math.cos(p)*walk*.14:-.15);
-      const j=1+k*4,upper=leg.thigh.rotation.x,lower=upper+leg.shin.rotation.x;
-      clothLegs[0]=hipY-.03;clothLegs[j]=clothLegs[0]-.405*Math.cos(upper);clothLegs[j+1]=-.405*Math.sin(upper);
-      clothLegs[j+2]=clothLegs[j]-.376*Math.cos(lower);clothLegs[j+3]=clothLegs[j+1]-.376*Math.sin(lower);
-      arm.arm.rotation.x=damp(arm.arm.rotation.x,grounded?-.68*Math.sin(p)*walk*(.55+.5*pace)+(.07+.082*leg.side)*resting:-.29+leg.side*.15,10,dt);
-      arm.arm.rotation.z=leg.side*(.120+.025*Math.cos(p)*walk+.008*Math.sin(time*.75)*resting);
-      arm.elbow.rotation.x=.12+.13*(1-leg.side)*resting+pace*.61+Math.max(0,-Math.sin(p-.24))*.23*walk;
-      arm.hand.rotation.x=-.06-.12*pace+Math.cos(p-.28)*.095*walk;arm.hand.rotation.z=leg.side*(.060+.035*walk*Math.sin(p));
+    const m=model,pose=gait.step(dt,speed,turn,vertical,grounded,world,actor,m,time);
+    phase=pose.phase;walk=pose.walk;
+    if(actor.visible){
+      m.portrait.update(time,walk,pose.run,turn,grounded);
+      m.atelier.update(time,walk,Math.sin(phase),turn,pose.run,m.legs);
+      m.rig.updateWorldMatrix(true,true);
+      // Exact articulated hip, knee and ankle positions, including lateral
+      // stance and bank. The textile collision uses real capsule axes.
+      for(let k=0;k<2;k++){
+        const leg=m.legs[k],j=k*9;
+        m.rig.worldToLocal(leg.thigh.getWorldPosition(kneeWorld)).toArray(clothLegs,j);
+        m.rig.worldToLocal(leg.shin.getWorldPosition(kneeWorld)).toArray(clothLegs,j+3);
+        m.rig.worldToLocal(leg.shoe.getWorldPosition(kneeWorld)).toArray(clothLegs,j+6);
+      }
+      const previousYaw=actor.rotation.y-turn*dt;
+      capeMotion.subVectors(position,lastActor).applyAxisAngle(up,-actor.rotation.y);
+      m.hip.updateMatrix();m.chest.updateMatrix();coatShoulder.multiplyMatrices(m.hip.matrix,m.chest.matrix).multiply(chestBind);
+      m.cape.update(dt,speed,turn,vertical,weather,clothLegs,coatShoulder,capeMotion,actor.rotation.y-previousYaw);
     }
-    if(actor.visible){m.portrait.update(time,walk);m.atelier.update(time,walk,cycle,turn);m.hip.updateMatrix();m.chest.updateMatrix();coatShoulder.multiplyMatrices(m.hip.matrix,m.chest.matrix).multiply(chestBind);m.cape.update(dt,speed,turn,vertical,weather,clothLegs,coatShoulder);}
+    lastActor.copy(position);
+  }
+  function clearCameraPath(a,b,r=.105){
+    const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+    const n=Math.min(42,Math.max(1,Math.ceil(Math.hypot(dx,dz)/.15)));
+    for(let i=1;i<=n;i++){const t=i/n,x=a.x+dx*t,y=a.y+dy*t,z=a.z+dz*t;
+      if(world.collides(x,z,r)||y<world.groundHeight(x,z)+.11)return false;}
+    return true;
   }
   function placeCamera(dt){
     const alpha=snap?1:1-Math.exp(-12*dt);
@@ -316,7 +358,8 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
       camera.position.copy(freePos);aim.copy(freePos).addScaledVector(forward,10);camera.lookAt(aim);snap=false;return;
     }
     if(mode==='first'){
-      desired.set(position.x,position.y+1.62,position.z);camera.position.lerp(desired,alpha);
+      desired.set(position.x,position.y+1.62,position.z);camCandidate.copy(camera.position).lerp(desired,alpha);
+      if(snap||!clearCameraPath(camera.position,camCandidate))camera.position.copy(desired);else camera.position.copy(camCandidate);
       aim.copy(camera.position).addScaledVector(forward,10);camera.lookAt(aim);snap=false;return;
     }
     target.set(position.x,position.y+1.09,position.z);
@@ -334,7 +377,11 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
     boom=maxBoom<boom||snap?maxBoom:damp(boom,maxBoom,6,dt);
     desired.set(target.x+dx*boom,target.y+dy*boom,target.z+dz*boom);
     // Never interpolate through walls when the camera retracts.
-    if(snap||world.collides(camera.position.x,camera.position.z,.115)||boom<distance-.06)camera.position.copy(desired);else camera.position.lerp(desired,alpha);
+    if(world.collides(desired.x,desired.z,.10))desired.copy(target);
+    camCandidate.copy(camera.position).lerp(desired,alpha);
+    if(snap||world.collides(camera.position.x,camera.position.z,.115)||boom<distance-.06||
+        !clearCameraPath(camera.position,camCandidate)||!clearCameraPath(target,camCandidate))camera.position.copy(desired);
+    else camera.position.copy(camCandidate);
     camera.lookAt(target);snap=false;
   }
   function update(delta,input={}){
@@ -373,13 +420,6 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
     shadowMaterial.opacity=.45/(1+gap*3.8);shadowMesh.visible=actor.visible;
     animate(dt,mode==='first'||mode==='third'?Math.hypot(vel.x,vel.z):0,turn,input.weather);
     for(let i=0;i<soles.length;i++){const o=soles[i],shoe=model.legs[i].shoe;o.visible=actor.visible;if(!o.visible)continue;
-      // The pelvis can tilt after the leg-target solve. Settle heel/ball
-      // against the actual surface in stance (never pull a swing foot down).
-      shoe.position.y=-.376;shoe.localToWorld(solePoint.set(0,-.069,-.115));
-      const ball=solePoint.y-world.groundHeight(solePoint.x,solePoint.z);
-      shoe.localToWorld(solePoint.set(0,-.069,.034));
-      const lowest=Math.min(ball,solePoint.y-world.groundHeight(solePoint.x,solePoint.z));
-      if(grounded&&lowest<.035)shoe.position.y+=clamp((.003-lowest)*(1-T.MathUtils.smoothstep(lowest,.018,.035)),-.018,.021);
       shoe.localToWorld(solePoint.set(0,-.065,-.040));
       const h=world.groundHeight(solePoint.x,solePoint.z),lift=Math.max(0,solePoint.y-h);
       o.position.set(solePoint.x,h+.021,solePoint.z);o.quaternion.copy(shadowMesh.quaternion);
@@ -388,6 +428,6 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
   }
   reset(world,city,look);
   return {position,get ready(){return model.ready;},get streamPosition(){return mode==='free'?camera.position:position;},update,setCharacter,setDye,setMode,reset,
-    stats:()=>({region:city,character:look,dye,mode,speed:Math.hypot(vel.x,vel.z),grounded,verticalSpeed:vertical,heading:bodyYaw,capePoints:model.cape.points,portrait:model.portrait.state.face,wardrobe:model.portrait.state.coat}),
+    stats:()=>({region:city,character:look,dye,mode,speed:Math.hypot(vel.x,vel.z),grounded,verticalSpeed:vertical,heading:bodyYaw,capePoints:model.cape.points,portrait:model.portrait.state.face,wardrobe:model.portrait.state.coat,contact:gait.stats(),footfallSerial:gait.footfallSerial}),
     dispose(){if(disposed)return;disposed=true;model.dispose();actor.removeFromParent();shadowMesh.removeFromParent();for(const o of soles){o.removeFromParent();o.material.dispose();}shadowMesh.geometry.dispose();shadowMaterial.dispose();stampMap.dispose();}};
 }

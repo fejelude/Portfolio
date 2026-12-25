@@ -6,7 +6,7 @@ import * as T from '../../../js/vendor/three-r160.1.mjs';
 const tau=Math.PI*2;
 const seed=n=>()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
 const sphere=new T.SphereGeometry(1,12,8);
-function precinct(b,x,z,yaw=0){
+export function precinct(b,x,z,yaw=0){
   const c=Math.cos(yaw),s=Math.sin(yaw),p=(u,v,w)=>[x+c*u+s*w,v,z-s*u+c*w];
   const box=(u,v,w,dx,dy,dz,col,mat='mineral',angle=0)=>b.box(...p(u,v,w),dx,dy,dz,col,mat,yaw+angle);
   const rod=(a,d,width,col,mat='metal',depth=width,sq=false)=>b.beam(...p(...a),...p(...d),width,col,mat,depth,sq);
@@ -22,7 +22,7 @@ function precinct(b,x,z,yaw=0){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();b.add(g,mat,col,0,0,0);g.dispose();
   }
   const loop=(u,v,w,rx,ry,th,col,n=24,mat='metal')=>{for(let i=0;i<n;i++){const f=t=>[u+rx*Math.cos(t*tau),v+ry*Math.sin(t*tau),w];rod(f(i/n),f((i+1)/n),th,col,mat);}};
-  return {p,box,rod,disc,oval,sign,solid,skin,loop,inlay};
+  return {p,box,rod,disc,oval,sign,solid,skin,loop,inlay,practical:(u,y,w,...rest)=>b.practical(...p(u,y,w),...rest),activity:(u,w,k,name,gu=u,gw=w-1,wait=5)=>{const [x,,z]=p(u,0,w),[tx,,tz]=p(gu,0,gw);b.activity(x,z,k,name,tx,tz,wait);}};
 }
 
 // Worn commuter step-through: independent rims and fork, curved metal mudguards,
@@ -52,7 +52,7 @@ function bicycle(t,u,w,shade='#687872'){
 
 // Open revolved profile. Interior lip, outer glaze and a thick foot catch three
 // different bands of light; throwing vessels are not coloured cylinders.
-function bowl(t,u,y,w,r,col){
+export function bowl(t,u,y,w,r,col){
   const a=[[.45,0],[.50,.13],[.74,.29],[.96,.62],[1,.70],[.95,.74],[.87,.63],[.65,.31],[.46,.24],[.04,.23]];
   t.skin(16,a.length-1,(s,v)=>{let [rad,h]=a[Math.round(v*(a.length-1))];return [u+Math.sin(s*tau)*r*rad,y+r*h,w+Math.cos(s*tau)*r*rad];},col,'glaze');
 }
@@ -98,7 +98,7 @@ function teahouse(t){
   // Split indigo noren with individual folded edges.
   for(let k=0;k<4;k++){skin(7,7,(u,v)=>[-1.91+k*.67+u*.645,2.66-v*(.63+.09*u),1.60+.027*Math.sin(7.9*u+k)+.08*v*v],'#445f63','fabric');}
   sign(0,2.97,1.485,2.08,.31,'燕 茶 屋','TSUBAME  /  TEA','#493e31','#efe4c3');
-  for(let k of [-1,1]){let x=k*1.59;disc(x,2.36,.58,.046,.65,'#494944');oval(x,1.99,.58,.20,.24,.2,'#ffdfa4','bulb');}
+  for(let k of [-1,1]){let x=k*1.59;disc(x,2.36,.58,.046,.65,'#494944');oval(x,1.99,.58,.20,.24,.2,'#ffdfa4','bulb');}t.practical(-.9,2.05,.58,0xffca88,18,4.4);
   // Patinated copper kettle with upright handle and bent spout.
   oval(-1.48,1.24,.73,.205,.226,.202,'#ab7654','metal');disc(-1.48,1.47,.73,.13,.034,'#735542','metal');t.loop(-1.48,1.48,.73,.141,.15,.029,'#68523e',14);
   rod([-1.31,1.22,.73],[-1.18,1.33,.73],.078,'#9f7051','metal');
@@ -187,7 +187,7 @@ function wall(t,length=5.3){
 
 function firingShed(t){
   const {box,rod,disc,loop,oval,sign,solid}=t;
-  box(0,1.45,-1.16,3.65,2.9,.23,'#ac9880','brick');t.inlay('seoul-hanok-cafe',0,1.68,-1.036,2.89,1.87,[.109,.261,.665,.641]);for(const s of [-1,1]){box(s*1.70,1.38,0,.17,2.76,2.5,'#9f8e76');box(s*1.67,1.64,1.22,.15,3.18,.20,'#6e5039','wood');}
+  box(0,1.45,-1.16,3.65,2.9,.23,'#ac9880','brick');t.inlay('seoul-ceramics',0,1.68,-1.036,2.89,1.87,[0,0,1,1]);for(const s of [-1,1]){box(s*1.70,1.38,0,.17,2.76,2.5,'#9f8e76');box(s*1.67,1.64,1.22,.15,3.18,.20,'#6e5039','wood');}
   solid(0,-.44,3.59,1.80);pitchedTin(t,3.21,4.14,3.26,'#797e71');
   for(let i=0;i<3;i++){const y=.77+i*.69;box(-.24,y,-.84,2.72,.10,.50,'#946e49','wood');
     if(i===0){box(-.58,y+.18,-.84,.84,.27,.38,'#a0805c','wood');for(let j=0;j<4;j++){let x=.08+j*.18;box(x,y+.12,-.81,.143,.13,.21,'#b29773','paper');}}
@@ -210,7 +210,7 @@ function firingShed(t){
   for(let i=0;i<11;i++){const a=i*Math.PI/11+.007,b=(i+1)*Math.PI/11-.007;
     t.skin(1,1,(u,v)=>[ku+(.416+.202*v)*Math.cos(a+(b-a)*u),.72+(.304+.163*v)*Math.sin(a+(b-a)*u),ww+.706],i%4?'#aa8562':'#796e5e','fabric');}
   box(ku-.15,1.53,ww-.47,.36,.99,.37,'#94745c','brick');box(ku-.15,2.025,ww-.47,.45,.11,.46,'#887965','mineral');solid(ku,ww,1.27,1.4);
-  sign(0,2.79,1.36,2.18,.37,'기 와 공 방','TILEMAKER  /  STUDIO','#55483a','#efe1c3');disc(-1.29,2.93,.49,.038,.39,'#4f514c');oval(-1.29,2.64,.49,.146,.173,.146,'#ffdda1','bulb');
+  sign(0,2.79,1.36,2.18,.37,'기 와 공 방','TILEMAKER  /  STUDIO','#55483a','#efe1c3');disc(-1.29,2.93,.49,.038,.39,'#4f514c');oval(-1.29,2.64,.49,.146,.173,.146,'#ffdda1','bulb');t.practical(-1.29,2.48,.49,0xffc98c,16,4.1);
 }
 function laneTerminus(t){
   // A second portal, offset from the carved stone gate, is not a blind alley.
@@ -283,7 +283,7 @@ function telescope(t){
 export function dressPrecinct(region,index,b){
   if(region==='tokyo'){
     if(index===0){teahouse(precinct(b,7.34,4.24,-.56));upperRooms(precinct(b,-6.75,-7.48,.08));basin(precinct(b,-6.07,5.62,.53));bicycle(precinct(b,8.87,6.29,-.55),0,.10,'#776a52');}
-    if(index===1){bookCart(precinct(b,-5.98,-1.14,-.13));bookCart(precinct(b,-7.04,-.48,.38));bicycle(precinct(b,-7.89,2.46,.39),0,0,'#4f7479');teahouse(precinct(b,7.42,-7.05,.22));}
+    if(index===1){bicycle(precinct(b,-8.13,2.88,.39),0,0,'#4f7479');}
     if(index===2){condenser(precinct(b,-4.20,.91),0,4.01,.17);condenser(precinct(b,2.05,.14),0,6.52,.16);bicycle(precinct(b,-4.73,1.83,-.14),0,0);bicycle(precinct(b,-3.84,2.53,-.35),0,0,'#94775c');}
   }else if(region==='shanghai'){
     if(index===0){laneTerminus(precinct(b,-.64,-9.64,-.04));condenser(precinct(b,2.39,-1.73,-Math.PI*.5),0,3.32,.12);condenser(precinct(b,-2.39,-4.32,Math.PI*.5),0,4.42,.12);washing(precinct(b,0,0));laneRooms(precinct(b,-2.45,-1.85,Math.PI*.5));bicycle(precinct(b,-3.67,3.88,-.14),0,0,'#45665d');}

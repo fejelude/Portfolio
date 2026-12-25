@@ -1,5 +1,6 @@
 // ATLAS — orchestration only. Do not load WebGL and generation modules until entry.
 import { createUI } from './ui.mjs';
+import {createFieldGuide,nearestObservation} from './field-guide.mjs';
 
 const REGIONS = ['tokyo', 'shanghai', 'seoul'];
 const CHARACTERS = ['signature', 'heritage', 'street'];
@@ -8,6 +9,7 @@ const WEATHERS = ['clear', 'rain', 'snow', 'fog'];
 const MODES = ['third', 'first', 'free', 'photo'];
 let graphics, world, player, sound, engineModules, animation = 0, generation = 0;
 let active = false, paused = true, loading = false, disposed = false;
+let guide=null,activity=null,observation=null,qualityRevision=0,qualityPending=false,activityAt=0,activityPosition=null;
 let captureURL='',capturePending=false,captureSerial=0,economyShown=false;
 let region = 'tokyo', character = 'signature', seed = 20261225;
 let qualitySelected=false, weatherSelected=false, timeSelected=false;
@@ -32,9 +34,10 @@ function pos(p) { return p ? {x:p.x,y:p.y,z:p.z} : null; }
 function snapshot() {
   const direction=graphics?.camera?.matrixWorld?.elements;
   const cameraHeading=direction ? Math.atan2(-direction[8],direction[10]) : 0;
-  return {active,loading,region,character,seed,quality,qualityAuto:!qualitySelected,weather,hour,mode,paused,fps:Math.round(fps),position:pos(player?.position),streamPosition:pos(player?.streamPosition),
-    landmarks:world?.landmarks || [], discovered:[...discovered], nearest, waypoint:waypoint?.id || null, cameraHeading, message, audio, cycle, dye,
-    graphics:graphics?.stats(), world:world?.stats(), player:player?.stats()};
+  return {active,loading,region,character,seed,quality,qualityAuto:!qualitySelected,qualityPending,weather,hour,mode,paused,fps:Math.round(fps),position:pos(player?.position),streamPosition:pos(player?.streamPosition),
+    landmarks:world?.landmarks || [], discovered:[...discovered], nearest, waypoint:waypoint?.id || null, waypointTarget:waypoint?{...waypoint}:null, cameraHeading, message, audio, cycle, dye,
+    graphics:graphics?.stats(), world:world?.stats(), player:player?.stats(),
+    district:activity?.district || null,activity:activity?{...activity}:null, observation, fieldGuide:guide?.snapshot() || {notes:[],trail:[],travelled:0}};
 }
 Object.defineProperty(window, '__atlasSnapshot', {value:snapshot, configurable:true});
 function notify(text) {
@@ -63,7 +66,7 @@ function clearCapture() {
   ui.setCaptureState?.('idle');
 }
 function disposeWorld() {
-  clearCapture();stopLoop(); active = false; paused = true;
+  clearCapture();stopLoop();qualityRevision++;qualityPending=false;graphics?.setLightOccluders?.(null); active = false; paused = true;guide=null;activity=null;observation=null;activityAt=0;activityPosition=null;
   try { player?.dispose(); } finally { player = null; }
   try { world?.dispose(); } finally { world = null; }
 }
@@ -111,6 +114,7 @@ async function enter(nextRegion,nextCharacter,nextSeed) {
     graphics.setRegion(region); graphics.setQuality(quality); graphics.setWeather(weather,{immediate:true}); graphics.setTime(hour);
     ui.setLoading(true,'Assembling the district…');
     world=engineModules[1].createWorld(graphics.scene, graphics.materials, region, seed);
+    graphics.setLightOccluders?.(world.lightOccluders||null);world.setConditions?.(hour,weather);
     world.update(world.spawn,quality,0);
     // Assemble the initial neighborhood before revealing the first frame. This
     // prevents a materially incomplete launch view and reduces popping.
@@ -129,15 +133,43 @@ async function enter(nextRegion,nextCharacter,nextSeed) {
     if(disposed||token!==generation)return;
     player.setMode(mode);player.setDye?.(dye);
     player.update(0,{moveX:0,moveZ:0,lookX:0,lookY:0,jump:false,sprint:false});
-    discovered=readDiscovery(); nearest=null;waypoint=null;message=fullyLoaded?'':'Some optional detail is still loading';noticeUntil=fullyLoaded?0:7;
+    discovered=readDiscovery(); nearest=null;waypoint=null;activity=null;observation=null;
+    let store=null;try{store=window.localStorage;}catch{}
+    activityAt=0;activityPosition=null;guide=createFieldGuide(region,seed,store);guide.track(player.position,mode);
+    message=fullyLoaded?'':'Some optional detail is still loading';noticeUntil=fullyLoaded?0:7;
     if(!fullyLoaded)assetWarmup.then(()=>{if(!disposed&&token===generation&&active)notify('Optional material loading finished');}).catch(()=>{});
     if (sound) sound.setRegion(region);
     active=true; loading=false; economyShown=false;fps=0;frameMean=0; elapsed=0; lastHUD=0; lastClock=0;
-    ui.setLoading(false); hud();
+    ui.setLoading(false); refreshFieldGuide(); hud();
     await frameAfter();
     if (disposed || token!==generation) return;
     drawStill(); setPaused(false);
   } catch (error) { if (token===generation) fail(error); throw error; }
+}
+function refreshFieldGuide(force=false){
+  if(!active||!world||!player||!guide)return;
+  const focus=mode==='free'?(player.streamPosition||player.position):player.position;
+  const now=performance.now();
+  if(force||!activityPosition||now-activityAt>420||Math.hypot(focus.x-activityPosition.x,focus.z-activityPosition.z)>3.4){
+    activity=world.getActivity?.(focus)||null;activityAt=now;activityPosition={x:focus.x,z:focus.z};
+    if(activity&&audio&&world.streetState){
+      const actors=world.streetState().actors||[],sources={};
+      for(const kind of ['vehicle','pedestrian']){
+        let best=null,distance=Infinity;
+        for(const a of actors){if(a.kind!==kind||!Number.isFinite(a.x+a.z))continue;const d=Math.hypot(a.x-focus.x,a.z-focus.z);if(d<distance){best=a;distance=d;}}
+        if(best&&distance<42)sources[kind]={x:best.x,z:best.z,y:world.groundHeight(best.x,best.z),speed:best.speed};
+      }
+      activity={...activity,soundSources:sources};
+    }
+  }
+  guide.track(player.position,mode);
+  observation=mode==='third'||mode==='first'?nearestObservation(player.position,world.landmarks,activity,discovered):null;
+}
+function observeField(){
+  if(!active||paused||!player||!world||!guide||!(mode==='third'||mode==='first'))return;
+  refreshFieldGuide(true);
+  const result=guide.observe(observation,activity,weather,hour);
+  notify(result.message);
 }
 function updateDiscovery() {
   let closest = null, distance = Infinity, unseen = null, unseenDistance = Infinity;
@@ -171,22 +203,49 @@ function frame(stamp) {
     }
     const focus=player.streamPosition || player.position;
     world.update(focus,quality,dt);
-    if(cycle){hour=(hour+dt/25)%24; if(elapsed-lastClock>.15){graphics.setTime(hour);lastClock=elapsed;}}
+    if(cycle){hour=(hour+dt/25)%24; if(elapsed-lastClock>.15){graphics.setTime(hour);world.setConditions?.(hour,weather);lastClock=elapsed;}}
     graphics.update(raw,focus);
     world.setEconomy?.(!!graphics.economyActive);
     if(graphics.economyActive&&!economyShown){economyShown=true;notify('Economy rendering enabled for this device');}
     graphics.render();
-    if(sound){const motor=player.stats();sound.update(graphics.camera,player.position,weather,motor.grounded ? motor.speed || 0 : 0,dt,world.landmarks,mode);}
+    if(sound){const motor=player.stats();sound.update(graphics.camera,player.position,weather,motor.grounded ? motor.speed || 0 : 0,dt,world.landmarks,mode,activity,hour,motor.footfallSerial);}
     if(elapsed-lastHUD>.14) {
       lastHUD=elapsed;
       if(message && elapsed>noticeUntil) message='';
-      updateDiscovery();hud();
+      updateDiscovery();refreshFieldGuide();hud();
     }
   } catch(error) { fail(error); return; }
   wakeLoop();
 }
+// When preset changes while parked at the field desk, assemble replacement
+// chunks on short animation turns and redraw after the new texture tier settles.
+// A stale promise cannot redraw a different city or a newer preset.
+function refreshPausedQuality(){
+  const revision=++qualityRevision,token=generation,preset=quality;
+  if(!active||!paused||!world||!graphics||!player){qualityPending=false;return;}
+  qualityPending=true;hud();const deadline=performance.now()+2500;
+  const valid=()=>active&&paused&&revision===qualityRevision&&token===generation&&preset===quality&&world&&graphics&&player;
+  function complete(){
+    if(revision!==qualityRevision||token!==generation)return;
+    qualityPending=false;if(valid())drawStill();hud();
+  }
+  function pump(){
+    if(!valid()){if(revision===qualityRevision){qualityPending=false;hud();}return;}
+    try{
+      world.update(player.streamPosition||player.position,quality,0);
+      if(world.stats().pendingChunks>0&&performance.now()<deadline){requestAnimationFrame(pump);return;}
+      let timer,timedOut=false;
+      const waits=Promise.all([graphics.ready,world.ready]);
+      Promise.race([waits,new Promise(resolve=>{timer=setTimeout(()=>{timedOut=true;resolve();},6500);})]).then(complete,complete).finally(()=>clearTimeout(timer));
+      // Optional texture fallback may settle even after the soft deadline.
+      waits.then(()=>{if(timedOut&&valid())drawStill();},()=>{});
+    }catch(error){if(valid())fail(error);}
+  }
+  requestAnimationFrame(pump);
+}
 function capture() {
   if (!active || !graphics || capturePending) return;
+  if(qualityPending){notify('Wait for the new detail tier before saving a frame');return;}
   clearCapture();capturePending=true;
   const serial=captureSerial,token=generation,city=region;
   ui.setCaptureState?.('saving');
@@ -228,16 +287,23 @@ async function setAudio(enabled) {
 }
 const ui=createUI({
   onStart:enter,onRegion:enter,
-  onQuality(preset){qualitySelected=preset!=='auto';quality=qualitySelected?oneOf(preset,QUALITIES,quality):(graphics?initialQuality(graphics):'high');graphics?.setQuality(quality);world?.setEconomy?.(false);economyShown=false;if(active&&paused){world.update(player.streamPosition||player.position,quality,0);drawStill();}hud(); },
-  onWeather(value){weatherSelected=true;weather=oneOf(value,WEATHERS,weather);graphics?.setWeather(weather,{immediate:paused});if(active&&paused)drawStill();hud();},
-  onTime(value){if(Number.isFinite(Number(value))) {timeSelected=true; hour=clamp(Number(value),0,24)%24;graphics?.setTime(hour);if(active&&paused)drawStill();hud();}},
+  onQuality(preset){qualitySelected=preset!=='auto';quality=qualitySelected?oneOf(preset,QUALITIES,quality):(graphics?initialQuality(graphics):'high');graphics?.setQuality(quality);world?.setEconomy?.(false);economyShown=false;if(active&&paused){world.update(player.streamPosition||player.position,quality,0);drawStill();refreshPausedQuality();}else{qualityRevision++;qualityPending=false;}hud(); },
+  onWeather(value){weatherSelected=true;weather=oneOf(value,WEATHERS,weather);graphics?.setWeather(weather,{immediate:paused});world?.setConditions?.(hour,weather);if(active&&paused){world.update(player.streamPosition||player.position,quality,0);refreshFieldGuide(true);drawStill();}hud();},
+  onTime(value){if(Number.isFinite(Number(value))) {timeSelected=true; hour=clamp(Number(value),0,24)%24;graphics?.setTime(hour);world?.setConditions?.(hour,weather);if(active&&paused){world.update(player.streamPosition||player.position,quality,0);refreshFieldGuide(true);drawStill();}hud();}},
   onCycle(value){cycle=!!value;if(cycle)timeSelected=true;hud();},
   onDye(value){dye=oneOf(value,['default','amber','jade','plum'],dye);player?.setDye?.(dye);if(active&&paused)drawStill();hud();},
-  onMode(value){mode=oneOf(value,MODES,mode);player?.setMode(mode);if(active&&paused){player.update(0,{});drawStill();}hud();},
+  onMode(value){mode=oneOf(value,MODES,mode);guide?.breakTrail();player?.setMode(mode);if(active&&paused){player.update(0,{});drawStill();}refreshFieldGuide();hud();},
   onPause:setPaused,
-  onReset(){if(active){player.reset(world,region,character);player.setMode(mode);world.update(player.position,quality,0);drawStill();notify('Returned to arrival point');}},
-  onWaypoint(id){waypoint=world?.landmarks.find(l=>l.id===id)||null;if(active)updateDiscovery();hud();},
-  onCapture:capture,onAudio:setAudio
+  onReset(){if(active){guide?.breakTrail();player.reset(world,region,character);player.setMode(mode);world.update(player.position,quality,0);drawStill();refreshFieldGuide(true);notify('Returned to arrival point');}},
+  onWaypoint(id){
+    waypoint=null;
+    if(typeof id==='string'&&id.startsWith('place:')){
+      const p=activity?.points?.find(x=>'place:'+x.id===id);
+      if(p&&Number.isFinite(p.x)&&Number.isFinite(p.z))waypoint={...p,id};
+    }else waypoint=world?.landmarks.find(l=>l.id===id)||null;
+    if(active)updateDiscovery();hud();
+  },
+  onCapture:capture,onAudio:setAudio,onObserve:observeField
 });
 function resize(){if(active)drawStill();}
 const resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(active&&paused)resize();else graphics?.resize();}):null;

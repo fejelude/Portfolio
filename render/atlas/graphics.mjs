@@ -5,6 +5,9 @@ import {localPracticals} from './lighting/practicals.mjs';
 import {capturedSky} from './lighting/captured-sky.mjs';
 import {createSurfaces} from './lighting/surfaces.mjs';
 import {lowEconomyMonitor} from './lighting/low-economy.mjs';
+import {createRadianceResolve} from './lighting/radiance-resolve.mjs';
+import {neighborhoodProfile} from './lighting/neighborhood.mjs';
+import {installSolarPenumbra} from './lighting/solar-penumbra.mjs';
 import {createAtlasAssetKit} from './asset-loader.mjs';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -83,91 +86,12 @@ function makeWeather(kind, env) {
   obj.userData.count=count*n;return obj;
 }
 
-// High/Ultra radiance resolve: contact occlusion, a low altitude aerosol layer,
-// and contrast-adaptive edge coverage. Reconstruct view-space positions
-// from the same depth buffer instead of rendering a normal G-buffer. Inspired
-// by McGuire et al., Scalable Ambient Obscurance (2012), not an SAO port.
-// The horizon test and radius cutoff reject geometry behind open silhouettes.
-function makeObscurance() {
-  const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,format:T.RGBAFormat,
-    minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,stencilBuffer:false});
-  target.texture.name='Atlas linear scene radiance';
-  target.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);target.depthTexture.format=T.DepthFormat;
-  const scene=new T.Scene(),camera=new T.Camera(), uniforms={radiance:uniform(target.texture),depthBuff:uniform(target.depthTexture),
-    viewport:uniform(new T.Vector2(1,1)),frustum:uniform(new T.Vector2()),nearFar:uniform(new T.Vector2())};
-  Object.assign(uniforms,{viewToWorld:uniform(new T.Matrix4()),keyDirection:uniform(new T.Vector3()),keyTint:uniform(color(0xffffff)),airDensity:uniform(0)});
-  const mat=new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,
-    vertexShader:`varying vec2 atlasUv;void main(){atlasUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader:`varying vec2 atlasUv;/* Explicit sampler precision: mediump depth caused visible angular bands
-      on WebKit/WPE after perspective reconstruction. */
-      uniform highp sampler2D radiance,depthBuff;uniform vec2 viewport,frustum,nearFar;
-      uniform mat4 viewToWorld;uniform vec3 keyDirection,keyTint;uniform float airDensity;
-      float guide(vec3 rgb){float y=dot(rgb,vec3(.2126,.7152,.0722));return y/(1.+y);}
-      vec3 fromDepth(vec2 uv,float d){
-        float z=(nearFar.x*nearFar.y)/(nearFar.y+d*(nearFar.x-nearFar.y));
-        return vec3((2.*uv-1.)*frustum*z,-z);
-      }
-      void main(){
-        vec2 uv=atlasUv;vec3 base=texture2D(radiance,uv).rgb;
-        // Offscreen HDR does not inherit the canvas antialias flag. Estimate
-        // subpixel coverage only along high-contrast edges; leave texture
-        // detail alone. Relative luminance is compressed for the edge test.
-        vec2 px=1./viewport;
-        vec3 A=texture2D(radiance,uv-vec2(px.x,0.)).rgb,B=texture2D(radiance,uv+vec2(px.x,0.)).rgb;
-        vec3 C=texture2D(radiance,uv-vec2(0.,px.y)).rgb,D=texture2D(radiance,uv+vec2(0.,px.y)).rgb;
-        float g=guide(base),ga=guide(A),gb=guide(B),gc=guide(C),gd=guide(D);
-        float curvature=abs(g-.25*(ga+gb+gc+gd));
-        float spread=max(max(ga,gb),max(gc,gd))-min(min(ga,gb),min(gc,gd));
-        if(spread>.16&&curvature>.048){
-          // Follow the brighter edge only by a subpixel. Never apply a full
-          // box filter, which would erase lettering and thin geometry.
-          vec2 direction=vec2(gc-gd,gb-ga);
-          direction/=max(max(abs(direction.x),abs(direction.y)),.0001);
-          vec3 a=texture2D(radiance,uv-px*direction*.42).rgb;
-          vec3 b=texture2D(radiance,uv+px*direction*.42).rgb;
-          base=mix(base,.5*(a+b),.60);
-        }
-        float depth=texture2D(depthBuff,uv).r;
-        vec3 p=fromDepth(uv,depth);
-        vec3 nn=cross(dFdx(p),dFdy(p));vec3 n=nn*inversesqrt(max(dot(nn,nn),1.e-16));
-        if(depth<.99999 && -p.z<85.){
-          // Small, fixed rotated spiral. Screen-space reach is bounded on
-          // near-camera cloth/foliage and world reach is bounded on buildings.
-          float r=.76;float pr=min(24.,viewport.y*r/(2.*frustum.y*max(.30,-p.z)));
-          float occ=0.;
-          for(int i=0;i<8;i++){
-            float f=(float(i)+.5)/8.,a=float(i)*2.3999632+.37;
-            vec2 suv=clamp(uv+vec2(cos(a),sin(a))*sqrt(f)*pr/viewport,0.,1.);
-            vec3 d=fromDepth(suv,texture2D(depthBuff,suv).r)-p;float d2=dot(d,d);
-            float horizon=max(0., dot(n,d)*inversesqrt(max(d2,.0001))-.105);
-            occ+=horizon*max(0.,1.-d2/(r*r));
-          }
-          float visibility=1.-clamp(occ/8.*1.48,0.,.36)*(1.-smoothstep(38.,85.,-p.z));
-          base*=visibility;
-        }
-        if(depth<.99999){
-          vec3 ray=mat3(viewToWorld)*normalize(p);
-          float altitude=max(0.,(viewToWorld[3].y+(viewToWorld*vec4(p,1.)).y)*.5);
-          float rayDist=length(p);float forward=pow(max(dot(ray,keyDirection),0.),5.);
-          // Exponential near-ground aerosol. Primarily forward-scattered;
-          // density falls off with height and is negligible at arm's length.
-          float trans=1.-exp(-airDensity*max(rayDist-4.,0.)*exp(-altitude*.071));
-          base+=keyTint*trans*(.05+.76*forward);
-        }
-        gl_FragColor=vec4(base,1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`});
-  const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
-  const quad=new T.Mesh(geom,mat);quad.frustumCulled=false;scene.add(quad);
-  return {target,scene,camera,uniforms,dispose(){target.dispose();geom.dispose();mat.dispose();}};
-}
-
 export function createGraphics(canvas) {
   if(!canvas||typeof canvas.getContext!=='function') throw new TypeError('Atlas requires a canvas.');
   // No preserveDrawingBuffer. Photography renders immediately before capture.
   const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:true,powerPreference:'high-performance',stencil:false});
   if(!renderer.capabilities.isWebGL2&&(!renderer.extensions.has('ANGLE_instanced_arrays')||!renderer.extensions.has('OES_standard_derivatives'))){renderer.dispose();throw new Error('ATLAS needs instancing and shader derivatives (WebGL 2 or compatible WebGL 1).');}
+  const releaseSolarPenumbra=installSolarPenumbra();
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   // One nearby atlas reused by all surfaces; shadow refresh can be slower
@@ -188,11 +112,12 @@ export function createGraphics(canvas) {
   const practicals=localPracticals(scene),kit=createAtlasAssetKit(T,{anisotropy:Math.min(6,anisotropy)}),materials=createSurfaces(kit,field,fxU);
   const shLight=new T.LightProbe(skyRig.diffuseSH,1);
   shLight.name='ATLAS · low-tier incident sky radiance';scene.add(shLight);shLight.visible=false;
-  const reflective=[materials.water,materials.glass,materials.metal,materials.road,materials.sidewalk,materials.windowLit];
+  const reflective=[materials.water,materials.glass,materials.metal,materials.road,materials.sidewalk,materials.settPavers,materials.windowLit];
   const economy=lowEconomyMonitor();
   let envPolicy=null,prevProbe=undefined;
   function applyEnvironment(){
-    skyRig.sync(!economy.active);const tex=skyRig.texture;
+    skyRig.sync(!economy.active,(quality==='high'||quality==='ultra')&&!!localProfile);const tex=skyRig.texture;
+    if(skyRig.loaded)scene.fog.color.copy(skyRig.horizonAway).lerp(skyRig.horizonToward,.38);
     const compact=quality==='low'||!tex;
     shLight.visible=compact&&skyRig.loaded;
     const policy=economy.active?'economy':compact?'compact':'full';
@@ -209,6 +134,20 @@ export function createGraphics(canvas) {
   sun.shadow.bias=-.00017;sun.shadow.normalBias=.027;
   scene.add(sky,rain,snow,hemi,sun,sun.target);
   let region='tokyo', quality='medium', weather='clear', hour=17,disposed=false;
+  let occlusionQuery=null,localProfile=null,profileAt=-Infinity;const profilePosition=new T.Vector3(Infinity,0,0);
+  function setLightOccluders(query){occlusionQuery=typeof query==='function'?query:null;localProfile=null;profileAt=-Infinity;profilePosition.set(Infinity,0,0);skyRig.setNeighborhood(null);}
+  function updateLightOccluders(focus){
+    if(!occlusionQuery||(quality!=='high'&&quality!=='ultra'))return;
+    const py=focus.y+(focus===camera.position?0:1.55);
+    const moved=Math.hypot(focus.x-profilePosition.x,focus.z-profilePosition.z)>7.5||Math.abs(py-profilePosition.y)>3.5;
+    if(!moved||(!stillFrame&&age-profileAt<1.6))return;
+    if(!stillFrame&&localProfile&&frameAvg>1/27)return;
+    try {
+      const boxes=occlusionQuery(focus.x,focus.z,35);
+      localProfile=neighborhoodProfile(focus.x,py,focus.z,boxes,35);
+      profilePosition.set(focus.x,py,focus.z);profileAt=age;skyRig.setNeighborhood(localProfile);
+    }catch {occlusionQuery=null;localProfile=null;skyRig.setNeighborhood(null);}
+  }
   let age=0,rainRate=0,snowRate=0,haze=0,cover=0,wetness=0,frameAvg=1/60,stable=0,autoScale=1,externalScale=false;
   let width=0,height=0,bufferRatio=-1,frames=0,envTick=1,lastShadow=-1,stillFrame=true,replay=false;
   const baseSky=color(0xffffff), baseAir=color(0xffffff), fogTint=color(0xffffff), sunTone=color(0xffffff), hemiTone=color(0xffffff);
@@ -228,7 +167,7 @@ export function createGraphics(canvas) {
   }
   function setQuality(value) {
     if(!Object.hasOwn(QUALITY,value)||disposed) return;
-    quality=value;replay=false;economy.reset();practicals.setEnabled(true);
+    quality=value;replay=false;economy.reset();practicals.setEnabled(true);practicals.setQuality(value);kit.setQuality?.(value);profilePosition.set(Infinity,0,0);profileAt=-Infinity;
     materials.metal.metalness=.83;
     // Even Low keeps local contact shadows and a roughness-filtered light probe.
     // Reduce refresh frequency and footprint instead of erasing material identity.
@@ -239,7 +178,7 @@ export function createGraphics(canvas) {
     renderer.shadowMap.enabled=!!size;renderer.shadowMap.needsUpdate=!!size;lastShadow=-1;sun.castShadow=!!size;
     if(sun.shadow.map && (!size||sun.shadow.map.width!==size)) {sun.shadow.map.dispose();sun.shadow.map=null;}
     if(size) sun.shadow.mapSize.set(size,size);
-    const reach=value==='low'?16:value==='medium'?24:32;
+    const reach=value==='low'?16:value==='medium'?24:value==='high'?33:38;
     sc.left=sc.bottom=-reach;sc.right=sc.top=reach;sc.updateProjectionMatrix();
     for(const obj of [rain,snow]) {
       const n=Math.floor(cfg.particles*obj.userData.count);obj.geometry.setDrawRange(0,obj===rain?n-n%2:n);
@@ -265,7 +204,7 @@ export function createGraphics(canvas) {
     externalScale=true;autoScale=clamp(value,.45,1);resize();
   }
   function setRegion(value) {
-    if(Object.hasOwn(REGION,value)){replay=false;region=value;envTick=1;surveyAt=-1;fxU.riverGain.value=0;}
+    if(Object.hasOwn(REGION,value)){replay=false;kit.releaseRegion?.(value);setLightOccluders(null);region=value;envTick=1;surveyAt=-1;fxU.riverGain.value=0;}
   }
   function setTime(h) {if(Number.isFinite(h)){replay=false;hour=((h%24)+24)%24;envTick=1;}}
   function setWeather(w,{immediate=false}={}) {
@@ -297,14 +236,16 @@ export function createGraphics(canvas) {
     hemi.intensity=(.28+.24*high)*daylight+.13*darkness+cover*.18+skyFill;
     sun.color.copy(sunTone.copy(gold).lerp(ivory,high).lerp(moon,darkness));
     sun.intensity=(2.85+2.05*high)*daylight*(1.-cover*.89)+.20*darkness;
+    sun.shadow.radius=quality==='high'||quality==='ultra'?2.25+cover*5.2:1;
     if(economy.active){
       // Without the shadow map, do not pour a full direct sun into occluded
       // awnings. Scanned AO and authored contact meshes remain intact.
       sun.intensity*=.55;hemi.intensity+=.12*daylight;
     }
-    renderer.toneMappingExposure=.98+evening*.085+darkness*.39;
-    materials.lamp.emissiveIntensity=.68+2.65*darkness+cover*.36;
-    materials.windowLit.emissiveIntensity=.38+1.66*darkness+cover*.15;
+    renderer.toneMappingExposure=.98+evening*.095+darkness*.61;
+    materials.lamp.emissiveIntensity=.60+2.05*darkness+cover*.30;
+    materials.windowLit.emissiveIntensity=.34+1.42*darkness+cover*.18;
+    materials.water.color.setHex(region==='shanghai'?0x48554a:region==='seoul'?0x455a52:0x3c514f);
     fxU.wind.value=rg.wind*(1+rainRate*.9+snowRate*.3);
     renderer.setClearColor(scene.fog.color);
   }
@@ -326,6 +267,7 @@ export function createGraphics(canvas) {
     // Snap the shadow focus in *light space* rather than world axes to keep
     // stationary geometry from crawling across shadow texels during movement.
     const focus=playerPosition||camera.position;
+    updateLightOccluders(focus);
     follow.set(Number.isFinite(focus.x)?focus.x:0,Number.isFinite(focus.y)?focus.y:0,Number.isFinite(focus.z)?focus.z:0);
     const l=skyU.sunVec.value;lightRight.crossVectors(shadowUp,l).normalize();lightUp.crossVectors(l,lightRight).normalize();
     const grid=(sc.right-sc.left)/Math.max(1,sun.shadow.mapSize.x), r=follow.dot(lightRight),u=follow.dot(lightUp);
@@ -352,15 +294,25 @@ export function createGraphics(canvas) {
   let ao=null, aoActive=false, mainCalls=0, mainTris=0, rt=null, hasPlane=false, surveyAt=-1, mirrorAt=-1, reflectionDraws=0;
   function mirrorPass() {
     reflectionDraws=0;
-    if((quality!=='ultra'&&quality!=='high')||(region!=='shanghai'&&wetness<.15)||(!stillFrame&&frameAvg>(fxU.riverGain.value>0?1/23:1/32))||camera.position.y<.3) {
+    if((quality!=='ultra'&&quality!=='high')||camera.position.y<.3) {
       fxU.riverGain.value=0;surveyAt=-1;return;
     }
-    if(age-surveyAt>.28||surveyAt<0) {
+    if(!stillFrame&&frameAvg>(fxU.riverGain.value>0?1/23:1/32)){
+      // Ease a retained mirror out under live pressure, but never project a
+      // stale view through a significant camera turn or across another street.
+      const safe=rt&&lastRefPos.distanceToSquared(camera.position)<1.25&&Math.abs(lastRefAim.dot(camera.quaternion))>.992;
+      fxU.riverGain.value=safe?fxU.riverGain.value*.58:0;
+      if(fxU.riverGain.value<.025){fxU.riverGain.value=0;surveyAt=-1;}
+      return;
+    }
+    // Real water occurs in every city, including dry Seoul and Tokyo gardens.
+    // In dry streets with no water found, survey less often than wet roads.
+    if(age-surveyAt>(wetness>.15||hasPlane?.30:1.15)||surveyAt<0||stillFrame) {
       surveyAt=age;hasPlane=false;let nearest=46*46;
       scene.traverseVisible(obj=>{
         if(!obj.isMesh||!obj.geometry.attributes.position)return;
         const water=obj.material===materials.water;
-        if(!water&&!(wetness>.15&&!obj.isInstancedMesh&&(obj.material===materials.road||obj.material===materials.sidewalk)))return;
+        if(!water&&!(wetness>.15&&!obj.isInstancedMesh&&(obj.material===materials.road||obj.material===materials.sidewalk||obj.material===materials.settPavers)))return;
         const g=obj.geometry;if(!g.boundingBox) g.computeBoundingBox();
         obj.updateWorldMatrix(true,false);bounds.copy(g.boundingBox).applyMatrix4(obj.matrixWorld);
         // The district has a distant world-fill plane; it must never become
@@ -382,12 +334,15 @@ export function createGraphics(canvas) {
     if(!hasPlane||surfacePlane.distanceToPoint(camera.position)<.15){fxU.riverGain.value=0;return;}
     const interval=frameAvg>1/42?.23:.14;
     const moved=lastRefPos.distanceToSquared(camera.position)>.45||Math.abs(lastRefAim.dot(camera.quaternion))<.993;
-    if(rt&&!stillFrame&&!moved&&age-mirrorAt<interval&&fxU.riverGain.value>0)return;
-    if(!rt){rt=new T.WebGLRenderTarget(384,224,{type:floatRT?T.HalfFloatType:T.UnsignedByteType,
+    const n=surfacePlane.normal,oldPlane=fxU.mirrorPlane.value;
+    const movedPlane=Math.abs(n.x-oldPlane.x)+Math.abs(n.y-oldPlane.y)+Math.abs(n.z-oldPlane.z)>.015||Math.abs(surfacePlane.constant-oldPlane.w)>.045;
+    if(rt&&!stillFrame&&!moved&&!movedPlane&&age-mirrorAt<interval&&fxU.riverGain.value>0)return;
+    const desiredW=Math.min(quality==='ultra'?528:396,Math.max(256,Math.round(canvas.width*.45))),desiredH=Math.max(128,Math.min(420,Math.round(desiredW/camera.aspect)));
+    if(!rt){rt=new T.WebGLRenderTarget(desiredW,desiredH,{type:floatRT?T.HalfFloatType:T.UnsignedByteType,
       minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,stencilBuffer:false});
-      rt.texture.name='Atlas local river reflection';}
+      rt.texture.name='Atlas local river reflection';}else if(rt.width!==desiredW||rt.height!==desiredH)rt.setSize(desiredW,desiredH);
+    const previousGain=movedPlane?0:fxU.riverGain.value;
     mirrorAt=age;lastRefPos.copy(camera.position);lastRefAim.copy(camera.quaternion);camera.updateMatrixWorld();
-    const n=surfacePlane.normal;
     fxU.mirrorPlane.value.set(n.x,n.y,n.z,surfacePlane.constant);
     camera.getWorldDirection(look).reflect(n);
     mirrorCam.position.copy(camera.position).addScaledVector(n,-2*surfacePlane.distanceToPoint(camera.position));
@@ -422,7 +377,7 @@ export function createGraphics(canvas) {
       renderer.setRenderTarget(prev);renderer.shadowMap.autoUpdate=shadowAuto;renderer.shadowMap.needsUpdate=shadowUpdate;
       materials.water.visible=waterVisible;rain.visible=showRain;snow.visible=showSnow;
     }
-    fxU.riverTexture.value=rt.texture;fxU.riverGain.value=1;
+    fxU.riverTexture.value=rt.texture;fxU.riverGain.value=stillFrame?1:Math.min(1,previousGain+.42);
   }
   function render(){
     if(disposed)return;
@@ -433,21 +388,26 @@ export function createGraphics(canvas) {
     aoActive=(quality==='ultra'||quality==='high')&&floatRT&&renderer.capabilities.isWebGL2&&
       (stillFrame||frameAvg<(aoActive?1/31:1/48))&&canvas.width*canvas.height<=2400000;
     if(aoActive){
-      if(!ao)ao=makeObscurance();
-      const w=canvas.width,h=canvas.height;
-      if(ao.target.width!==w||ao.target.height!==h)ao.target.setSize(w,h);
-      ao.uniforms.viewport.value.set(w,h);
+      if(!ao)ao=createRadianceResolve();
+      const w=canvas.width,h=canvas.height;ao.setSize(w,h);
       ao.uniforms.frustum.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);
       ao.uniforms.nearFar.value.set(camera.near,camera.far);
       camera.updateMatrixWorld();ao.uniforms.viewToWorld.value.copy(camera.matrixWorld);
       ao.uniforms.keyDirection.value.copy(skyU.sunVec.value);
-      ao.uniforms.keyTint.value.copy(sun.color).multiplyScalar(skyU.daylight.value*(1.-cover*.79));
-      ao.uniforms.airDensity.value=.0025*(1.+2.1*haze);
-      const dest=renderer.getRenderTarget();
-      try {renderer.setRenderTarget(ao.target);renderer.render(scene,camera);
+      ao.uniforms.keyTint.value.copy(sun.color);
+      ao.uniforms.airTint.value.copy(skyRig.horizonAway||scene.fog.color);
+      ao.uniforms.airToward.value.copy(skyRig.horizonToward||scene.fog.color);
+      ao.uniforms.airDensity.value=REGION[region].fog*(.70+2.20*haze);
+      ao.uniforms.heightFalloff.value=.046+haze*.036;
+      ao.uniforms.daylight.value=skyU.daylight.value;ao.uniforms.cloud.value=cover;
+      const dest=renderer.getRenderTarget(),fogDensity=scene.fog.density;
+      // High/Ultra aerial perspective is resolved exactly once from depth.
+      // Keep standard fog for mirror and the lower direct-rendering paths.
+      try {scene.fog.density=0;renderer.setRenderTarget(ao.target);renderer.render(scene,camera);
         mainCalls=renderer.info.render.calls;mainTris=renderer.info.render.triangles;
-      } finally {renderer.setRenderTarget(dest);}
-      renderer.render(ao.scene,ao.camera);mainCalls+=renderer.info.render.calls;lastPhotoView.copy(camera.matrixWorld);lastPhotoProjection.copy(camera.projectionMatrix);replay=true;
+      } finally {scene.fog.density=fogDensity;renderer.setRenderTarget(dest);}
+      ao.sample(renderer);mainCalls+=renderer.info.render.calls;
+      ao.present(renderer);mainCalls+=renderer.info.render.calls;lastPhotoView.copy(camera.matrixWorld);lastPhotoProjection.copy(camera.projectionMatrix);replay=true;
     } else {renderer.render(scene,camera);mainCalls=renderer.info.render.calls;mainTris=renderer.info.render.triangles;}
     frames++;
   }
@@ -459,19 +419,19 @@ export function createGraphics(canvas) {
     if(disposed||!replay||!aoActive||!ao||ao.target.width!==canvas.width||ao.target.height!==canvas.height)return false;
     camera.updateMatrixWorld();
     if(!lastPhotoView.equals(camera.matrixWorld)||!lastPhotoProjection.equals(camera.projectionMatrix))return false;
-    renderer.render(ao.scene,ao.camera);return true;
+    ao.present(renderer);return true;
   }
   function stats(){return {photographicSky:skyRig.loaded,skyCaptures:skyRig.count,practicals:practicals.count,quality,region,weather,hour,frames,drawCalls:mainCalls+reflectionDraws,obscurance:aoActive,reflectionActive:fxU.riverGain.value>0,reflectionDraws,triangles:mainTris,
     textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries,frameMs:Math.round(frameAvg*10000)/10,
     pixelRatio:bufferRatio,bufferWidth:canvas.width,bufferHeight:canvas.height,webgl2:renderer.capabilities.isWebGL2,
-    probe:!economy.active&&!!skyRig.texture,irradianceMode:shLight.visible?(economy.active?'SH9 / diffuse economy':'SH9 / selective specular'):'full material IBL',shadowSize:sun.castShadow?sun.shadow.mapSize.x:0,wetness,
-    economyActive:economy.active,economySamples:economy.samples};}
+    probe:!economy.active&&!!skyRig.texture,irradianceMode:shLight.visible?(economy.active?'SH9 / diffuse economy':'SH9 / selective specular'):'full material IBL',shadowSize:sun.castShadow?sun.shadow.mapSize.x:0,shadowFilter:sun.shadow.radius>1.1?'contact-hardening':'PCFSoft',wetness,
+    economyActive:economy.active,economySamples:economy.samples,assetKit:kit.stats?.(),indirectPixels:aoActive?ao.indirect.width*ao.indirect.height:0,localProbe:(quality==='high'||quality==='ultra')&&!!localProfile?.count,probeOccluders:localProfile?.count||0,skyOpenness:localProfile?+localProfile.openness.toFixed(3):null};}
   function dispose(){
     if(disposed)return;disposed=true;
     for(const obj of [rain,snow]){obj.geometry.dispose();obj.material.dispose();scene.remove(obj);}
     scene.remove(sky,shLight,hemi,sun,sun.target);skyRig.dispose();practicals.dispose();kit.dispose();scene.environment=null;fxU.riverTexture.value=null;ao?.dispose();rt?.dispose();field.dispose();
-    for(const m of Object.values(materials))m.dispose();sun.shadow.dispose();renderer.dispose();
+    for(const m of Object.values(materials))m.dispose();sun.shadow.dispose();renderer.dispose();releaseSolarPenumbra();
   }
   setQuality('high');relight();update(0,camera.position);
-  return {scene,camera,renderer,materials,get economyActive(){return economy.active;},get ready(){return Promise.all([skyRig.ready,kit.ready]);},setRegion,setQuality,setResolutionScale,setWeather,setTime,update,render,presentLastFrame,resize,dispose,stats};
+  return {scene,camera,renderer,materials,get economyActive(){return economy.active;},get ready(){return Promise.all([skyRig.ready,kit.ready]);},setRegion,setLightOccluders,setQuality,setResolutionScale,setWeather,setTime,update,render,presentLastFrame,resize,dispose,stats};
 }

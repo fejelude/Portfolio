@@ -5,7 +5,7 @@ import * as T from '../../../js/vendor/three-r160.1.mjs';
 const PI=Math.PI, TAU=2*PI;
 const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 const decode=Array.from({length:256},(_,n)=>(2**(n*6/255)-1)/8);
-const HALF=[47.988/90,4.21875/90];
+const SUN_RADIANS=[47.988*PI/180,4.21875*PI/180];
 const luma=[.2126,.7152,.0722];
 
 export const skyVert=`varying vec3 atlasRay;void main(){atlasRay=position;
@@ -14,17 +14,21 @@ export const skyFrag=`varying vec3 atlasRay;
 uniform sampler2D photoDay,photoDusk,photoNight;
 uniform vec3 topTint,airTint,sunVec;
 uniform float overcast,daylight,hills,photoReady;
-vec3 readPlate(sampler2D tex,float u,float h,float elevation,float source){
-  float t=h<elevation ? source*h/elevation : source+(1.-source)*(h-elevation)/(1.-elevation);
-  return (exp2(texture2D(tex,vec2(fract(u),clamp(t,.002,.998))).rgb*6.)-1.)*.125;
+vec3 readPlate(sampler2D tex,vec3 ray,float az,float elevation,float source){
+  float c=cos(az),s=sin(az);vec3 q=vec3(c*ray.x+s*ray.z,ray.y,-s*ray.x+c*ray.z);
+  float t=source-elevation,ct=cos(t),st=sin(t);
+  // Rotate an angular sky, instead of stretching one horizon row over
+  // a large elevation range. Cloud shapes and their angular sizes survive.
+  q.xy=vec2(ct*q.x-st*q.y,st*q.x+ct*q.y);
+  float u=atan(q.z,q.x)*.15915494+.5,h=asin(clamp(q.y,0.,1.))*.63661977;
+  return (exp2(texture2D(tex,vec2(fract(u),clamp(h,.002,.998))).rgb*6.)-1.)*.125;
 }
 void main(){
   vec3 d=normalize(atlasRay);
-  float sunElev=clamp(asin(clamp(sunVec.y,-1.,1.))*.63661977,.035,.93);
-  float h=asin(clamp(d.y,0.,1.))*.63661977;
-  float u=(atan(d.z,d.x)-atan(sunVec.z,sunVec.x))*.15915494+.5;
-  float dayMix=smoothstep(.045,.44,sunElev);
-  vec3 daylightSky=mix(readPlate(photoDusk,u,h,sunElev,.046875),readPlate(photoDay,u,h,sunElev,.53320),dayMix);
+  float elev=clamp(asin(clamp(sunVec.y,-1.,1.)),.035,1.46);
+  float h=asin(clamp(d.y,0.,1.))*.63661977,az=atan(sunVec.z,sunVec.x);
+  float dayMix=smoothstep(.071,.70,elev);
+  vec3 daylightSky=mix(readPlate(photoDusk,d,az,elev,.07363),readPlate(photoDay,d,az,elev,.83755),dayMix);
   daylightSky=mix(mix(airTint*1.45,topTint*1.9,pow(max(d.y,0.),.44)),daylightSky,photoReady);
   float v=dot(daylightSky,vec3(.2126,.7152,.0722));
   vec3 cloudSky=mix(daylightSky,vec3(.77,.84,.93)*(.26+.74*v),.84);
@@ -40,8 +44,9 @@ void main(){
   sky+=vec3(8.,5.6,3.4)*(disc+.028*pow(mu,380.))*daylight*occlusion;
   float moon=dot(d,normalize(-sunVec+vec3(.02,.01,-.05)));
   sky+=vec3(.54,.67,.90)*smoothstep(.999972,.999994,moon)*(1.-daylight)*occlusion;
-  float az=atan(d.z,d.x), ridge=hills*(.38+.24*sin(3.*az+.3)+.16*sin(7.*az-.4)+.06*sin(17.*az)+.017*sin(46.*az));
-  sky=mix(sky,airTint*.62,(1.-smoothstep(ridge-.001,ridge+.001,d.y))*(1.-overcast*.45));
+  // Physical terrain has its own silhouette. Do not paint a repeating
+  // synthetic mountain ridge in the photographic sky or create a second horizon.
+  sky=mix(sky*.55,sky,smoothstep(-.105,.008,d.y));
   gl_FragColor=vec4(max(sky,0.),1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -52,7 +57,8 @@ void main(){
 // glow is included here. Lower hemisphere estimates local street/ground bounce.
 export function capturedSky(renderer,scene,u,floatRT) {
   const diffuseSH=new T.SphericalHarmonics3(),shBasis=new Float32Array(9),shDir=new T.Vector3(),shRGB=new T.Vector3();
-  let dead=false,plates=null,prefilter=null,target=null,oldKey=-1,probeKey=-1,pending=true,numPlates=0,probeFailed=false;
+  let dead=false,plates=null,prefilter=null,target=null,oldKey=-1,probeKey=-1,pending=true,numPlates=0,probeFailed=false,neighborhood=null,neighborhoodVersion=0;
+  const horizonAway=new T.Color(.44,.49,.55),horizonToward=new T.Color(.66,.62,.57);
   const a=new Uint8Array([0,0,0,255]),stub=new T.DataTexture(a,1,1);stub.needsUpdate=true;
   Object.assign(u,{photoDay:{value:stub},photoDusk:{value:stub},photoNight:{value:stub},photoReady:{value:0}});
   const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthFunc:T.LessEqualDepth,uniforms:u,vertexShader:skyVert,fragmentShader:skyFrag});
@@ -81,62 +87,79 @@ export function capturedSky(renderer,scene,u,floatRT) {
     plates=[rows[0]||rows[1],rows[1]||rows[0],rows[2]||black];
     u.photoDay.value=plates[0].t;u.photoDusk.value=plates[1].t;u.photoNight.value=plates[2].t;u.photoReady.value=1;
   }).catch(()=>{}).finally(()=>{pending=false;});
-  function sync(specular=true) {
+  function setNeighborhood(profile){neighborhood=profile;neighborhoodVersion++;}
+  function sync(specular=true,local=false) {
     if(dead||!plates)return false;
-    const sf=u.sunVec.value,e=Math.min(.93,Math.max(.035,Math.asin(sf.y)*2/PI)),day=u.daylight.value,cloud=u.overcast.value;
+    const sf=u.sunVec.value,e=Math.min(1.46,Math.max(.035,Math.asin(sf.y))),day=u.daylight.value,cloud=u.overcast.value;
     const az=Math.atan2(sf.z,sf.x);
     // Do not convolve a cubemap per RAF. A changing clock/weather only
     // recaptures at perceptible thresholds; the visible sky remains continuous.
-    const key=(((8+Math.round(az/.52))*8+Math.round(e*5))*4+Math.round(day*3))*4+Math.round(cloud*2);
+    const skyKey=(((8+Math.round(az/.52))*12+Math.round(e*6))*4+Math.round(day*3))*4+Math.round(cloud*3);
+    const profile=local&&neighborhood?.count?neighborhood:null;
+    const key=skyKey+(profile?neighborhoodVersion*100000:0);
     const updateSH=key!==oldKey,updateProbe=specular&&floatRT&&!probeFailed&&key!==probeKey;
     if(!updateSH&&!updateProbe)return true;
     oldKey=key;
     if(updateSH)diffuseSH.zero();
-    const w=256,h=128,bytes=updateProbe?new Uint16Array(w*h*4):null,weight=smooth(.045,.44,e);
-    // Cache column geometry outside the row loop: a reflection update does
-    // not allocate arrays or evaluate a skyline of transcendental functions
-    // per pixel. All this work occurs only when a threshold above is crossed.
-    const sourceX=new Uint16Array(w),skyline=new Float32Array(w),facade=new Float32Array(w);
-    const rgb=new Float32Array(3),skyWet=[.77,.84,.93],nightFloor=[.017,.024,.049];
-    for(let x=0;x<w;x++){
-      const theta=(x+.5)/w*TAU-PI,block=Math.floor((theta+PI)*11.25);
-      sourceX[x]=((Math.floor(w*((theta-az)/TAU+.5))%w)+w)%w;
-      skyline[x]=.055+.13*(.5+.5*Math.sin(block*76.78))+.045*(.5+.5*Math.sin(block*22.13+3));
-      facade[x]=.5+.5*Math.sin(block*19.673);
+    const w=256,h=128,bytes=updateProbe?new Uint16Array(w*h*4):null,weight=smooth(.071,.70,e);
+    // Plate rotations are constant for one photometric capture. Precompute
+    // direction cosines and neighborhood visibility outside the texel loop.
+    const skyWet=[.77,.84,.93],nightFloor=[.017,.024,.049],rot=SUN_RADIANS.map(v=>[Math.cos(v-e),Math.sin(v-e)]);
+    const azCos=Math.cos(az),azSin=Math.sin(az),columns=Array.from({length:w},(_,x)=>{
+      const theta=(x+.5)/w*TAU-PI,cs=Math.cos(theta),sn=Math.sin(theta),block=Math.floor((theta+PI)*11.25);
+      const idx=profile?Math.min(profile.horizon.length-1,Math.floor((x+.5)/w*profile.horizon.length)):0;
+      const base=.055+.13*(.5+.5*Math.sin(block*76.78))+.045*(.5+.5*Math.sin(block*22.13+3));
+      const mask=profile?base*.24+profile.horizon[idx]*.76:base;
+      const tint=profile?profile.walls.subarray(idx*5,idx*5+5):null;
+      return {cs,sn,localX:cs*azCos+sn*azSin,localZ:-cs*azSin+sn*azCos,mask,tint,facade:.5+.5*Math.sin(block*19.673)};
+    });
+    const rgb=new Float32Array(3),clearRgb=new Float32Array(3),toward=[0,0,0],away=[0,0,0];let tw=0,aw=0;
+    function plateIndex(x,y,z,c,s){
+      const rx=c*x-s*y,ry=s*x+c*y;
+      const u=Math.atan2(z,rx)/TAU+.5,v=Math.asin(Math.min(1,Math.max(0,ry)))*2/PI;
+      return (Math.min(63,Math.max(0,Math.floor(64*(1-v))))*w+Math.floor(w*u)%w)*4;
     }
+    function photograph(col,sy,cosElev,elev,nightRow,x){
+      const cx=col.localX*cosElev,cz=col.localZ*cosElev;
+      const a=plateIndex(cx,sy,cz,rot[0][0],rot[0][1]),b=plateIndex(cx,sy,cz,rot[1][0],rot[1][1]);
+      const n=(nightRow+x)*4,starGain=.016*(1-.82*cloud)*smooth(.06,.42,elev);
+      for(let c=0;c<3;c++){const A=decode[plates[0].p[a+c]],B=decode[plates[1].p[b+c]];clearRgb[c]=B+(A-B)*weight;}
+      const L=clearRgb[0]*luma[0]+clearRgb[1]*luma[1]+clearRgb[2]*luma[2];
+      for(let c=0;c<3;c++){
+        const star=starGain*decode[plates[2].p[n+c]],clear=clearRgb[c]*(1-.72*cloud)+(.26+.74*L)*skyWet[c]*(.72*cloud);
+        clearRgb[c]=(1-day)*(nightFloor[c]+star)+day*clear;
+      }
+    }
+    // Photograph-directed horizon colours for geometry's aerial perspective.
+    // Do not include nearby opaque facade masks in the atmospheric radiance.
+    for(let x=4;x<w;x+=8){
+      const col=columns[x];photograph(col,.045,Math.sqrt(1-.045*.045),.02865,62*w,x);
+      const weight=.5+.5*col.localX;tw+=weight;aw+=1-weight;
+      for(let c=0;c<3;c++){toward[c]+=clearRgb[c]*weight;away[c]+=clearRgb[c]*(1-weight);}
+    }
+    horizonToward.setRGB(...toward.map(v=>v/Math.max(1,tw)));horizonAway.setRGB(...away.map(v=>v/Math.max(1,aw)));
     for(let y=0;y<h;y++){
-      const elev=(y+.5)/h*2-1,sy=Math.sin(elev*PI/2);
-      const yIdx=HALF.map(value=>Math.min(63,Math.max(0,Math.floor(64*(1-(elev<e?value*elev/e:value+(1-value)*(elev-e)/(1-e))))))*w);
-      const nightRow=Math.min(63,Math.max(0,Math.floor((1-elev)*64)))*w;
-      const starGain=.016*(1-.82*cloud)*smooth(.06,.42,elev);
+      const elev=(y+.5)/h*2-1,sy=Math.sin(elev*PI/2),cosElev=Math.cos(elev*PI/2),nightRow=Math.min(63,Math.max(0,Math.floor((1-elev)*64)))*w;
       for(let x=0;x<w;x++){
         const quadrature=y%8===4&&x%8===4;
-        // Economy needs the same hemispherical irradiance, at only its 512
-        // quadrature points. No radiance-map allocation or GPU convolution.
         if(!bytes&&!quadrature)continue;
-        const q=(y*w+x)*4;
-        if(skyline[x]>sy){
-          const V=(.027+.028*facade[x]+.012*Math.max(0,sy))*(.23+.77*day);
-          rgb[0]=V*1.13;rgb[1]=V*1.01;rgb[2]=V*.91;
+        const q=(y*w+x)*4,col=columns[x];
+        if(col.mask>sy){
+          if(col.tint&&sy>-.025){
+            const NdotL=Math.max(0,col.tint[3]*sf.x+col.tint[4]*sf.z);
+            const irradiance=.14+.34*day+.77*day*(1-cloud)*NdotL;
+            // Directional diffuse second bounce from actual adjacent wall
+            // colors. Floor avoids black mirror walls in overcast conditions.
+            for(let c=0;c<3;c++)rgb[c]=.015+col.tint[c]*irradiance;
+          }else{
+            const V=(.033+.034*col.facade+.014*Math.max(0,sy))*(.20+.80*day);
+            rgb[0]=V*1.10;rgb[1]=V*1.02;rgb[2]=V*.94;
+          }
         }else{
-          const px=(yIdx[0]+sourceX[x])*4,dx=(yIdx[1]+sourceX[x])*4,nx=(nightRow+x)*4;
-          for(let c=0;c<3;c++){
-            const A=decode[plates[0].p[px+c]],B=decode[plates[1].p[dx+c]];
-            rgb[c]=B+(A-B)*weight;
-          }
-          const L=rgb[0]*luma[0]+rgb[1]*luma[1]+rgb[2]*luma[2];
-          for(let c=0;c<3;c++){
-            const star=starGain*decode[plates[2].p[nx+c]];
-            const clear=rgb[c]*(1-.72*cloud)+(.26+.74*L)*skyWet[c]*(.72*cloud);
-            rgb[c]=(1-day)*(nightFloor[c]+star)+day*clear;
-          }
+          photograph(col,sy,cosElev,elev,nightRow,x);rgb.set(clearRgb);
         }
-        // Solid-angle quadrature on a 32×16 stratified sphere. Each RGB SH
-        // coefficient stores incident radiance; Three applies the cosine-lobe
-        // irradiance convolution when evaluating a diffuse surface.
         if(updateSH&&quadrature){
-          const theta=(x+.5)/w*TAU-PI,cosElev=Math.cos(elev*PI*.5);
-          shDir.set(Math.cos(theta)*cosElev,sy,Math.sin(theta)*cosElev);
+          shDir.set(col.cs*cosElev,sy,col.sn*cosElev);
           T.SphericalHarmonics3.getBasisAt(shDir,shBasis);shRGB.fromArray(rgb);
           const omega=cosElev*TAU*PI*64/(w*h);
           for(let k=0;k<9;k++)diffuseSH.coefficients[k].addScaledVector(shRGB,shBasis[k]*omega);
@@ -153,6 +176,6 @@ export function capturedSky(renderer,scene,u,floatRT) {
     finally {tex.dispose();}
     return true;
   }
-  return {mesh,sync,ready,diffuseSH,get texture(){return target?.texture||null;},get loaded(){return u.photoReady.value===1;},get count(){return numPlates;},get pending(){return pending;},
+  return {mesh,sync,setNeighborhood,ready,diffuseSH,horizonAway,horizonToward,get texture(){return target?.texture||null;},get loaded(){return u.photoReady.value===1;},get count(){return numPlates;},get pending(){return pending;},
     dispose(){dead=true;scene.environment=null;mesh.geometry.dispose();mat.dispose();target?.dispose();prefilter?.dispose();textures.forEach(t=>t.dispose());stub.dispose();}};
 }

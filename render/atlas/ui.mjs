@@ -1,4 +1,5 @@
 // UI owns input and presentation only. The engine is never imported here.
+import {chartPoint,chartTrail} from "./field-guide.mjs";
 export const REGIONS = {
   tokyo: {name:'Tokyo', local:'東京', lang:'ja', place:'JAPAN · JP', plate:'01',
     copy:'Follow the elevated tracks past blossom trees and painted gates.',
@@ -25,7 +26,8 @@ export function createUI(callbacks={}){
   const call=(name,...args)=>callbacks[name]?.(...args);
   const text=(node,value)=>{const s=String(value);if(node.textContent!==s)node.textContent=s;};
   let phase='desk', started=false, region='tokyo', character='signature', seed=20261225, activeMode='third', lastMode='third', audio=false, loading=false;
-  let waypoint=null,journalSignature='', noticeSignature='', selectedRegion='tokyo', paused=false, pad=null, drag=null, boost=false;
+  let waypoint=null,journalSignature='',observationSignature='',placeSignature='', noticeSignature='', selectedRegion='tokyo', paused=false, pad=null, drag=null, boost=false;
+  let chartOpen=false,lookSpeed=1,lastState={},captureStatus='idle';
   let mx=0,mz=0,dx=0,dy=0,frameX=performance.now(),frameY=frameX;
   let jumpHeld=false,jumpQueued=false;
   const keys=new Set(), input={moveX:0,moveZ:0,sprint:false,down:false};
@@ -38,7 +40,7 @@ export function createUI(callbacks={}){
   for(const [axis,neg,pos] of [['X','KeyJ','KeyL'],['Y','KeyI','KeyK']])Object.defineProperty(input,'look'+axis,{
     enumerable:true,
     get(){const now=performance.now(),dt=clamp((now-(axis==='X'?frameX:frameY))/1000,0,1/15);
-      return (axis==='X'?dx:dy)+(Number(keys.has(pos))-Number(keys.has(neg)))*dt*260;},
+      return ((axis==='X'?dx:dy)+(Number(keys.has(pos))-Number(keys.has(neg)))*dt*260)*lookSpeed;},
     set(v){if(axis==='X'){dx=Number(v)||0;frameX=performance.now();}else{dy=Number(v)||0;frameY=performance.now();}}
   });
   const active=()=>phase==='field'&&!loading&&!consolePanel.open&&!document.hidden&&!paused;
@@ -55,7 +57,8 @@ export function createUI(callbacks={}){
     keys.clear();mx=mz=dx=dy=0;pad=drag=null;boost=heldDown=false;jumpHeld=jumpQueued=false;axes();frameX=frameY=performance.now();
     $('stick').style.removeProperty('--sx');$('stick').style.removeProperty('--sy');$('boost').setAttribute('aria-pressed','false');
   }
-  function setPaused(value){paused=!!value;clear();call('onPause',paused);}
+  function unlockLook(){if(document.pointerLockElement===canvas)document.exitPointerLock?.();}
+  function setPaused(value){paused=!!value;if(paused)unlockLook();clear();call('onPause',paused);}
   function setLoading(value,label){if(label)text($('loading-label'),label);loading=!!value;$('loading').hidden=!loading;$('launch').disabled=loading;form.setAttribute('aria-busy',String(loading));}
   function lockDesk(disabled){for(const el of form.elements)el.disabled=disabled;}
   function selectCity(id,traveler=TRAVELERS[0]){
@@ -70,7 +73,7 @@ export function createUI(callbacks={}){
   }
   function modeView(mode){
     if(!MODES[mode])return;
-    activeMode=mode;$('mode').value=mode;$('hud').classList.toggle('is-photo',mode==='photo');$('photo-bar').hidden=mode!=='photo';
+    activeMode=mode;$('mode').value=mode;$('hud').classList.toggle('is-photo',mode==='photo');$('field-chart').hidden=!chartOpen||mode==='photo';$('photo-bar').hidden=mode!=='photo';
     $('descend').hidden=mode!=='free';text($('jump'),mode==='free'?'Rise':'Jump');text($('mode-readout'),MODES[mode].toUpperCase());
   }
   const setMode=mode=>{if(mode==='photo'&&activeMode!=='photo')lastMode=activeMode;modeView(mode);call('onMode',mode);};
@@ -107,10 +110,25 @@ export function createUI(callbacks={}){
     }catch(error){if(phase!=='error')showError(error?.message||'The district could not be loaded.');}
   });
   on($('cancel-travel'),'click',field);
+  function toggleChart(){chartOpen=!chartOpen;$('map-toggle').setAttribute('aria-pressed',String(chartOpen));$('field-chart').hidden=!chartOpen||activeMode==='photo';if(chartOpen)drawChart(lastState);canvas.focus({preventScroll:true});}
   on($('field-menu'),'click',menu);
+  on($('map-toggle'),'click',toggleChart);
+  on($('observe'),'click',()=>{call('onObserve');canvas.focus({preventScroll:true});});
+  on($('look-speed'),'change',e=>{lookSpeed=clamp(Number(e.target.value)||1,.5,2);});
+  if(!canvas.requestPointerLock)$('mouse-look').hidden=true;
+  on($('mouse-look'),'click',async()=>{
+    if(document.pointerLockElement===canvas){unlockLook();return;}
+    try{canvas.focus({preventScroll:true});await canvas.requestPointerLock?.();}
+    catch{announce('Captured mouse look is unavailable; drag to look.');}
+  });
+  on(document,'pointerlockchange',()=>{const locked=document.pointerLockElement===canvas;$('mouse-look').setAttribute('aria-pressed',String(locked));text($('mouse-look'),locked?'Release mouse':'Mouse look');drag=null;dx=dy=0;});
+  on(document,'pointerlockerror',()=>announce('Captured mouse look unavailable; drag to look.'));
+  on(window,'mousemove',e=>{if(document.pointerLockElement===canvas&&active()){dx+=clamp(Number(e.movementX)||0,-150,150);dy+=clamp(Number(e.movementY)||0,-150,150);}});
+
   on(consolePanel,'close',()=>{
     if(phase==='field'){setPaused(false);canvas.focus({preventScroll:true});}
   });
+  on($('street-places'),'click',e=>{const b=e.target.closest('button[data-place]');if(b)call('onWaypoint',waypoint===b.dataset.place?null:b.dataset.place);});
   on($('journal'),'click',e=>{
     const button=e.target.closest('button[data-waypoint]');if(!button)return;
     call('onWaypoint',waypoint===button.dataset.waypoint?null:button.dataset.waypoint);
@@ -125,16 +143,19 @@ export function createUI(callbacks={}){
   on($('audio'),'click',async()=>{const next=!audio;try{const result=await call('onAudio',next);audio=typeof result==='boolean'?result:next;text($('audio'),audio?'Mute ambience':'Enable ambience');$('audio').setAttribute('aria-pressed',String(audio));}catch{announce('Audio is unavailable on this device.');}});
   on(window,'keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+    if(e.code==='Escape'&&document.pointerLockElement===canvas){e.preventDefault();unlockLook();return;}
     if(e.code==='Escape'&&phase==='field'&&!consolePanel.open){e.preventDefault();if(activeMode==='photo'){setMode(lastMode);canvas.focus();}else menu();return;}
     if(!active()||e.target?.closest?.('button,a,select,input,summary,textarea'))return;
+    if(e.code==='KeyM'){e.preventDefault();if(!e.repeat)toggleChart();return;}
+    if(e.code==='KeyE'){e.preventDefault();if(!e.repeat&&(activeMode==='third'||activeMode==='first'))call('onObserve');return;}
     if(e.code==='KeyP'){e.preventDefault();if(!e.repeat)setMode(activeMode==='photo'?lastMode:'photo');return;}
     if(!KEYS.has(e.code))return;e.preventDefault();keys.add(e.code);if(e.code==='Space'&&!e.repeat)input.jump=true;axes();
   });
   on(window,'keyup',e=>{if(keys.delete(e.code)){if(e.code==='Space')input.jump=false;axes();}});
-  on(window,'blur',clear);on(document,'visibilitychange',()=>{if(document.hidden)clear();});
+  on(window,'blur',()=>{unlockLook();clear();});on(document,'visibilitychange',()=>{if(document.hidden)clear();});
   // A pointer may already have been cancelled when capture is attempted on a busy frame.
   const capturePointer=(el,id)=>{try{el.setPointerCapture(id);}catch{/* retain native in-element input */}};
-  on(canvas,'pointerdown',e=>{if(!active()||drag||e.button!==0)return;canvas.focus({preventScroll:true});drag={id:e.pointerId,x:e.clientX,y:e.clientY};capturePointer(canvas,e.pointerId);});
+  on(canvas,'pointerdown',e=>{if(!active()||drag||e.button!==0||document.pointerLockElement===canvas)return;canvas.focus({preventScroll:true});drag={id:e.pointerId,x:e.clientX,y:e.clientY};capturePointer(canvas,e.pointerId);});
   on(canvas,'pointermove',e=>{if(!drag||drag.id!==e.pointerId||!active())return;dx+=clamp(e.clientX-drag.x,-150,150);dy+=clamp(e.clientY-drag.y,-150,150);drag.x=e.clientX;drag.y=e.clientY;});
   for(const event of ['pointerup','pointercancel','lostpointercapture'])on(canvas,event,e=>{if(drag?.id===e.pointerId)drag=null;});
   const stick=$('stick');
@@ -154,8 +175,32 @@ export function createUI(callbacks={}){
   action('jump',()=>{input.jump=true;},()=>{input.jump=false;});
   action('descend',()=>{heldDown=true;axes();},()=>{heldDown=false;axes();});
   on($('boost'),'click',()=>{boost=!boost;axes();$('boost').setAttribute('aria-pressed',String(boost));});
+  const svgNS='http://www.w3.org/2000/svg';
+  function svg(tag,attrs={}){const el=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el;}
+  let chartSignature='';
+  function drawChart(state){
+    const p=(state.mode==='free'&&state.streamPosition)||state.position;
+    if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return;
+    const trail=state.fieldGuide?.trail||[],near=state.activity?.points||[],sites=state.landmarks||[];
+    const sig=[Math.round(p.x*2),Math.round(p.z*2),trail.length,state.region,state.seed,state.waypoint,Array.from(state.discovered||[]).join(','),near.map(x=>x.id).join(','),sites.map(x=>x.id).join(',')].join('|');
+    if(sig!==chartSignature){chartSignature=sig;
+      $('chart-trail').setAttribute('d',chartTrail(trail,p));
+      const pins=[];
+      for(const item of near.slice(0,12)){const q=chartPoint(item,p);if(!q||q.outside)continue;pins.push(svg('rect',{x:q.x-1.45,y:q.z-1.45,width:2.9,height:2.9,transform:'rotate(45 '+q.x+' '+q.z+')',fill:'#cfad82',stroke:'#162720','stroke-width':.45}));}
+      if(state.waypointTarget&&String(state.waypoint).startsWith('place:')){
+        const q=chartPoint(state.waypointTarget,p);
+        if(q)pins.push(svg('rect',{x:q.x-2,y:q.z-2,width:4,height:4,transform:'rotate(45 '+q.x+' '+q.z+')',fill:'#f9cf8b',stroke:'#162720','stroke-width':.55}));
+      }
+      const recorded=new Set(state.discovered||[]);
+      for(const l of sites){const q=chartPoint(l,p);if(!q||q.outside&&l.id!==state.waypoint)continue;
+        pins.push(svg('circle',{cx:q.x,cy:q.z,r:l.id===state.waypoint?3.4:2.3,fill:recorded.has(l.id)?'#ddecaf':'#263731',stroke:l.id===state.waypoint?'#f9cf8b':'#ddecaf','stroke-width':.65}));}
+      $('chart-points').replaceChildren(...pins);
+    }
+    const heading=Number(state.cameraHeading)||0;$('chart-heading').setAttribute('transform','rotate('+(heading*180/Math.PI).toFixed(1)+')');
+    text($('chart-status'),'50 m radius · North up · '+(state.fieldGuide?.travelled||0)+' m charted');
+  }
   function update(state={}){
-    if(phase==='error'||lifetime.signal.aborted)return;
+    if(phase==='error'||lifetime.signal.aborted)return;lastState=state;
     if(state.mode&&state.mode!==activeMode)modeView(state.mode);
     if(typeof state.cycle==='boolean')$('cycle').value=state.cycle?'on':'off';
     if(state.dye&&$('dye').value!==state.dye)$('dye').value=state.dye;
@@ -196,13 +241,37 @@ export function createUI(callbacks={}){
       }else $('needle').hidden=true;
     }else $('needle').hidden=true;
     text($('nearest'),near?.name?near.name+(Number.isFinite(dist)?' · '+bearing+Math.round(dist)+' m':''):'Explore the district');
+    const district=state.district?.name;
+    $('district-readout').hidden=!district;
+    if(district)text($('district-readout'),district+(state.activity?.pedestrians>0?' · street activity nearby':''));
+    const observation=state.observation;
+    $('observe').hidden=!(observation&&state.active&&(activeMode==='third'||activeMode==='first'));
+    if(observation)text($('observe-label'),'Observe · '+observation.name);
+    const points=(state.activity?.points||[]).filter(p=>p?.id&&p.name&&Number.isFinite(p.x)&&Number.isFinite(p.z)).slice().sort((a,b)=>(a.distance??0)-(b.distance??0)).slice(0,4);
+    $('street-places-wrap').hidden=!points.length;
+    const pSig=(state.region||region)+'|'+waypoint+'|'+points.map(p=>p.id+':'+Math.round(Number(p.distance)||0)).join(',');
+    if(pSig!==placeSignature){placeSignature=pSig;const focused=document.activeElement?.dataset?.place;
+      $('street-places').replaceChildren(...points.map(p=>{const li=document.createElement('li'),label=document.createElement('span'),b=document.createElement('button'),id='place:'+p.id;
+        label.textContent=p.name+(Number.isFinite(p.distance)?' · '+Math.round(p.distance)+' m':'');
+        b.type='button';b.dataset.place=id;b.textContent=waypoint===id?'Tracking':'Track';b.setAttribute('aria-pressed',String(waypoint===id));b.setAttribute('aria-label','Track '+p.name);li.append(label,b);return li;}));
+      if(focused)Array.from($('street-places').querySelectorAll('button')).find(b=>b.dataset.place===focused)?.focus({preventScroll:true});
+    }
+    const notes=state.fieldGuide?.notes||[];
+    const obsSig=(state.region||region)+'|'+notes.map(n=>n.id+'@'+n.weather+':'+n.hour).join(',');
+    if(obsSig!==observationSignature){observationSignature=obsSig;text($('observation-progress'),notes.length+' notes');
+      $('observations').replaceChildren(...notes.slice().reverse().map(n=>{const li=document.createElement('li'),head=document.createElement('strong'),sub=document.createElement('small');
+        head.textContent=n.name;sub.textContent=n.caption+' · '+timeText(n.hour);li.append(head,sub);return li;}));
+    }
+    if(chartOpen&&activeMode!=='photo')drawChart(state);
     $('field-note').hidden=!state.message; if(state.message)text($('field-note'),state.message);
-    if(Number.isFinite(state.fps))text($('frame-readout'),'FRAME RATE  '+Math.round(state.fps)+' FPS'+(state.graphics?.economyActive?' · LOW / ECONOMY':'') );
+    for(const id of ['capture','photo-save'])$(id).disabled=captureStatus==='saving'||!!state.qualityPending;
+    if(Number.isFinite(state.fps))text($('frame-readout'),'FRAME RATE  '+Math.round(state.fps)+' FPS'+(state.graphics?.economyActive?' · LOW / ECONOMY':'')+(state.qualityPending?' · DETAIL LOADING':'') );
     if(state.message){announce(state.message);}
   }
   function setCaptureState(status,url='',filename=''){
+    captureStatus=status;
     for(const id of ['capture','photo-save']){
-      const button=$(id);button.disabled=status==='saving';text(button,status==='saving'?'Preparing PNG…':'Save frame');
+      const button=$(id);button.disabled=status==='saving'||!!lastState.qualityPending;text(button,status==='saving'?'Preparing PNG…':'Save frame');
     }
     for(const id of ['capture-download','photo-download']){
       const link=$(id);link.hidden=!url;if(url){link.href=url;link.download=filename;}else{link.removeAttribute('href');link.removeAttribute('download');}
@@ -212,5 +281,5 @@ export function createUI(callbacks={}){
     return consolePanel.open?$('capture-download'):$('photo-download');
   }
   selectCity(region);modeView('third');setLoading(false);
-  return {canvas,input,update,showError,setLoading,setCaptureState,destroy(){lifetime.abort();clear();if(consolePanel.open)consolePanel.close();}};
+  return {canvas,input,update,showError,setLoading,setCaptureState,destroy(){unlockLook();lifetime.abort();clear();if(consolePanel.open)consolePanel.close();}};
 }

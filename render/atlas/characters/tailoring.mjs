@@ -65,7 +65,7 @@ function print(T,city,look,color,edge){
   if(city==='tokyo'){for(let j=0;j<3;j++){const y=j*5;threadline(c,[[-22,y+5],[-11,y+5],[2,y-8],[18,y-8]],2);}}
   if(city==='shanghai'){for(let j=0;j<3;j++){const y=j*5;c.beginPath();c.moveTo(-22,y);c.bezierCurveTo(-2,-16+y,5,12+y,22,-5+y);c.stroke();}}
   if(city==='seoul'){for(let j=0;j<3;j++){const y=j*4;threadline(c,[[-23,6+y],[-8,-4+y],[-3,1+y],[9,-12+y],[23,2+y]],1.5);}}
-  c.restore();c.textAlign='center';c.textBaseline='middle';c.font='italic 500 54px Georgia, serif';
+  c.restore();c.textAlign='center';c.textBaseline='middle';c.font='italic 600 62px Georgia, serif';
   c.fillStyle=mix(loom,'#151a20',.58);c.fillText('fejelude',324,319);c.fillStyle=mix(edge,'#f6e3bb',.65);c.fillText('fejelude',323,317);
   c.strokeStyle=p.inset;threadline(c,[[244,352],[310,352]],1.1);threadline(c,[[335,352],[401,352]],1.1);threadline(c,[[315,352],[322,348],[329,352],[322,356],[315,352]],1.1);
   const tex=new T.CanvasTexture(cv);tex.anisotropy=4;tex.colorSpace=T.SRGBColorSpace;return tex;
@@ -81,7 +81,14 @@ export function makeTextile(T,city,look,color,edge){
     arr[k]=Math.round(49+(tw<3?a:b)*126+ran()*15);arr[k+1]=Math.round(170+47*(tw<3?b:a));arr[k+2]=145;arr[k+3]=255;
   }
   const detail=new T.DataTexture(arr,S,S);detail.wrapS=detail.wrapT=T.RepeatWrapping;detail.repeat.set(10,15);detail.generateMipmaps=true;detail.magFilter=T.LinearFilter;detail.minFilter=T.LinearMipmapLinearFilter;detail.needsUpdate=true;
-  const m=new T.MeshPhysicalMaterial({map:tex,roughness:.91,roughnessMap:detail,bumpMap:detail,bumpScale:.00046,sheen:.42,sheenColor:new T.Color(mix(color,pal[city].motif,.40)),sheenRoughness:.90,specularIntensity:.25,side:T.DoubleSide});
+  const bc=canvas(640,896),bx=bc.getContext('2d');bx.fillStyle='#808080';bx.fillRect(0,0,640,896);
+  for(let y=0;y<896;y+=2){bx.fillStyle=y%4?'#9a9a9a':'#696969';bx.fillRect(0,y,640,1);}
+  for(let x=0;x<640;x+=3){bx.fillStyle=x%6?'#7272729f':'#94949499';bx.fillRect(x,0,1,896);}
+  bx.strokeStyle='#b3b3b3';bx.setLineDash([2,4]);for(const x of [34,45,609,617])threadline(bx,[[x,0],[x,896]],2);
+  bx.setLineDash([]);for(const y of [765,778,839,845,881])threadline(bx,[[0,y],[640,y]],2.2);
+  bx.textAlign='center';bx.textBaseline='middle';bx.font='italic 600 62px Georgia, serif';bx.fillStyle='#bcbcbc';bx.fillText('fejelude',323,317);
+  const relief=new T.CanvasTexture(bc);relief.anisotropy=4;
+  const m=new T.MeshPhysicalMaterial({map:tex,roughness:.91,roughnessMap:detail,bumpMap:relief,bumpScale:.00092,sheen:.42,sheenColor:new T.Color(mix(color,pal[city].motif,.40)),sheenRoughness:.90,specularIntensity:.25,side:T.DoubleSide});
   m.forceSinglePass=true;
   const lining=new T.Color(pal[city].lining);
   m.onBeforeCompile=shader=>{
@@ -91,7 +98,7 @@ export function makeTextile(T,city,look,color,edge){
   m.customProgramCacheKey=()=> 'atlas-silk-cotton-v1';
   let wet=false;
   return {mat:m,setWeather(rain){if(rain===wet)return;wet=rain;m.roughness=rain?.72:.91;m.sheen=rain?.31:.42;m.color.setScalar(rain?.79:1);},
-    setDye(base,trim){const next=print(T,city,look,base,trim);m.map=next;tex.dispose();tex=next;},dispose(){tex.dispose();detail.dispose();m.dispose();}};
+    setDye(base,trim){const next=print(T,city,look,base,trim);m.map=next;m.sheenColor.set(mix(base,pal[city].motif,.40));tex.dispose();tex=next;},dispose(){tex.dispose();detail.dispose();relief.dispose();m.dispose();}};
 }
 export function cutCloth(u,t,city,look){
   const s=u*2-1,abs=Math.abs(s),heritage=look==='heritage',street=look==='street',spread=.205+(street?.123:.158)*Math.sin(t*1.65);
@@ -122,7 +129,7 @@ function clothPanel(T,rows,n=32){
   }}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeVertexNormals();return g;
 }
 export function atelierDetails(T,{hip,chest,head,arms,legs,region,look,ink,coat,thread}){
-  const mats=[],textures=[],heritage=look==='heritage',street=look==='street';
+  const mats=[],textures=[],skirtPanels=[],heritage=look==='heritage',street=look==='street';
   const yarn=(()=>{const S=96,a=new Uint8Array(S*S*4),random=rng(314);
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){const k=(y*S+x)*4;
       const weft=(x+2*(y>>1))%8<4,stitch=(x+y)%24===0,v=Math.round(226+(weft?6:-8)+(stitch?9:0)+random()*12);
@@ -134,14 +141,40 @@ export function atelierDetails(T,{hip,chest,head,arms,legs,region,look,ink,coat,
   // Short standing collar surrounds the neck; its warm inner roll is visible
   // from the normal chase camera. Regional choices change the silhouette.
   [cloth,dark,ivory].forEach(m=>{m.map=yarn;m.bumpMap=yarn;m.bumpScale=.00034;});
+  // Region-specific jacquard is a genuine repeating textile pattern, not
+  // a projected flat gradient. Muted relief retains the garment's dye.
+  const pat=canvas(384,384),pc=pat.getContext('2d');pc.fillStyle='#d9d5cb';pc.fillRect(0,0,384,384);
+  const ss=rng(1926);for(let y=0;y<384;y+=3){pc.fillStyle=y%2?'#b2a99730':'#ffffff30';pc.fillRect(0,y,384,1);}
+  for(let x=0;x<384;x+=3){pc.fillStyle=x%2?'#a8a09335':'#ffffff25';pc.fillRect(x,0,1,384);}
+  pc.strokeStyle=look==='heritage'?'#93887e55':'#a99e9050';pc.lineWidth=1.35;
+  for(let y=-20;y<424;y+=32)for(let x=-40;x<424;x+=40){
+    const u=x+((y>>5)&1)*20;
+    if(region==='tokyo'){for(let k=0;k<3;k++){pc.beginPath();pc.arc(u,y,5+k*6,Math.PI,0);pc.stroke();}}
+    else if(region==='shanghai'){
+      threadline(pc,[[u,y],[u+10,y-8],[u+23,y-8],[u+29,y],[u+23,y+8],[u+10,y+8],[u+5,y]],1.25);
+      threadline(pc,[[u+10,y-4],[u+17,y-4],[u+22,y],[u+17,y+4],[u+10,y+4]],.9);
+    }else{threadline(pc,[[u,y],[u+9,y-12],[u+22,y-12],[u+31,y],[u+22,y+12],[u+9,y+12],[u,y]],1.1);
+      threadline(pc,[[u+8,y],[u+15,y-6],[u+23,y],[u+15,y+6],[u+8,y]],1);}
+  }
+  for(let i=0;i<2700;i++){pc.fillStyle=ss()>.5?'#fff1d42a':'#655c4925';pc.fillRect(ss()*384,ss()*384,.8,1.2);}
+  const woven=new T.CanvasTexture(pat);woven.wrapS=woven.wrapT=T.RepeatWrapping;woven.repeat.set(2,2);woven.colorSpace=T.SRGBColorSpace;woven.anisotropy=4;textures.push(woven);
+  cloth.map=look==='heritage'?woven:yarn;cloth.bumpMap=yarn;cloth.bumpScale=.00044;
   const scarf=street?dark:cloth;
   add(chest,shell(T,[[.422,.107,.095,.007,.018,-.019],[.438,.119,.105,.005,.024,-.019],[.451,.116,.106,.003,.037,-.009],[.459,.119,.106,.003,.026,-.006],[.468,.109,.103,.005,.023,-.005],[.48,.106,.096,.006,.018,.004],[.486,.107,.095,.006,.033,.005],[.494,.099,.089,.008,.018,.008],[.508,.094,.082,.011,.014,.008],[.52,.084,.077,.01,.012,.007]]),scarf,'Folded standing scarf');
   add(chest,shell(T,[[.507,.094,.084,.010,.018,.008],[.514,.093,.083,.010,.012,.008],[.520,.085,.078,.010,.010,.006]]),street?cloth:ivory,'Rolled collar facing');
   // Riding half-skirt, wrapped open on one side, rather than a cone fused to trousers.
   const hem=heritage?(region==='seoul'?-.47:-.43):-.246;
   if(heritage||(look==='signature'&&region==='tokyo')){
-    add(hip,clothPanel(T,[[hem,.253,.181,.017,.012],[hem+.022,.254,.181,.017,.015],[hem+.045,.249,.181,.013,.014],[heritage?-.115:-.113,heritage?.218:.177,heritage?.183:.132,.009,.008],[-.032,heritage?.199:.166,heritage?.165:.127,.006,.006],[.075,.158,.123,.005,.004]],68),heritage?cloth:dark,'Gored traveling skirt with pressed pleats');
-    add(hip,clothPanel(T,[[hem+.014,.254,.184,.017,.013],[hem+.020,.255,.184,.017,.013]],68),trim,'Narrow bias binding');
+    function panel(rows,mat,name){
+      const g=clothPanel(T,rows,84),m=add(hip,g,mat,name),attr=g.attributes.position;
+      attr.setUsage(T.DynamicDrawUsage);skirtPanels.push({g,attr,rest:attr.array.slice(),binding:name==='Narrow bias binding'});return m;
+    }
+    const rows=[[hem,.253,.181,.017,.014],[hem+.022,.254,.181,.017,.016],[hem+.045,.249,.181,.013,.014],
+      [T.MathUtils.lerp(hem,.075,.30),heritage?.243:.211,heritage?.174:.153,.012,.016],[T.MathUtils.lerp(hem,.075,.54),heritage?.227:.187,heritage?.165:.145,.010,.012],
+      [-.064,heritage?.203:.169,heritage?.153:.128,.006,.008],[-.032,heritage?.199:.166,heritage?.149:.127,.006,.006],[.075,.171,.127,.005,.004]]
+      .sort((a,b)=>a[0]-b[0]);
+    panel(rows,heritage?cloth:dark,'Gored traveling skirt with pressed pleats');
+    panel([[hem+.014,.254,.184,.017,.015],[hem+.020,.255,.184,.017,.015]],trim,'Narrow bias binding');
   }
   // A shoulder mantle cut on the bias: separate short outer panels intersect
   // the long cloth along the pinned seam only, not a stiff full-width bib.
@@ -155,9 +188,14 @@ export function atelierDetails(T,{hip,chest,head,arms,legs,region,look,ink,coat,
       col.push(c.r,c.g,c.b);uv.push(u,1-t);if(i<S&&j<R){const k=j*(S+1)+i;ix.push(k,k+S+1,k+1,k+1,k+S+1,k+S+2);}
     }
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
-    const m=new T.MeshStandardMaterial({vertexColors:true,map:yarn,bumpMap:yarn,bumpScale:.00036,roughness:.91,side:T.DoubleSide});mats.push(m);
+    const m=new T.MeshStandardMaterial({vertexColors:true,map:look==='heritage'?woven:yarn,bumpMap:yarn,bumpScale:.00048,roughness:.91,side:T.DoubleSide});mats.push(m);
     add(chest,g,m,'Stacked shoulder mantle');
   }capelet();
+  const stone=material(region==='tokyo'?'#8b4b4f':region==='shanghai'?'#2d6e60':'#4b6889',.32,.12);
+  for(const side of [-1,1]){
+    const fitting=add(chest,new T.SphereGeometry(1,18,10),brass,'Hammered shoulder clasp');fitting.position.set(side*.157,.404,-.079);fitting.scale.set(.018,.025,.008);fitting.rotation.y=side*.32;
+    const jewel=add(chest,new T.SphereGeometry(1,13,8),stone,'Inset enamel medallion');jewel.position.set(side*.157,.405,-.086);jewel.scale.set(.009,.015,.004);jewel.rotation.y=side*.32;
+  }
   const cord=[[-.154,.429,-.060],[-.111,.381,-.119],[-.041,.352,-.143],[.032,.357,-.142],[.120,.398,-.110],[.154,.430,-.066]];
   add(chest,tube(T,cord,.0037),brass,'Mantle retaining chain');
   const cords=new T.Group();chest.add(cords);
@@ -192,6 +230,16 @@ export function atelierDetails(T,{hip,chest,head,arms,legs,region,look,ink,coat,
     add(chest,shell(T,[[.014,.218,.181,.009,.006,0],[.027,.219,.184,.009,.006,0],[.085,.219,.184,.009,.006,0],[.099,.217,.181,.009,.006,0]]),dark,'Wrapped woven sash');
     ribbon([[.112*left,.086,-.15],[.132*left,.025,-.149],[.127*left,-.045,-.164],[.152*left,-.13,-.156]],.043,trim,'Woven sash tail');
   }
+  if(street){
+    // Compact curved courier pouch with strap, gusset and zipper pull.
+    // Sits ahead of the hip, outside the long mantle and arm corridor.
+    const side=region==='shanghai'?-1:1;
+    const pouch=add(hip,new T.SphereGeometry(1,28,16),leather,'Curved courier pouch');pouch.position.set(.156*side,.054,-.125);pouch.scale.set(.066,.165,.108);pouch.rotation.z=-side*.12;
+    const face=add(hip,new T.SphereGeometry(1,24,14),cloth,'Pouch stitched flap');face.position.set(.165*side,.081,-.181);face.scale.set(.061,.100,.060);face.rotation.z=-side*.12;
+    add(hip,tube(T,[[.11*side,.12,-.19],[.156*side,.15,-.211],[.211*side,.10,-.194]],.0035),brass,'Courier pouch fastening');
+    add(chest,tube(T,[[-.135*side,.421,-.06],[-.093*side,.343,-.133],[.018*side,.222,-.180],[.106*side,.110,-.162],[.151*side,.015,-.126]],.013),leather,'Broad cross-body strap');
+    add(chest,tube(T,[[.074*side,.145,-.172],[.097*side,.167,-.171],[.119*side,.138,-.163],[.096*side,.116,-.168],[.074*side,.145,-.172]],.003),brass,'Strap buckle');
+  }
   if(heritage&&region==='seoul'){
     const hat=add(head,shell(T,[[.221,.193,.182,.015,0,.005],[.229,.192,.18,.015,0,.007],[.237,.084,.078,.015,0,.007],[.308,.075,.071,.013,0,.006],[.312,.066,.064,.013,0,.003]]),dark,'Gat-inspired woven brim');hat.scale.setScalar(1.04);
   }else if(street){
@@ -201,5 +249,36 @@ export function atelierDetails(T,{hip,chest,head,arms,legs,region,look,ink,coat,
     }
     else{add(head,shell(T,[[.155,.127,.142,.004,.004,.008],[.182,.129,.143,.005,.006,.012],[.222,.117,.130,.003,0,.007],[.249,.100,.110,.003,.005,.005],[.272,.074,.084,.003,.005,.004],[.285,.037,.046,.003,0,.002],[.288,.001,.001,.003,0,0]]),dark,'Field cap');const brim=add(head,new T.SphereGeometry(1,24,9),dark,'Soft cap peak');brim.position.set(.005,.182,-.089);brim.scale.set(.085,.008,.063);brim.rotation.x=-.075;}
   }
-  return {update(t,walk,cycle,turn){cords.rotation.z=.019*walk*cycle+.012*Math.sin(t*2.0)+Math.max(-.05,Math.min(.05,turn*.010));},dispose(){for(const t of textures)t.dispose();for(const m of mats)m.dispose();}};
+  const legPos=new Float32Array(18),temp=new T.Vector3();
+  function dressSkirt(t,walk,cycle,run){
+    if(!skirtPanels.length)return;
+    for(let k=0;k<legs.length;k++){
+      const leg=legs[k],j=k*9;
+      hip.worldToLocal(leg.thigh.getWorldPosition(temp)).toArray(legPos,j);
+      hip.worldToLocal(leg.shin.getWorldPosition(temp)).toArray(legPos,j+3);
+      hip.worldToLocal(leg.shoe.getWorldPosition(temp)).toArray(legPos,j+6);
+    }
+    for(const o of skirtPanels){const {rest,attr,g}=o,a=attr.array;
+      for(let j=0;j<a.length;j+=3){let x=rest[j],y=rest[j+1],z=rest[j+2];
+        const w=T.MathUtils.smoothstep(-y,.012,.077),theta=Math.atan2(x,z-.014),rx=Math.sin(theta),rz=Math.cos(theta);
+        // Maintain a continuous outward drape. If a leg lies inside the
+        // original skirt, find the far intersection of its section with the
+        // radial panel ray. Pushing toward the nearest leg surface instead
+        // would push some vertices inward and expose the trousers.
+        let radial=Math.hypot(x,z-.014)+.008*w*walk*Math.sin(theta*4+t*6.2);
+        for(let side=0;side<2;side++)for(let k=0;k<2;k++){
+          const ia=side*9+k*3,ib=ia+3,ay=legPos[ia+1],by=legPos[ib+1];
+          if(y<Math.min(ay,by)-.035||y>Math.max(ay,by)+.035)continue;
+          const u=T.MathUtils.clamp((y-ay)/(by-ay||.0001),0,1);
+          const px=legPos[ia]+(legPos[ib]-legPos[ia])*u,pz=legPos[ia+2]+(legPos[ib+2]-legPos[ia+2])*u-.014;
+          const rad=k===0?.118:.095,along=px*rx+pz*rz,perp2=Math.max(0,px*px+pz*pz-along*along);
+          if(perp2<rad*rad){const far=along+Math.sqrt(rad*rad-perp2)+.013;
+            radial=Math.max(radial,T.MathUtils.lerp(radial,far,w));}
+        }
+        if(o.binding)radial+=.004; x=rx*radial;z=.014+rz*radial;
+        a[j]=x;a[j+1]=y;a[j+2]=z;
+      }attr.needsUpdate=true;g.computeVertexNormals();
+    }
+  }
+  return {update(t,walk,cycle,turn,run=0){cords.rotation.z=.019*walk*cycle+.012*Math.sin(t*2.0)+Math.max(-.05,Math.min(.05,turn*.010));dressSkirt(t,walk,cycle,run);},dispose(){for(const t of textures)t.dispose();for(const m of mats)m.dispose();}};
 }

@@ -47,3 +47,33 @@ Evaluate the actual PNGs at native size and walk the playable build. Do not prom
 4. **Silhouette and motion:** turn across a tree to check twig/trunk structure, nonuniform crown density and negative space. Orbit the character at close range. Hands, shoulders, boots and neck must join without toy-joint gaps; cloth drapes in gravity at rest and reacts to walk/turn, and the fejelude wordmark remains legible, not pasted over the silhouette.
 5. **Regional and gameplay continuity:** walk away, turn around and revisit each initial block; compare against the same fixed seed in each preset. Cover rain/day/night, first/third/photo/free cameras, city switch, journal persistence, cape dye, audio opt-in, touch/keyboard, native capture and context-loss fallback. Outdoor surfaces must not flash black in Chromium or WebKit. An app may pass these while failing gates 1–4.
 6. **Performance sign-off:** report real adapter, native drawing buffer, DPR, resolution fallback, sample count and frame times (including p95). A SwiftShader or llvmpipe result is explicitly software-only. Final hardware approval needs representative desktop and phone GPU walkthroughs measured after load, with cold transfer/memory separately from warmed movement. Never translate a software still into a desktop/mobile FPS claim.
+
+## Third-pass independent audit: neighborhoods outside the arrival lane
+
+The second rebuild concentrated the best geometry, materials and lighting around each landmark. That makes the arrival pictures materially better, but is not adequate proof of a consistent open world. Compare a *second adjacent parcel*, face away from the landmark, then cross a parcel boundary rather than only walking toward the hero prop. Do not confuse first-person disappearance of the cape with a successful wardrobe comparison.
+
+Photographic observations from additional district sources:
+
+- [Tokyo's Yanaka and Nezu](https://www.gotokyo.org/en/destinations/northern-tokyo/yanaka-and-nezu/index.html): today's independent shops are inherited/adapted small properties; the storefront widths and overhang axes are not uniform. Distinguish ordinary residential and service frontages, not another copy of the shrine plaza.
+- [Shanghai's lilong and shikumen photo essay](https://english.shanghai.gov.cn/en-ScenicSpots/20231211/98e70b4d4c54401895104e4dee9f16d8.html) shows an arch framing another arch, wall-mounted pipes and diagonal wire shadows against genuinely recessed openings. Tianzi Fang shows a strongly occluded passage of wet setts, hanging lanterns, tables and vegetation with room to walk. The key advance is functional layered construction and varying pedestrian aperture, not a colored brick rectangle or uniform wet plane.
+- [Seoul's Seochon Village](https://english.seoul.go.kr/seochon-village-in-seoul/) and [Korea Tourism's Bukchon neighborhood account](https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=224643): the encounter between sloped streets, old roofs, residential walls, small planted corners and a contemporary skyline is an ordinary part of exploration. The landscape and grades must read beyond a single landmark's courtyard. Keep retaining walls and roof bases aligned to terrain.
+
+### Real walked district comparison
+
+```sh
+ATLAS_SCOPE=expedition ATLAS_OUTPUT=/tmp/atlas-walk node verification/atlas-smoke.cjs
+```
+
+This test launches each city with seed 20261225 in Low, switches to first-person through the actual menu, turns via the actual game's pointer handler, then walks/sprints through keyboard controls over two waypoints behind the starting plaza. It crosses the 52 m parcel boundary and continues laterally, using a south-facing street view from a reachable player position with displacement and heading assertions. After sampling genuine browser frame intervals, it changes to High, waits for the neighborhood to settle, and captures actual 800 × 500 game canvas pixels at clear 17:00. No camera or player coordinate is assigned by the test. The report includes precise physical positions and GPU stats, so an accidental wall or incomplete scene is not evidence of a successful composition. The optional `ATLAS_EXPEDITION_LIGHT=authored` retains the destination's original time/weather; `ATLAS_EXPEDITION_PRESET` changes the still's quality. The timed part includes adaptive Low, and exact buffer differences must be disclosed in performance comparisons.
+
+### Rejected district baseline
+
+The a4bc131 executable was kept in a separate immutable checkout. Three real keyboard-and-turn walks all crossed the southern parcel boundary (about 24 m of path length), ended near x=40.2–40.7, z=53.98–53.99 and faced south (heading π). Native 800 × 500 High frames were taken after world streaming settled. This intentionally shows an ordinary frontage on the opposite side of the road, rather than the hand-authored arrival hero:
+
+- **Tokyo:** nearly an entire blank, identical mottled plaster strip at ground level, windows repeating in a flat upper band. Far parcels and exposed grass/plantings still read as primitive block geometry.
+- **Shanghai:** regular broad dark false doors beneath a repetitive rectangular masonry/window texture. No convincing shop or household depth in the ordinary street. The earlier rainy shikumen hero image conceals this quality discontinuity.
+- **Seoul:** a roof edge appears as a thin jagged projection in open sky rather than a convincing eave attached to a roof mass, and large blue-gray rectangular openings obscure regional timber details. The road grade is real and physically walked; the geometry must follow that grade.
+
+These are not camera clips selected to make the game look bad; each position was reached using the published game controls and world.pendingChunks was zero, with High IBL, shadows and obscurance active. The camera is roughly matched by physical waypoints and recorded heading, not exactly by coordinates: braking varies with simulation timing. The game should withstand inspecting an ordinary wall this closely *and* looking along the road. To review a complementary angle, set ATLAS_EXPEDITION_HEADING=1.5707963267948966 (east). Use the per-frame sidecar before claiming that camera location or effects are identical.
+
+Separate production-collision tests trace actual connected cells and quarter-step edges from spawn to every observation point in two seeds per city. A long streamed return trip checks disposal events for evicted tile-owned geometry and instance buffers, rather than only bounding resident tile count. These checks establish physical reachability and resource lifecycle, not driver memory or visual realism.

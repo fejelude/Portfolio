@@ -28,3 +28,55 @@ test('fitted clothing binds only to ten articulated joints and every vertex cons
   if(v.filter(x=>x>0).length>1)blended++;
  }assert.ok(blended>500,'articulated garment is not rigid joint pieces');
 });
+
+test('sparse face/hands expression targets match the shipped geometry exactly',async()=>{
+ for(const name of ['face','brows','lashes','hand']){
+  const buf=await readFile(new URL(name+'.morph',root)),mesh=await readFile(new URL(name+'.mesh',root)),n=mesh.readUInt32LE(0);
+  const targets=buf.readUInt32LE(0);assert.equal(targets,name==='hand'?2:4);assert.equal(buf.readUInt32LE(4),n);
+  let p=8;for(let k=0;k<targets;k++){
+   const count=buf.readUInt32LE(p);p+=4;assert.ok(count<=n);
+   for(let j=0;j<count;j++,p+=8){assert.ok(buf.readUInt16LE(p)<n);assert.ok(buf.readInt16LE(p+2)||buf.readInt16LE(p+4)||buf.readInt16LE(p+6));}
+  }assert.equal(p,buf.length);
+ }
+});
+test('captured idle, walk and run curves loop and remain finite at every phase',async()=>{
+ const {capturePose,MOTION_CHANNELS}=await import('./capture-curves.mjs');
+ for(const mode of ['idle','walk','run']){
+  const a=new Float32Array(MOTION_CHANNELS),b=new Float32Array(MOTION_CHANNELS);
+  capturePose(mode,0,a);capturePose(mode,1,b);assert.deepEqual([...a],[...b]);
+  let peak=0;for(let i=0;i<240;i++){
+   capturePose(mode,i/240,a);assert.ok(a.every(Number.isFinite));
+   capturePose(mode,(i+1)/240,b);
+   peak=Math.max(peak,Math.abs(a[10]-b[10]),Math.abs(a[12]-b[12]));
+  }assert.ok(peak<.45,mode+' key discontinuity '+peak);
+ }
+});
+
+test('distance-driven world-space contact keeps a planted traveler foot nearly stationary',async()=>{
+ const T=await import('../../../js/vendor/three-r160.1.mjs'),{createLocomotion}=await import('./locomotion.mjs');
+ const group=(parent,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;};
+ const actor=new T.Group(),hip=group(actor,0,.88,0),chest=group(hip,0,.065,0),head=group(chest,0,.545,-.012),legs=[],arms=[];
+ for(const side of [-1,1]){
+  const thigh=group(hip,side*.089,-.03,0),shin=group(thigh,0,-.405,0),shoe=group(shin,0,-.376,0);legs.push({side,thigh,shin,shoe});
+  const arm=group(chest,side*.185,.391,0),elbow=group(arm,side*.015,-.244,0),hand=group(elbow,0,-.230,0);arms.push({side,arm,elbow,hand});
+ }
+ const model={hip,chest,head,legs,arms},world={groundHeight:()=>0,collides:()=>false},gait=createLocomotion(),previous=legs.map(()=>new T.Vector3());
+ let footfalls=0;
+ for(let k=0;k<2;k++){
+  const speed=k===0?2.55:5.8;let sum=0,near=0;
+  for(let i=0;i<220;i++){
+   actor.position.z-=speed/60;
+   gait.step(1/60,speed,0,0,true,world,actor,model,1+(k*220+i)/60);
+   for(let j=0;j<2;j++){
+    const pos=legs[j].shoe.localToWorld(new T.Vector3(0,-.069,-.04));
+    assert.ok(pos.toArray().every(Number.isFinite));
+    if(i>95&&previous[j].y<.045&&pos.y<.045){sum+=Math.hypot(pos.x-previous[j].x,pos.z-previous[j].z)*60;near++;}
+    previous[j].copy(pos);
+   }
+  }
+  assert.ok(near>55);assert.ok(sum/near<.60,'floor-relative near-contact motion at '+speed+': '+sum/near);
+  assert.ok(gait.footfallSerial>footfalls);footfalls=gait.footfallSerial;
+  assert.ok(gait.stats().lockMiss/gait.stats().contacts<.055);const saved=gait.footfallSerial;
+  gait.reset();assert.equal(gait.footfallSerial,saved);
+ }
+});

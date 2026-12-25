@@ -2,18 +2,18 @@
 // Every textured face is projected in metres, not stretched to fit each mesh.
 import * as T from '../../../js/vendor/three-r160.1.mjs';
 const surf={
-  road:['asphalt',3.6,0xffffff,.99,.0,.75],sidewalk:['pavers',2.8,0xefede8,1,.0,.84],
+  road:['asphalt',3.6,0xffffff,.99,.0,.75],sidewalk:['pavers',2.8,0xefede8,1,.0,.84],settPavers:['settPavers',2.4,0xffffff,.96,0,.84],
   concrete:['plaster',2.25,0xf0eeeb,.95,0,.64],plaster:['plaster',2.25,0xffffff,.96,0,.70],
-  brick:['brick',2.5,0xffffff,.97,0,.86],wood:['wood',2.0,0xffffff,.94,0,.70],
+  brick:['brick',2.5,0xffffff,.97,0,.86],darkBrick:['darkBrick',1.05,0xffffff,.99,0,.86],stone:['stone',.528,0xffffff,.94,0,.72],wood:['wood',2.0,0xffffff,.94,0,.70],
   timber:['wood',2.0,0xffffff,.94,0,.70],roof:['roof',2.35,0xdddcd9,.80,.1,.5],facade:['facade',3.1,0xffffff,.94,0,.72],
   grass:[null,1,0x84965b,.96,0,0],glass:[null,1,0xc3d0ce,.12,0,0],metal:[null,1,0xb9b4a6,.38,.83,0],
-  water:[null,1,0x344f55,.16,.18,0],paint:[null,1,0xf3e4cc,.66,.01,0],
+  water:[null,1,0x3f514b,.205,0,0],paint:[null,1,0xf3e4cc,.66,.01,0],
   windowLit:[null,1,0xffddad,.3,.08,0],lamp:[null,1,0xffe4bb,.24,.04,0]
 };
 export function createSurfaces(kit,field,env){
   const result={};
   for(const [name,[key,metres,tint,roughness,metalness,strength]] of Object.entries(surf)){
-    const maps=key?kit.maps(key):null,ground=['road','sidewalk'].includes(name),water=name==='water';
+    const maps=key?kit.maps(key):null,ground=['road','sidewalk','settPavers'].includes(name),water=name==='water';
     const glass=name==='glass',Ctor=glass?T.MeshPhysicalMaterial:T.MeshStandardMaterial;
     const m=new Ctor({color:tint,roughness,metalness,
       ...(glass?{clearcoat:.66,clearcoatRoughness:.17,ior:1.51}:{}),
@@ -25,7 +25,8 @@ export function createSurfaces(kit,field,env){
       m.onBeforeCompile=shader=>{
         Object.assign(shader.uniforms,{atlasField:{value:field},atlasWet:env.wet,atlasSnow:env.snow,atlasClock:env.time,atlasNight:env.night});
         const glassV=glass?'varying vec3 atlasPaneN;varying vec2 atlasPaneUv;varying float atlasRoomId;':'';
-        shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vAtlasP;'+glassV)
+        const surfaceV=maps?'varying float atlasUp;':'';
+        shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vAtlasP;'+glassV+surfaceV)
         .replace('#include <project_vertex>',`vec4 ap=vec4(transformed,1.);
           #ifdef USE_INSTANCING
             ap=instanceMatrix*ap;
@@ -35,10 +36,10 @@ export function createSurfaces(kit,field,env){
           #ifdef USE_INSTANCING
           atlasRoomId=fract(sin(dot(instanceMatrix[3].xz,vec2(.778,1.643)))*135.135);
           #else
-          atlasRoomId=.349;
+          atlasRoomId=fract(sin(dot(modelMatrix[3].xz,vec2(.778,1.643))+.71*modelMatrix[3].y)*135.135);
           #endif`:''}
           ${maps?`vec3 wn=inverseTransformDirection(normalize(transformedNormal),viewMatrix);
-          vec3 side=abs(wn);vec2 proj;
+          atlasUp=max(0.,wn.y);vec3 side=abs(wn);vec2 proj;
           if(side.y>=max(side.x,side.z))proj=vec2(vAtlasP.x,-vAtlasP.z);
           else if(side.x>side.z)proj=vec2(-sign(wn.x)*vAtlasP.z,vAtlasP.y);
           else proj=vec2(sign(wn.z)*vAtlasP.x,vAtlasP.y);
@@ -48,7 +49,7 @@ export function createSurfaces(kit,field,env){
         if(reflect)Object.assign(shader.uniforms,{atlasMirror:env.riverTexture,atlasVP:env.riverVP,atlasGain:env.riverGain,atlasPlane:env.mirrorPlane});
         shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
           uniform sampler2D atlasField;uniform float atlasWet,atlasSnow,atlasClock,atlasNight;varying vec3 vAtlasP;
-          ${glassV}
+          ${glassV}${surfaceV}
           ${reflect?'uniform sampler2D atlasMirror;uniform mat4 atlasVP;uniform float atlasGain;uniform vec4 atlasPlane;':''}`);
         if(glass){
           // Front glass is one opaque, reflective drawable. Sample a shallow
@@ -72,32 +73,55 @@ export function createSurfaces(kit,field,env){
             float folds=.68+.32*(.5+.5*cos(along*88.+room*6.28));
             inside=mix(inside,vec3(.28,.24,.18)*folds,curtain*.82);
             float lampOn=smoothstep(.58,.78,room)*atlasNight;
-            diffuseColor.rgb*=inside;
-            totalEmissiveRadiance+=vec3(.32,.17,.065)*lampOn*(.32+.68*wall)*(1.-.45*curtain);`);
+            float paneDust=texture2D(atlasField,vec2(vAtlasP.x+vAtlasP.z*.72,vAtlasP.y*.075)*.45).g;
+            diffuseColor.rgb*=inside*(.89+.20*paneDust);
+            totalEmissiveRadiance+=vec3(.32,.17,.065)*lampOn*(.32+.68*wall)*(1.-.45*curtain);`)
+          .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.30,smoothstep(.52,.89,paneDust)*.46);');
         }else if(ground){
           shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
             vec4 blot=texture2D(atlasField,vAtlasP.xz*.062);
-            float hollow=smoothstep(.30,.69,blot.b*.64+blot.g*.36);
-            float film=atlasWet*smoothstep(.12,.85,hollow);
-            vec2 cell=floor(vAtlasP.xz*1.6);
-            float tid=fract(dot(mod(cell,vec2(127.,109.)),vec2(.31831,.14142))+mod(cell.x,127.)*mod(cell.y,109.)*.01291);
-            vec2 drop=fract(vAtlasP.xz*1.6)-(.30+.4*vec2(tid,fract(tid*17.73)));
-            float radius=length(drop),pulse=fract(atlasClock*.72+tid*9.63);
-            float sw=sin(70.*(radius-.34*pulse))*exp(-110.*abs(radius-.34*pulse))*(1.-pulse)*film;
-            vec2 rip=sw*drop/max(.024,radius);
-            diffuseColor.rgb*=(.94+blot.g*.12)*(1.-film*.31);
+            float pores=0.;if(atlasWet>.01||atlasSnow>.01)pores=1.-texture2D(roughnessMap,vRoughnessMapUv).r;
+            float hollow=smoothstep(.27,.75,blot.b*.56+blot.g*.32+pores*.12);
+            // Porous material darkens before standing water appears. Pools
+            // occupy depressions and sheltered microstructure, not every tile.
+            float dampness=smoothstep(.025,.74,atlasWet);
+            float film=smoothstep(.18,.95,atlasWet)*smoothstep(.33,.79,hollow);
+            vec2 rip=vec2(0.);
+            if(film>.002){
+              vec2 cell=floor(vAtlasP.xz*1.6);
+              float tid=fract(dot(mod(cell,vec2(127.,109.)),vec2(.31831,.14142))+mod(cell.x,127.)*mod(cell.y,109.)*.01291);
+              vec2 drop=fract(vAtlasP.xz*1.6)-(.30+.4*vec2(tid,fract(tid*17.73)));
+              float radius=length(drop),pulse=fract(atlasClock*.72+tid*9.63);
+              float sw=sin(70.*(radius-.34*pulse))*exp(-110.*abs(radius-.34*pulse))*(1.-pulse)*film;
+              rip=sw*drop/max(.024,radius);
+            }
+            diffuseColor.rgb*=(.91+blot.g*.15)*(1.-dampness*(.18+.11*hollow))*(1.-film*.13);
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.58,.65),atlasSnow*smoothstep(.25,.84,hollow)*.75);`)
           .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-            roughnessFactor=mix(clamp(roughnessFactor,.22,1.),.11,film*.93);`)
+            roughnessFactor=mix(clamp(roughnessFactor,.22,1.),max(.28,roughnessFactor*.58),dampness*.64);
+            roughnessFactor=mix(roughnessFactor,.105,film*.94);`)
           .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-            normal=normalize(mix(normal,nonPerturbedNormal,film*.76)+mat3(viewMatrix)*vec3(rip.x*.067,0.,rip.y*.067));`);
+            normal=normalize(mix(normal,nonPerturbedNormal,film*.78)+mat3(viewMatrix)*vec3(rip.x*.056,0.,rip.y*.056));
+            vec3 dx=dFdx(normal),dy=dFdy(normal);
+            float variance=min(.11,.30*(dot(dx,dx)+dot(dy,dy)));
+            roughnessFactor=clamp(sqrt(roughnessFactor*roughnessFactor+variance),.06,1.);`);
         }else if(water){
           shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-            float waveA=sin(vAtlasP.x*.48+vAtlasP.z*.36+atlasClock*1.4);
-            float waveB=sin(vAtlasP.x*2.1-vAtlasP.z*.68+atlasClock*1.9+waveA*.5);
-            diffuseColor.rgb*=.9+.07*waveA+.03*waveB;`)
+            vec2 p=vAtlasP.xz;
+            float windA=dot(p,vec2(.66,.39))+atlasClock*.72;
+            float windB=dot(p,vec2(2.7,-1.2))+atlasClock*1.65+sin(windA)*.52;
+            float windC=dot(p,vec2(12.7,6.1))+atlasClock*3.15+sin(windB)*.86;
+            float waveA=sin(windA),waveB=sin(windB),waveC=sin(windC);
+            vec3 sediment=texture2D(atlasField,p*.052).rgb;
+            float shallows=smoothstep(.20,.81,sediment.g*.8+sediment.b*.2);
+            // Opaque shallow-water approximation: riverbed absorption and
+            // broken capillary waves, not a uniformly blue perfect mirror.
+            diffuseColor.rgb*=.72+.35*shallows+.018*waveB;
+            diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.14,1.06,.77),shallows*.35);`)
           .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-            normal=normalize(normal+mat3(viewMatrix)*vec3(.08*waveA+.035*waveB,0.,.06*cos(vAtlasP.z*.57+atlasClock)+.04*waveB));`);
+            normal=normalize(normal+mat3(viewMatrix)*vec3(.042*cos(windA)+.031*cos(windB)+.018*cos(windC),0.,.032*cos(windA)-.024*cos(windB)+.010*cos(windC)));`)
+          .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+            roughnessFactor=clamp(roughnessFactor+.11*shallows+.045*atlasWet,.14,.42);`);
         }else if(name==='grass'){
           shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
             vec3 a=texture2D(atlasField,vAtlasP.xz*.085).rgb;
@@ -105,18 +129,26 @@ export function createSurfaces(kit,field,env){
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.68,.71),atlasSnow*smoothstep(.26,.68,a.g)*.80);`);
         }else if(maps){
           shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-            float stain=texture2D(atlasField,vAtlasP.xz*.041+vAtlasP.yy*.035).g;
-            diffuseColor.rgb*=.92+.15*stain-atlasWet*.08;`);
+            vec2 drift=vec2(vAtlasP.x+vAtlasP.z*.73,vAtlasP.y*.105);
+            vec3 stains=texture2D(atlasField,vAtlasP.xz*.067+vAtlasP.yy*.039).rgb;
+            float streak=.5;if(atlasWet>.01)streak=texture2D(atlasField,drift*.28).g;
+            float rainDark=atlasWet*(.06+.075*smoothstep(.42,.77,streak));
+            diffuseColor.rgb*=(.88+.17*stains.g+.055*stains.b)*(1.-rainDark);
+            float frost=atlasSnow*smoothstep(.42,.86,atlasUp)*smoothstep(.14,.75,stains.g);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.68,.71),frost*.84);`)
+          .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+            roughnessFactor=mix(roughnessFactor,max(.28,roughnessFactor*.74),atlasWet*.36);
+            roughnessFactor=mix(roughnessFactor,.92,frost);`);
         }
         if(reflect){
           shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
             if(atlasGain>.001 && ${water?'true':'film>.015'}){
               vec4 clip=atlasVP*vec4(vAtlasP,1.);vec2 uv=clip.xy/max(.001,clip.w)*.5+.5;
-              uv+=${water?'vec2(waveB*.0024,waveA*.004)':'(normal.xy-nonPerturbedNormal.xy)*.003'};
+              uv+=${water?'vec2(waveB*.0025+waveC*.0008,waveA*.0038+waveC*.0011)':'(normal.xy-nonPerturbedNormal.xy)*.003'};
               float border=clamp(16.*min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)),0.,1.);
-              float f=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+              float f=.02+.98*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),5.);
               float gain=atlasGain*border*step(.01,clip.w)*(1.-smoothstep(.1,.55,abs(dot(vec4(vAtlasP,1.),atlasPlane))));
-              gain*=${water?'(.14+.55*f)':'film*(.045+.51*f)'};
+              gain*=${water?'(.08+.68*f)':'film*(.035+.62*f)'};
               vec2 blur=vec2(.0024,.0043)*(.75+2.2*roughnessFactor);
               vec3 spec=texture2D(atlasMirror,clamp(uv,.001,.999)).rgb*.40;
               spec+=texture2D(atlasMirror,clamp(uv+blur,.001,.999)).rgb*.20;
