@@ -1,0 +1,48 @@
+name: ATLAS playable world
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'render/atlas/**'
+      - 'render.html'
+      - 'js/vendor/three-r160.1.mjs'
+      - 'tests/atlas.test.mjs'
+      - 'verification/atlas-smoke.cjs'
+      - '.github/workflows/atlas-ci.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            scope: playable
+          - browser: webkit
+            scope: portable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/atlas.test.mjs tests/render-integration.test.mjs tests/render-gateway.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - run: node verification/atlas-smoke.cjs
+        env:
+          BROWSER: ${{ matrix.browser }}
+          ATLAS_SCOPE: ${{ matrix.scope }}
+          ATLAS_OUTPUT: ${{ runner.temp }}/atlas-evidence
+          ATLAS_RECORD: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atlas-${{ matrix.browser }}-evidence
+          path: ${{ runner.temp }}/atlas-evidence
+          retention-days: 7
+          if-no-files-found: warn

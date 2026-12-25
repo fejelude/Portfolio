@@ -1,0 +1,217 @@
+// ATLAS — orchestration only. Do not load WebGL and generation modules until entry.
+import { createUI } from './ui.mjs';
+
+const REGIONS = ['tokyo', 'shanghai', 'seoul'];
+const CHARACTERS = ['signature', 'heritage', 'street'];
+const QUALITIES = ['low', 'medium', 'high', 'ultra'];
+const WEATHERS = ['clear', 'rain', 'snow', 'fog'];
+const MODES = ['third', 'first', 'free', 'photo'];
+let graphics, world, player, sound, engineModules, animation = 0, generation = 0;
+let active = false, paused = true, loading = false, disposed = false;
+let region = 'tokyo', character = 'signature', seed = 20261225;
+let qualitySelected=false;
+let quality = 'high', weather = 'clear', hour = 17, mode = 'third', audio = false;
+let dye = 'default', cycle = false, discovered = new Set(), nearest = null, waypoint = null, message = '', noticeUntil = 0;
+let lastFrame = 0, lastHUD = 0, lastClock = 0, fps = 0, frameMean = 0, elapsed = 0;
+const clamp = (n,a,b) => Math.min(b, Math.max(a,n));
+const oneOf = (value,choices,otherwise) => choices.includes(value) ? value : otherwise;
+const key = () => 'fejelude-atlas-discovery-v1:' + region + ':' + seed;
+function readDiscovery() {
+  const ids = new Set(world?.landmarks?.map(l => l.id));
+  try {
+    const saved = JSON.parse(localStorage.getItem(key()) || '[]');
+    return new Set(Array.isArray(saved) ? saved.filter(i => ids.has(i)) : []);
+  } catch { return new Set(); }
+}
+function saveDiscovery() {
+  try { localStorage.setItem(key(), JSON.stringify([...discovered])); } catch {}
+}
+function pos(p) { return p ? {x:p.x,y:p.y,z:p.z} : null; }
+function snapshot() {
+  const direction=graphics?.camera?.matrixWorld?.elements;
+  const cameraHeading=direction ? Math.atan2(-direction[8],direction[10]) : 0;
+  return {active,loading,region,character,seed,quality,weather,hour,mode,paused,fps:Math.round(fps),position:pos(player?.position),streamPosition:pos(player?.streamPosition),
+    landmarks:world?.landmarks || [], discovered:[...discovered], nearest, waypoint:waypoint?.id || null, cameraHeading, message, audio, cycle, dye,
+    graphics:graphics?.stats(), world:world?.stats(), player:player?.stats()};
+}
+Object.defineProperty(window, '__atlasSnapshot', {value:snapshot, configurable:true});
+function notify(text) {
+  message = text; noticeUntil = elapsed + 5;
+  hud();
+}
+function hud() { ui.update(snapshot()); }
+const frameAfter = () => new Promise(resolve => requestAnimationFrame(resolve));
+function stopLoop() { if (animation) cancelAnimationFrame(animation); animation = 0; lastFrame = 0; }
+function wakeLoop() { if (!animation && active && !disposed && !document.hidden) animation = requestAnimationFrame(frame); }
+function setPaused(value) {
+  paused = !!value; lastFrame = 0;
+  sound?.pause(paused || document.hidden);
+  if (active && !document.hidden) { if (paused) {stopLoop(); drawStill();} else wakeLoop(); }
+  hud();
+}
+function drawStill() {
+  if (!graphics || !world || !player) return;
+  graphics.resize();
+  graphics.update(0, player.streamPosition || player.position);
+  graphics.render();
+}
+function disposeWorld() {
+  stopLoop(); active = false; paused = true;
+  try { player?.dispose(); } finally { player = null; }
+  try { world?.dispose(); } finally { world = null; }
+}
+function disposeGraphics() {
+  if (graphics) { graphics.dispose(); graphics = null; }
+}
+function fail(error) {
+  console.error('ATLAS:', error);
+  disposeWorld(); disposeGraphics();
+  loading = false;
+  ui.setLoading(false);
+  ui.showError('The world could not start on this device. Try again with a WebGL-enabled browser.');
+  hud();
+}
+// Only local capability hints are used, never saved or sent anywhere. Explicit
+// choices are retained through subsequent trips.
+function initialQuality(g) {
+  const gl=g.renderer?.getContext?.();
+  try {
+    const info=gl?.getExtension('WEBGL_debug_renderer_info');
+    const device=info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+    if(/swiftshader|llvmpipe|software rasterizer|softpipe/i.test(device)) return 'low';
+  } catch {}
+  const compact=window.matchMedia?.('(pointer: coarse)').matches;
+  const ram=Number(navigator.deviceMemory || 8), cores=Number(navigator.hardwareConcurrency || 8);
+  if (ram<=2 || cores<=2 || (gl && !g.renderer.capabilities.isWebGL2)) return 'low';
+  if (compact || ram<=4 || cores<=4) return 'medium';
+  return 'high';
+}
+async function enter(nextRegion,nextCharacter,nextSeed) {
+  const token = ++generation;
+  loading=true; ui.setLoading(true); setPaused(true);
+  // A new animation frame gives the launch transition time to paint before GPU startup.
+  await frameAfter();
+  try {
+    if (!engineModules) {
+      engineModules = await Promise.all([import('./graphics.mjs'), import('./world.mjs'), import('./player.mjs'), import('./ambience.mjs')]);
+    }
+    if (disposed || token !== generation) return;
+    disposeWorld();
+    region=oneOf(nextRegion,REGIONS,region); character=oneOf(nextCharacter,CHARACTERS,character);
+    seed=Number.isFinite(Number(nextSeed)) ? Number(nextSeed)>>>0 : seed;
+    if (!graphics) { graphics=engineModules[0].createGraphics(ui.canvas);if(!qualitySelected)quality=initialQuality(graphics); }
+    graphics.setRegion(region); graphics.setQuality(quality); graphics.setWeather(weather,{immediate:true}); graphics.setTime(hour);
+    world=engineModules[1].createWorld(graphics.scene, graphics.materials, region, seed);
+    world.update(world.spawn,quality,0);
+    player=engineModules[2].createPlayer(graphics.scene, graphics.camera, world, {region,character});
+    player.setMode(mode);player.setDye?.(dye);
+    player.update(0,{moveX:0,moveZ:0,lookX:0,lookY:0,jump:false,sprint:false});
+    discovered=readDiscovery(); nearest=null;waypoint=null;message='';noticeUntil=0;
+    if (sound) sound.setRegion(region);
+    active=true; loading=false; fps=0;frameMean=0; elapsed=0; lastHUD=0; lastClock=0;
+    ui.setLoading(false); hud();
+    await frameAfter();
+    if (disposed || token!==generation) return;
+    drawStill(); setPaused(false);
+  } catch (error) { if (token===generation) fail(error); throw error; }
+}
+function updateDiscovery() {
+  let closest = null, distance = Infinity, unseen = null, unseenDistance = Infinity;
+  for (const landmark of world.landmarks) {
+    const focus=mode==='free' ? (player.streamPosition || player.position) : player.position;
+    const d = Math.hypot(focus.x-landmark.x,focus.z-landmark.z);
+    if (d<distance) { closest=landmark; distance=d; }
+    if (mode!=='free' && d<7 && !discovered.has(landmark.id)) {
+      discovered.add(landmark.id); saveDiscovery();
+      notify('Discovered · ' + landmark.name);
+    }
+    if (!discovered.has(landmark.id) && d<unseenDistance) { unseen=landmark;unseenDistance=d; }
+  }
+  const selected=waypoint || unseen || closest;
+  const focus=mode==='free' ? (player.streamPosition || player.position) : player.position;
+  nearest=selected ? {...selected,distance:Math.round(Math.hypot(focus.x-selected.x,focus.z-selected.z))} : null;
+}
+function frame(stamp) {
+  animation=0;
+  if (!active || paused || disposed || document.hidden) return;
+  const previous=lastFrame,raw=previous ? (stamp-previous)/1000 : 1/60; lastFrame=stamp;
+  if(previous && raw>0) { frameMean=frameMean ? frameMean*.82+raw*.18 : raw;fps=1/frameMean; }
+  const dt=clamp(raw,0,0.1);
+  elapsed+=dt;
+  try {
+    const input={...ui.input,weather}; ui.input.lookX=0; ui.input.lookY=0;
+    // Small substeps prevent large input/collision steps when desktop or mobile drops frames.
+    const steps=Math.max(1,Math.ceil(dt/(1/40)));
+    for(let step=0;step<steps;step++) {
+      player.update(dt/steps,{...input,lookX:step===0 ? input.lookX : 0,lookY:step===0 ? input.lookY : 0,jump:input.jump});
+    }
+    const focus=player.streamPosition || player.position;
+    world.update(focus,quality,dt);
+    if(cycle){hour=(hour+dt/25)%24; if(elapsed-lastClock>.15){graphics.setTime(hour);lastClock=elapsed;}}
+    graphics.update(raw,focus);
+    graphics.render();
+    if(sound){const motor=player.stats();sound.update(graphics.camera,player.position,weather,motor.grounded ? motor.speed || 0 : 0,dt,world.landmarks,mode);}
+    if(elapsed-lastHUD>.14) {
+      lastHUD=elapsed;
+      if(message && elapsed>noticeUntil) message='';
+      updateDiscovery();hud();
+    }
+  } catch(error) { fail(error); return; }
+  wakeLoop();
+}
+function capture() {
+  if (!active || !graphics) return;
+  try {
+    drawStill();
+    ui.canvas.toBlob(blob=>{
+      if(!blob){notify('Image export unavailable on this device.');return;}
+      const url=URL.createObjectURL(blob), a=document.createElement('a');
+      a.href=url;a.download='atlas-'+region+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'.png';
+      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+      notify('Photograph captured');
+    },'image/png');
+  } catch { notify('Image export unavailable on this device.'); }
+}
+async function setAudio(enabled) {
+  audio=!!enabled;
+  if (audio && engineModules) {
+    if(!sound) sound=engineModules[3].createAmbience();
+    if(sound){
+      sound.setRegion(region);
+      try { await sound.enable(true); sound.pause(paused||document.hidden); }
+      catch { audio=false;notify('Audio is unavailable on this device.'); }
+    } else {audio=false;notify('Audio is unavailable on this device.');}
+  } else if (sound) await sound.enable(false);
+  hud();return audio;
+}
+const ui=createUI({
+  onStart:enter,onRegion:enter,
+  onQuality(preset){ qualitySelected=true;quality=oneOf(preset,QUALITIES,quality);graphics?.setQuality(quality);if(active&&paused){world.update(player.streamPosition||player.position,quality,0);drawStill();}hud(); },
+  onWeather(value){weather=oneOf(value,WEATHERS,weather);graphics?.setWeather(weather,{immediate:paused});if(active&&paused)drawStill();hud();},
+  onTime(value){if(Number.isFinite(Number(value))) { hour=clamp(Number(value),0,24)%24;graphics?.setTime(hour);if(active&&paused)drawStill();hud();}},
+  onCycle(value){cycle=!!value;hud();},
+  onDye(value){dye=oneOf(value,['default','amber','jade','plum'],dye);player?.setDye?.(dye);if(active&&paused)drawStill();hud();},
+  onMode(value){mode=oneOf(value,MODES,mode);player?.setMode(mode);if(active&&paused){player.update(0,{});drawStill();}hud();},
+  onPause:setPaused,
+  onReset(){if(active){player.reset(world,region,character);player.setMode(mode);world.update(player.position,quality,0);drawStill();notify('Returned to arrival point');}},
+  onWaypoint(id){waypoint=world?.landmarks.find(l=>l.id===id)||null;if(active)updateDiscovery();hud();},
+  onCapture:capture,onAudio:setAudio
+});
+function resize(){if(active)drawStill();}
+const resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(active&&paused)resize();else graphics?.resize();}):null;
+resizeObserver?.observe(ui.canvas);
+window.addEventListener('resize',resize);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){stopLoop();sound?.pause(true);}
+  else if(active){sound?.pause(paused);if(paused)drawStill();else wakeLoop();}
+});
+ui.canvas.addEventListener('webglcontextlost',event=>{
+  event.preventDefault();
+  ++generation;fail(new Error('WebGL context lost'));
+});
+window.addEventListener('pagehide',event=>{
+  if(event.persisted){stopLoop();sound?.pause(true);return;}
+  disposed=true;++generation;disposeWorld();disposeGraphics();sound?.dispose();resizeObserver?.disconnect();ui.destroy();
+});
+window.addEventListener('pageshow',event=>{if(event.persisted&&active){sound?.pause(paused);if(!paused)wakeLoop();else drawStill();}});
+hud();
