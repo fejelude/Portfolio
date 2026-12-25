@@ -339,3 +339,51 @@ export function dressPublicLife(region,index,b){
   if(region==='shanghai'){if(index===0)shikumenPublic(b);else if(index===1)waterfront(b);else gardenPublic(b);}
   if(region==='seoul'){if(index===0)clayYard(b);else if(index===1)streamPublic(b);else overlook(b);}
 }
+
+/** Small Japanese cold-drinks cabinet, shared with the streamed parcel batches.
+ *  The caller owns placement/obstacle (.94 × .74 m). All pieces use only the
+ *  public BatchBuilder box API; one material bin, no custom texture or loader.
+ *  No brand/recognizable proprietary carton markings are reproduced.
+ */
+export function vendingCabinet(B,x,y,z,yaw=0,tone='#d4d4c7',detail=true){
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  const p=(mat,u,v,w,ww,hh,dd,color)=>{
+    const px=x+c*u+s*w,pz=z-s*u+c*w;B.put(mat,'box',px,y+v,pz,ww,hh,dd,color,0,yaw,0);
+  };
+  // Folded enclosure, toe kick, door edge, rubber base and service vent.
+  p('neutral',0,.97,0,.94,1.87,.72,tone);
+  p('metal',0,.064,0,.86,.108,.65,'#626a64');
+  p('neutral',0,1.915,0,.954,.055,.744,tone);
+  p('metal',-.45,1.01,.371,.033,1.79,.025,'#737c72');
+  p('metal',.442,1.01,.371,.025,1.79,.025,'#818982');
+  p('neutral',-.105,1.23,.368,.645,.994,.046,'#425759');
+  p('metal',-.105,.735,.399,.646,.066,.073,'#737c74');
+  p('glow',-.105,1.719,.399,.62,.034,.057,'#ebdfbd');
+  // Three separately colored rows of cans and bottles. The surface geometry
+  // includes both label and cap edge, rather than a billboard of a machine.
+  const colors=['#b8905d','#c9bda1','#667c6d','#627e8c','#a96957','#b6ae6a','#cfcbaf'];
+  for(let row=0;row<3;row++){
+    const base=.81+row*.294;
+    p('metal',-.106,base,.411,.62,.030,.142,'#819089');
+    for(let slot=0;slot<6;slot++){
+      const px=-.358+slot*.101,col=colors[(slot+row*3)%colors.length],h=.123+.022*((slot+row)%3);
+      p('neutral',px,base+.026+h*.5,.404,.079,h,.048,col);
+      if(detail){p('neutral',px,base+.026+h*.55,.431,.074,.057,.012,slot%3?'#d5c8a9':'#9a9c85');p('metal',px,base+.025+h,.402,.054,.018,.049,'#abad9e');}
+      p('neutral',px,base-.018,.483,.078,.029,.032,'#d4d6c4');
+    }
+  }
+  // Payment strip, coin return and dispensing recess. Slots physically inset
+  // in frames; the low opening reads as a cavity from normal sidewalk distance.
+  p('neutral',.328,1.20,.38,.177,.72,.059,'#68726a');
+  p('neutral',.328,1.438,.42,.132,.133,.023,'#48524d');
+  p('glow',.328,1.438,.433,.09,.047,.009,'#d0d999');
+  p('metal',.327,1.232,.427,.131,.099,.025,'#a0a49a');
+  p('neutral',.327,1.244,.443,.082,.021,.009,'#383f39');
+  p('metal',.328,1.11,.429,.095,.069,.026,'#b7b8a9');
+  p('neutral',.328,.966,.418,.119,.092,.035,'#4f5a52');
+  p('metal',-.024,.343,.372,.78,.34,.069,'#616c63');
+  p('neutral',-.024,.351,.414,.652,.242,.019,'#303b35');
+  p('metal',-.024,.218,.449,.661,.062,.093,'#858981');
+  p('metal',-.024,.461,.449,.661,.045,.093,'#8c958a');
+  if(detail)for(let k=0;k<8;k++)p('metal',.476,.179+k*.038,-.015,.015,.016,.32,'#697268');
+}

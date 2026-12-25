@@ -4,6 +4,8 @@
 import * as T from '../../js/vendor/three-r160.1.mjs';
 import { buildLanes, laneGeometry, laneObstacles, laneOccluders, fittingObstacles, createFrontages } from './world/lanes.mjs';
 import {districtInfo,generateDistrict} from './world/districts.mjs';
+import {streetSection,sectionForEdge,curbHeight,streetFittings,renderStreet} from './world/streets.mjs';
+import {vendingCabinet} from './art/public-life.mjs';
 import {signalState,streetVehicles,streetWalks} from './world/mobility.mjs';
 import {loadPortraitGeometry} from './characters/portrait.mjs';
 import {createVehicleGeometries} from './vehicles.mjs';
@@ -46,12 +48,16 @@ function inChannel(c,x,z){
 function heightAt(r,c,x,z){return elevation(r,x,z)+(nearStreet(x)||nearStreet(z)?0:CURB);}
 function planParcels(region,c,seed,ix,iz){
  const ox=ix*BLOCK,oz=iz*BLOCK,site=siteId(ix,iz),river=isRiver(c,ix);
- if(site>=0)return {type:'court',district:districtInfo(region,'court'),lots:[],props:[],points:[],trees:[]};
+ if(site>=0){
+   const plan={type:'court',district:districtInfo(region,'court'),lots:[],props:[],points:[],trees:[]};
+   plan.streetDetails=streetFittings(region,seed,ix,iz,plan,x=>isRiver(c,x));return plan;
+ }
  if(river){
    const points=[];
    for(const q of [6.25,45.75])points.push({id:region+':'+ix+':'+iz+':river:'+q,kind:'view',name:region==='tokyo'?'Canal walk':region==='seoul'?'Stream walk':'Waterfront promenade',x:ox+q,z:oz+26,faceYaw:q<26?Math.PI/2:-Math.PI/2,wait:5});
    const props=noise(seed,ix,iz,71)>.32?[{x:ox+7.08,z:oz+20.2,w:.48,d:1.72,kind:'bench',face:3,solid:true,variant:.65},{x:ox+44.92,z:oz+33.1,w:.48,d:1.54,kind:'bench',face:1,solid:true,variant:.25}]:[];
-   return {type:'river',district:districtInfo(region,'canal'),lots:[],props,points,trees:[]};
+   const trees=noise(seed,ix,iz,179)>.37?[[6.05,13.2],[45.95,39.4]]:[[6.1,35.7]];
+   return {type:'river',district:districtInfo(region,'canal'),lots:[],props,points,trees,streetDetails:[]};
  }
  const plan=generateDistrict(region,c,seed,ix,iz,SITES);
  // Street trees occupy the existing verge, not a randomly selected doorway.
@@ -60,6 +66,7 @@ function planParcels(region,c,seed,ix,iz){
  const candidates=plan.type==='grove'?[[9.1,11.2],[20.4,19.2],[34.5,10.8],[42.8,24.9],[16.4,34.9],[33.8,36.1]]:
   noise(seed,ix,iz,185)>.41?[[6.45,16.0],[45.6,36.0]]:[[6.45,33.5]];
  plan.trees=candidates.filter(([x,z])=>!close(x,z));
+ plan.streetDetails=streetFittings(region,seed,ix,iz,plan,x=>isRiver(c,x));
  return plan;
 }
 // An original seamless facade atlas. Four floors × four bays, with inset reveals,
@@ -172,11 +179,22 @@ function batchBuilder(worldGroup,geo,mats){
       if(j<n&&i<n){const a=start+j*(n+1)+i;b.i.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2);}
     }
   }
+  function poly(mat,vertices,upward=false,double=false){
+    if(vertices.length<3)return;let b=surfaces.get(mat);if(!b){b={v:[],uv:[],i:[]};surfaces.set(mat,b);}
+    const first=b.v.length/3,a=vertices[0],q=vertices[1],r=vertices[2];
+    const cross=(q[2]-a[2])*(r[0]-a[0])-(q[0]-a[0])*(r[2]-a[2]),rev=upward&&cross<0;
+    for(const p of vertices){b.v.push(...p);b.uv.push(p[0]/4.04,p[2]/4.04);}
+    for(let j=1;j<vertices.length-1;j++){
+      if(rev)b.i.push(first,first+j+1,first+j);else b.i.push(first,first+j,first+j+1);
+    }
+    if(double)poly(mat,[...vertices].reverse(),false,false);
+  }
+  function quad(mat,vertices,upward=false,double=false){poly(mat,vertices,upward,double);}
   function finish(){
     for(const {g,mat,v,c} of entries.values()){
       const mesh=new T.InstancedMesh(geo[g],mats[mat],v.length/16);
       mesh.instanceMatrix.array.set(v);mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(c),3);
-      mesh.computeBoundingSphere();if(g.startsWith('scan-'))mesh.frustumCulled=false;mesh.castShadow=g.startsWith('scan-')||['facade','curtain','brick','concrete','timber','plant','neutral','plaster','laneBrick','darkBrick','cladTile','smallTile','roof','canvasAwning','lampPaper','streetInset0','streetInset1'].includes(mat);mesh.receiveShadow=true;
+      mesh.computeBoundingSphere();if(g.startsWith('scan-'))mesh.frustumCulled=false;mesh.castShadow=g.startsWith('scan-')||['facade','curtain','brick','concrete','timber','plant','neutral','plaster','laneBrick','darkBrick','cladTile','smallTile','curbStone','bark','roof','canvasAwning','lampPaper','streetInset0','streetInset1'].includes(mat);mesh.receiveShadow=true;
       worldGroup.add(mesh);
     }
     for(const [mat,b] of surfaces){
@@ -189,12 +207,12 @@ function batchBuilder(worldGroup,geo,mats){
       const m=new T.Mesh(g,mats.sign);m.userData.ownedGeometry=true;worldGroup.add(m);
     }
   }
-  return {put,surface,faceSign,finish,materials:mats,practicals:[]};
+  return {put,surface,quad,poly,faceSign,finish,materials:mats,practicals:[]};
 }
 function drawBuilding(batch,p,region,c,detail,k){
   const {x,z,w,d,h,row,face,westEast,residential}=p, y=elevation(region,x,z)+CURB-.32, sign=bits(441,x|0,z|0)%6;
   const b=(mat,xx,yy,zz,ww,hh,dd,color,rx=0,ry=0,rz=0)=>batch.put(mat,'box',xx,yy,zz,ww,hh,dd,color,rx,ry,rz);
-  const workshop=p.kind==='workshop',printed=workshop?'darkBrick':residential?'brick':h>16&&(p.v>.33||p.kind==='towers')?'curtain':'facade';
+  const workshop=p.kind==='workshop',pitchRoof=residential||h<10.1&&p.kind==='market'&&((region==='shanghai'&&p.serial%3===2)||(region==='tokyo'&&p.serial%4===1)||(region==='seoul'&&p.serial%4===0)),printed=workshop?'darkBrick':residential?'brick':h>16&&(p.v>.33||p.kind==='towers')?'curtain':'facade';
   const physical=detail===0&&h<19.2,facadeType=physical?(region==='shanghai'?(workshop?'darkBrick':'laneBrick'):
     region==='seoul'?(workshop?'darkBrick':residential?'neutral':'smallTile'):
       (workshop?'cladTile':p.v<.24?'laneBrick':p.v>.86?'cladTile':'smallTile')):printed;
@@ -240,7 +258,7 @@ function drawBuilding(batch,p,region,c,detail,k){
           if(len>8&&bays>3&&j===bays-2&&(p.serial+side+k)%5===2)continue;
           const u=-len*.5+.22+(j+.5)*bay,w0=Math.min(bay*.79,region==='shanghai'?1.47:1.68),
             id=(j+2*k+side+p.serial)%6,masonry=region==='shanghai'?'#c5bca7':'#a9a69a',frame=region==='shanghai'?'#746650':'#787a72',
-            balcony=!batch.economy&&side!==((face+1)%4)&&(p.serial+j+k+side)%5===0&&region!=='shanghai',
+            balcony=!batch.economy&&side!==((face+1)%4)&&(p.serial+j+k+side)%(region==='shanghai'?7:5)===0&&(!batch.focus?(p.serial+j)%2===0:true),
             hh=Math.min(balcony?1.85:1.49,Math.max(.81,h-yy-.16)*2),ww=balcony?Math.min(bay*.84,1.94):w0;
           // Texture crop excludes all exterior masonry, and sits inside
           // a real opening reveal. The backing and shadow edges stay
@@ -258,6 +276,10 @@ function drawBuilding(batch,p,region,c,detail,k){
             const v=yy-hh*.54;U(u,.37,v-.095,ww+.33,.16,.71,'neutral','#b2ae9e');U(u,.69,v+.70,ww+.26,.065,.06,'metal','#717971');
             for(let t=0;t<4;t++)U(u-ww*.51+t*ww*.34,.69,v+.35,.040,.66,.052,'metal','#7a7e73');
             for(const e of [-1,1])U(u+e*ww*.53,.43,v+.35,.048,.68,.51,'metal','#777d76');
+            if(batch.focus&&(p.serial+j+k)%3===1){
+              U(u+ww*.24,.36,v+.15,.48,.23,.30,'neutral','#a98c6e');
+              if(batch.materials.leavesFern)batch.put('leavesFern','spray',xx+cc*(u+ww*.24)+ss*.42,y+v+.42,zz-ss*(u+ww*.24)+cc*.42,.43,.41,.42,'#fff7dc',.11,angle+.70,0);
+            }
           }
           if(!batch.economy&&id%4===1&&region!=='shanghai'){
             const sv=u+Math.min(bay*.44,ww*.58),ry=yy-.31;U(sv,.19,ry,.49,.35,.28,'metal','#b0b2a6');
@@ -287,13 +309,37 @@ function drawBuilding(batch,p,region,c,detail,k){
     b(facadeType,x+w*.11,y+h+1.5,z-d*.1,w*.58,3,d*.52,p.shade);
     b('neutral',x-w*.23,y+h+.6,z+d*.23,2.2,1.1,1.5,'#8c9597');
     if(h>28)b('neutral',x-w*.25,y+h+3.6,z+d*.22,.1,7.1,.1,'#5b6263');
-  }else if(residential){
+  }else if(pitchRoof){
     // Long eaves and paired sloping roof planes; Seoul’s lanes use dark tile,
     // Shanghai’s brick rows use smaller weathered clay pitches.
-    const rise=Math.min(w,d)*(region==='seoul'?.17:.24),cw=region==='seoul'?'#676e6b':'#958678';
+    const rise=Math.min(w,d)*(region==='seoul'?.17:region==='tokyo'?.13:.235),cw=region==='seoul'?'#676e6b':region==='tokyo'?'#78817c':'#958678';
     b('timber',x,y+h+.035,z,w+.82,.22,d+.76,'#807360');
     batch.put('roof',region==='seoul'?'hipRoof':'gableRoof',x,y+h+.15,z,w+1.15,rise,d+.99,cw);
     b('roof',x,y+h+rise+.17,z,.21,.19,d*(region==='seoul'?.62:1)+.77,cw);
+  }
+  if(!pitchRoof&&h<19.2&&detail<2){
+    // Service roofs have actual parapets and sparse mechanical silhouettes,
+    // independently typed by block: not every house wears the same crown.
+    const top=y+h+.16,color=region==='shanghai'?'#aa9380':'#898d86';
+    for(const e of [-1,1])b('neutral',x+e*(w*.5-.10),top+.19,z,.19,.39,d+.10,color);
+    for(const e of [-1,1])b('neutral',x,top+.19,z+e*(d*.5-.10),w+.08,.39,.19,color);
+    const tx=x+(p.v-.5)*w*.68,tz=z+(p.serial%2?1:-1)*d*.24;
+    if(p.v>.43){
+      const cw=Math.min(w*.28,2.35),cd=Math.min(d*.24,2.22),ch=region==='seoul'?1.31:.82;
+      b(p.v>.70?'cladTile':'neutral',tx,top+ch*.5,tz,cw,ch,cd,'#b4b2a3');
+      b('metal',tx,top+ch+.064,tz,cw+.15,.128,cd+.12,'#a2a59c');
+      if(detail===0&&batch.focus&&!batch.economy){
+        b('neutral',tx,top+ch*.48,tz+cd*.5+.05,cw*.72,ch*.71,.075,'#747b72');
+        const n=5;for(let j=0;j<n;j++)b('metal',tx,top+ch*.23+j*ch*.103,tz+cd*.5+.105,cw*.67,.044,.032,'#adb0a5');
+      }
+    }else if(region==='seoul'&&p.serial%3===1){
+      batch.put('metal','round',tx,top+.52,tz,1.2,1.04,1.2,'#859a94');
+      batch.put('metal','taper',tx,top+1.12,tz,1.25,.21,1.25,'#a5b1a9');
+    }else if(region==='tokyo'&&p.serial%2===0){
+      b('metal',tx,top+.80,tz,.045,1.60,.045,'#7a8580');
+      b('metal',tx,top+1.49,tz,.71,.031,.039,'#859089');
+      b('metal',tx,top+1.28,tz,.57,.026,.032,'#859089');
+    }
   }
   if(detail<2&&h>20&&p.v>.55){
     // A vertical fin rhythm complements the horizontal spandrel strips of curtain wall.
@@ -413,7 +459,7 @@ function drawBuilding(batch,p,region,c,detail,k){
     if(h>3.9)batch.faceSign(fx+cs*u+sn*.11,y+Math.min(h-.36,hh+.89),fz-sn*u+cs*.11,Math.min(ww*.79,3.41),.57,face,sign);
     if(h>2.9&&!batch.economy){
       W(u,.07,hh+.38,.42,.09,.18,'glow','#d8c6a1');
-      if(batch.practicals.length<8)batch.practicals.push({x:fx+cs*u+sn*.62,y:y+hh+.24,z:fz-sn*u+cs*.62,color:0xffcc9d,power:32,range:5.4});
+      if(batch.practicals.length<8)batch.practicals.push({x:fx+cs*u+sn*.62,y:y+hh+.24,z:fz-sn*u+cs*.62,color:0xffcc9d,power:32,range:5.4,alwaysOn:true});
     }
   }else{
     const dh=Math.min(2.23,h-.41),dw=Math.min(1.15,front*.27),u0=front*.12*(p.v>.5?1:-1);
@@ -502,24 +548,41 @@ function foliageKit(region,seed,kit){
   const material=new T.MeshStandardMaterial({color:0xffffff,map:kit?.foliage?.('broadleaf')||tex,alphaTest:.36,roughness:.94,side:T.DoubleSide});material.userData.release=()=>{tex.dispose();material.dispose();};
   material.userData.photoLeaf=!!kit?.foliage;return {geometry,material};
 }
-function drawTree(batch,region,c,x,z,scale,k){
-  contact(batch,region,x,z,scale*5.75,scale*4.35);
-  const y=elevation(region,x,z)+CURB,base=bits(59301,Math.floor(x),Math.floor(z),Math.floor(k)),rn=i=>noise(base,i,3);
-  const trunk=region==='shanghai'?'#816e54':'#6a554b';
+function drawTree(batch,region,c,x,z,scale,k,broad=false,willow=false){
+  contact(batch,region,x,z,scale*1.52,scale*1.32);
+  const y=walkBase(region,c,x,z),base=bits(59301,Math.floor(x),Math.floor(z),Math.floor(k)),rn=i=>noise(base,i,3),
+    trunk=broad?'#a7a291':region==='shanghai'?'#88765f':'#776655',bark=batch.materials.bark?'bark':'neutral';
   const limb=(x0,y0,z0,x1,y1,z1,rad,col)=>{
     const ax=x1-x0,ay=y1-y0,az=z1-z0,len=Math.hypot(ax,ay,az);if(!len)return;
     const q=new T.Quaternion().setFromUnitVectors(up,new T.Vector3(ax/len,ay/len,az/len)),rot=new T.Euler().setFromQuaternion(q);
-    batch.put('neutral','taper',x+(x0+x1)*scale/2,y+(y0+y1)*scale/2,z+(z0+z1)*scale/2,rad*scale,len*scale,rad*scale,col,rot.x,rot.y,rot.z);
+    batch.put(bark,'taper',x+(x0+x1)*scale/2,y+(y0+y1)*scale/2,z+(z0+z1)*scale/2,rad*scale,len*scale,rad*scale,col,rot.x,rot.y,rot.z);
   };
-  const lean=(rn(2)-.5)*.38,leanZ=(rn(7)-.5)*.35;
-  limb(0,0,0,lean,2.35,leanZ,.39,trunk);
-  for(let j=0;j<(batch.economy?3:6);j++){
-    const a=j*2.39996+rn(3)*3.6,rr=j===5?.62:1.08+.59*rn(j+9),dx=Math.cos(a)*rr,dz=Math.sin(a)*rr,cy=(j===5?4.72:3.45)+.57*rn(j+16);
-    limb(lean,1.63+.12*j,leanZ,dx*.63,cy-.58,dz*.63,.18,trunk);limb(dx*.63,cy-.58,dz*.63,dx,cy+.07,dz,.105,trunk);
-    for(let t=0;t<(batch.economy?2:3);t++){
-      const phase=a+t*2.39996,ex=dx+.41*Math.cos(phase),ez=dz+.41*Math.sin(phase),sz=.78+.33*rn(j*6+t+30);
-      const col=batch.useScannedFoliage?pick(['#e3e1b4','#cacc9a','#ece7bf','#d1d2ae'],rn(j*6+t+62)):pick(c.trees,rn(j*6+t+62));
-      batch.put('leaves','spray',x+ex*scale,y+(cy+.17*t)*scale,z+ez*scale,sz*scale,sz*scale,sz*scale,col,.27*Math.sin(phase),phase,.24*Math.cos(phase));
+  const lean=(rn(2)-.5)*.51,leanZ=(rn(7)-.5)*.37,stem=broad?3.23:willow?2.85:2.31;
+  limb(0,0,0,lean,stem,leanZ,broad?.40:.36,trunk);
+  // Each tree's broad branching and outer silhouette come from its own seed.
+  // Willow fronds hang vertically while Shanghai's plane trees make actual
+  // overhead canopies; Tokyo and Seoul keep lower streetside shade.
+  const leafMat=willow&&batch.materials.leavesWillow?'leavesWillow':'leaves';
+  const arms=batch.economy?3:broad?7:willow?5:6;
+  for(let j=0;j<arms;j++){
+    const a=j*2.39996+rn(3)*3.6,radius=broad?1.53+rn(j+9)*1.17:willow?1.85+rn(j+9)*.66:j===5?.62:1.0+.69*rn(j+9),
+      rr=j===arms-1&&!willow?radius*.64:radius,dx=Math.cos(a)*rr,dz=Math.sin(a)*rr,
+      cy=(broad?4.4:willow?3.90:3.10)+(j===arms-1?.83:0)+.75*rn(j+16);
+    const bend=.61+.09*rn(j+24);limb(lean,stem*.67+.10*j,leanZ,dx*bend,cy-.48,dz*bend,broad?.19:.16,trunk);
+    limb(dx*bend,cy-.48,dz*bend,dx,cy+.10,dz,broad?.099:.08,trunk);
+    const layers=batch.economy?2:broad?5:willow?4:3;
+    for(let t=0;t<layers;t++){
+      const phase=a+t*2.39996,spiral=(.39+.26*rn(t+j*6+30))*(broad?1.15:1),ex=dx+spiral*Math.cos(phase),ez=dz+spiral*Math.sin(phase),
+        sz=(broad?1.04:willow?.81:.77)+.38*rn(t+j*6+51),height=willow?sz*(1.70+.35*rn(j+65)):sz*(.74+.23*rn(j+73));
+      const col=batch.useScannedFoliage?pick(['#e8e1c2','#d9ddb3','#eeead0','#cdd0ac'],rn(j*6+t+62)):pick(c.trees,rn(j*6+t+62));
+      batch.put(leafMat,'spray',x+ex*scale,y+(cy+(willow?-.52-t*.22:.12*t))*scale,z+ez*scale,sz*scale,height*scale,sz*scale,col,
+        willow?.06:.37*Math.sin(phase),phase,willow?.11:.26*Math.cos(phase));
+    }
+  }
+  if(broad&&batch.materials.leavesFern&&!batch.economy){
+    for(let j=0;j<3;j++){
+      const t=j*2.40+rn(j+20),off=.50+rn(j+80)*.12,xx=x+Math.cos(t)*off,zz=z+Math.sin(t)*off;
+      batch.put('leavesFern','spray',xx,walkBase(region,c,xx,zz)+.24,zz,.45,.37,.43,'#fffdf4',.08,t,0);
     }
   }
 }
@@ -530,6 +593,7 @@ function drawLamp(batch,r,x,z,direction=1){
   batch.put('neutral','box',x+direction*.48,y+5.62,z,1.10,.10,.13,'#707979');
   batch.put('neutral','box',x+direction*.91,y+5.59,z,.59,.08,.32,'#5b6462');
   batch.put('glow','box',x+direction*.91,y+5.54,z,.48,.03,.24,'#fce2ad');
+  if(!batch.economy)batch.practicals.push({x:x+direction*.91,y:y+5.49,z,color:r==='shanghai'?0xffd7a2:r==='seoul'?0xffecc8:0xffdfa9,power:102,range:10.4});
 }
 // Material and purpose vary by parcel, not by a recoloured identical object.
 function districtFittings(B,region,c,plan,ox,oz,detail,economy){
@@ -547,6 +611,9 @@ function districtFittings(B,region,c,plan,ox,oz,detail,economy){
        for(let i=0;i<n;i++){
          const u=-along*.5+(i+.5)*along/n;
          box('timber',u,1.02,0,along/n-.035,.20,deep*.81,'#937b5e',0);
+         if(B.materials['scan-crate']&&!economy&&B.focus&&i===0&&kind==='stall'){
+           B.put('scan-crate','scan-crate',...p(u,.88,0),.20,.22,.20,'#eceae0',0,a);
+         }
          if(kind==='stall'&&!economy)for(let j=0;j<5;j++){
            const x1=u+(j%2-.4)*along/n*.28,z1=(j<3?-.1:.12)+.055*Math.sin(j*6.2);
            B.put('neutral','orb',...p(x1,1.13+.02*(j%2),z1),.14,.11,.14,
@@ -574,6 +641,9 @@ function districtFittings(B,region,c,plan,ox,oz,detail,economy){
      beam(back,center,tone);beam(center,steer,tone);beam(steer,front,'#9ea59b');beam(back,steer,tone);
      box('neutral',-along*.13,.80,0,.23,.06,.16,'#545147');
    }else if(kind==='bench'){
+     if(B.materials['scan-bench']&&!economy&&detail===0){
+       B.put('scan-bench','scan-bench',x,y,z,along/1.31,.83,deep/.56,'#f3e4ca',0,a);continue;
+     }
      box('timber',0,.48,0,along,.105,deep,'#aa9476');box('timber',0,.75,-deep*.41,along,.56,.085,'#8f7a5d');
      for(const m of [-1,1])box('metal',m*along*.39,.25,0,.12,.49,deep*.86,'#8a8e7f');
    }else{
@@ -657,7 +727,7 @@ function pavementSample(r,c,x,z){
   if(du+dv<1)return (1-du-dv)*e(0,0)+du*e(1,0)+dv*e(0,1);
   return (du+dv-1)*e(1,1)+(1-dv)*e(1,0)+(1-du)*e(0,1);
 }
-function walkBase(region,c,x,z){
+function baseWalk(region,c,x,z){
  const ix=Math.floor(x/BLOCK),iz=Math.floor(z/BLOCK),ox=ix*BLOCK,oz=iz*BLOCK,xx=local(x),zz=local(z);
  if(nearStreet(x)||nearStreet(z))return pavementSample(region,c,x,z);
  let left=HALF_ROAD,right=BLOCK-HALF_ROAD,top=HALF_ROAD,bottom=BLOCK-HALF_ROAD,n=region==='seoul'?(siteId(ix,iz)>=0?16:6):4;
@@ -671,10 +741,19 @@ function walkBase(region,c,x,z){
  if(du+dv<=1)return (1-du-dv)*H(0,0)+du*H(1,0)+dv*H(0,1);
  return (du+dv-1)*H(1,1)+(1-dv)*H(1,0)+(1-du)*H(0,1);
 }
-function buildBlock(ctx,ix,iz,detail,lite=false,economy=false){
+function walkBase(region,c,x,z){
+ const ix=Math.floor(x/BLOCK),iz=Math.floor(z/BLOCK),base=baseWalk(region,c,x,z);
+ // Only the current side's tapered shoulder projects onto the former road.
+ // The maintained two driving lanes and unmodified parcel joins stay intact.
+ if(!isRiver(c,ix)&&(nearStreet(x)||nearStreet(z))){
+   const surface=curbHeight(region,ix,iz,local(x),local(z),(a,b)=>baseWalk(region,c,a,b));
+   if(surface!==null)return surface;
+ }return base;
+}
+function buildBlock(ctx,ix,iz,detail,lite=false,economy=false,focus=true){
   const {region,c,seed,mats}=ctx,geo=economy?ctx.geoEco:lite?ctx.geoLite:ctx.geo, plan=planParcels(region,c,seed,ix,iz), group=new T.Group();
   const B=batchBuilder(group,geo,mats),ox=ix*BLOCK,oz=iz*BLOCK,h=(x,z)=>elevation(region,x,z),pave=(x,z)=>h(x,z)+CURB,detailNear=detail===0;
-  B.useScannedFoliage=!!mats.leaves.userData.photoLeaf;B.economy=economy;
+  B.useScannedFoliage=!!mats.leaves.userData.photoLeaf;B.economy=economy;B.focus=focus;
   const a=HALF_ROAD, xx=ox+26,zz=oz+26;
   if(plan.type==='river')B.surface('road',ox,oz,ox+52,oz+52,h,3);
   else{
@@ -698,6 +777,7 @@ function buildBlock(ctx,ix,iz,detail,lite=false,economy=false){
       const sign=edge===oz?1:-1;B.put('neutral','box',xx,h(xx,edge)+.65,edge+sign*(HALF_ROAD-.2),37,.95,.2,'#878e8a');
     }
     districtFittings(B,region,c,plan,ox,oz,detail,economy);
+    for(const [i,[sx,sz]] of plan.trees.entries())drawTree(B,region,c,ox+sx,oz+sz,.98+.19*noise(seed,ix,iz,i),bits(seed,ix,iz,i)%79,false,true);
   }else{
     B.surface(plan.district.kind==='market'||plan.district.kind==='arcade'?'settPavers':'sidewalk',ox+a,oz+a,ox+52-a,oz+52-a,pave,region==='seoul'?(plan.type==='court'?16:6):4);
     // Curbs follow grade in three dimensions. One 43 m level box used to
@@ -728,18 +808,34 @@ function buildBlock(ctx,ix,iz,detail,lite=false,economy=false){
   if(detail<2){
     // Thin painted faces conform to the actual surface; boxes on changing road
     // grades would float at one end and disappear into the street at the other.
-    const paint=(x,z,w,d)=>B.surface('paint',x-w/2,z-d/2,x+w/2,z+d/2,(xx,zz)=>pavementSample(region,c,xx,zz)+.008,2);
-    for(let j=10;j<47;j+=8.4){
-      if(plan.type!=='river'||isBridge(iz))paint(ox+j,oz,3.65,.12);
-      paint(ox,oz+j,.12,3.65);
-    }
-    if(detailNear)for(let j=0;j<8;j++){
-      const v=-3.6+j*.98;
-      paint(ox+v,oz+6.65,.48,2.27);
-      paint(ox+6.65,oz+v,2.27,.48);
+    const paint=(x,z,w,d,mat='paint')=>B.surface(mat,x-w/2,z-d/2,x+w/2,z+d/2,(xx,zz)=>pavementSample(region,c,xx,zz)+.007,2),
+      east=streetSection(region,0,iz),north=streetSection(region,1,ix),line=(axis,profile)=>{
+        if(profile.kind==='local')return;
+        const material=region==='tokyo'?'paint':'markYellow';
+        for(let along=10;along<44;along+=profile.kind==='avenue'?8.10:10.3){
+          if(!axis){if(plan.type!=='river'||isBridge(iz))paint(ox+along,oz,profile.kind==='avenue'?4.6:3.25,.10,material);}
+          else paint(ox,oz+along,.10,profile.kind==='avenue'?4.6:3.25,material);
+        }
+      };
+    line(0,east);line(1,north);
+    if(detailNear&&isBridge(iz)){
+      // Crosswalks remain aligned to the unobstructed intersection opening.
+      // The old width is retained only where cars need to turn; narrow
+      // local mid-block shoulders elsewhere reduce the asphalt desert.
+      for(let j=0;j<8;j++){
+        const v=-3.34+j*.94;
+        paint(ox+v,oz+5.36,.43,2.24);
+        paint(ox+5.36,oz+v,2.24,.43);
+      }
+      const lane=(region==='tokyo'?-1:1)*2.06;
+      paint(ox+7.14,oz-lane,.23,2.66);
+      paint(ox+lane,oz+7.14,2.66,.23);
     }
     drawLamp(B,region,ox+5.7,oz+8,-1);drawLamp(B,region,ox+46.4,oz+41.4,1);
   }
+  renderStreet(region,seed,ix,iz,plan,B,(x,z)=>baseWalk(region,c,x,z),(x,z)=>walkBase(region,c,x,z),detail,economy,
+    i=>isRiver(c,i),(b,r,x,z,scale,k,broad)=>drawTree(b,r,c,x,z,scale,k,broad,false),vendingCabinet,(i,j)=>planParcels(region,c,seed,i,j));
+  group.userData.atlasPracticals=plan.type==='court'?[...(group.userData.atlasPracticals||[]),...B.practicals]:B.practicals;
   B.finish();group.name='atlas:parcel:'+ix+','+iz+':'+detail;
   return group;
 }
@@ -759,7 +855,10 @@ function makeLife(scene,region,c,seed,geo,mats,blocked,getPlan,getAnchors,height
     head:new T.SphereGeometry(.5,7,5),limb:new T.CapsuleGeometry(.5,.52,1,5).scale(1,1/1.52,1)},
     coats={
     body:new T.MeshStandardMaterial({color:0xffffff,roughness:.30,metalness:.48}),
-    cabin:new T.MeshStandardMaterial({color:0xffffff,roughness:.14,metalness:.42}),
+    cabin:new T.MeshStandardMaterial({color:0xffffff,roughness:.10,metalness:.33}),
+    trim:new T.MeshStandardMaterial({color:0xffffff,roughness:.76,metalness:.22}),
+    head:new T.MeshStandardMaterial({color:0xffffff,roughness:.17,metalness:.32,emissive:0xf4e6ca,emissiveIntensity:.15}),
+    tail:new T.MeshStandardMaterial({color:0xffffff,roughness:.21,metalness:.12,emissive:0x9b2120,emissiveIntensity:.12}),
     wheel:new T.MeshStandardMaterial({color:0xffffff,roughness:.96}),
     rim:new T.MeshStandardMaterial({color:0xffffff,roughness:.29,metalness:.83})};
   const crowdGeom={
@@ -771,9 +870,16 @@ function makeLife(scene,region,c,seed,geo,mats,blocked,getPlan,getAnchors,height
   const make=(g,mat,n,caster=false)=>{const o=new T.InstancedMesh(g,mat,n);o.instanceMatrix.setUsage(T.DynamicDrawUsage);
     o.frustumCulled=false;o.castShadow=caster;o.receiveShadow=true;group.add(o);return o;};
   const body=make(vehicle.body,coats.body,40,true),cabin=make(vehicle.cabin,coats.cabin,40),roof=make(vehicle.roof,coats.body,40),
+    hatch=make(vehicle.hatchCabin,coats.cabin,28),hatchRoof=make(vehicle.hatchRoof,coats.body,28),
+    crossover=make(vehicle.crossCabin,coats.cabin,28),crossRoof=make(vehicle.crossRoof,coats.body,28),
+    sedTrim=make(vehicle.sedanTrim,coats.trim,40),hatTrim=make(vehicle.hatchTrim,coats.trim,28),crossTrim=make(vehicle.crossTrim,coats.trim,28),
+    headlamps=make(vehicle.headlamps,coats.head,40),tailamps=make(vehicle.tailamps,coats.tail,40),
     vanShell=make(vehicle.vanShell,coats.body,18,true),vanGlass=make(vehicle.vanGlass,coats.cabin,18),
-    wheels=make(vehicle.tire,coats.wheel,160),hubs=make(vehicle.rim,coats.rim,160),lamp=make(geo.box,mats.glow,280),
+    wheels=make(vehicle.tire,coats.wheel,160),hubs=make(vehicle.rim,coats.rim,160),
+    farWheels=make(cityLOD.tire,coats.wheel,160),farHubs=make(cityLOD.rim,coats.rim,160),
+    carShadows=make(geo.decal,mats.ao,180),lamp=make(geo.box,mats.glow,280),
     skin=make(crowdGeom.head,mats.neutral,100),limb=make(crowdGeom.limb,mats.neutral,360),cloth=make(crowdGeom.torso,mats.neutral,120,true);
+  carShadows.receiveShadow=false;
   // Close walkers receive true facial anatomy rather than blank spheres.
   // The shared CC0 character source is already local; one instanced face and
   // groom serve a maximum of four people (distant crowd retains a cheap LOD).
@@ -791,17 +897,25 @@ function makeLife(scene,region,c,seed,geo,mats,blocked,getPlan,getAnchors,height
   })()).then(status=>{portraitOK=!dead&&status.every(v=>v.status==='fulfilled');});
   const umbrellamat=new T.MeshStandardMaterial({color:0xffffff,roughness:.82,metalness:0,side:T.DoubleSide});
   const umbrella=make(crowdGeom.umbrella,umbrellamat,17,true);
-  const pending=[umbrella,faceNear,hairNear,mesh,body,cabin,roof,vanShell,vanGlass,wheels,hubs,lamp,skin,limb,cloth];for(const o of pending){o.count=0;o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count*3),3);o.instanceColor.setUsage(T.DynamicDrawUsage);}
+  const pending=[umbrella,faceNear,hairNear,mesh,body,cabin,roof,hatch,hatchRoof,crossover,crossRoof,sedTrim,hatTrim,crossTrim,headlamps,tailamps,vanShell,vanGlass,wheels,hubs,farWheels,farHubs,carShadows,lamp,skin,limb,cloth];for(const o of pending){o.count=0;o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count*3),3);o.instanceColor.setUsage(T.DynamicDrawUsage);}
   const walkers=streetWalks(region,seed,blocked,getPlan,getAnchors),vehicles=[],actors=[];let trafficCount=0,pedestrianCount=0;
   const cached=new Map();function color(s){let col=cached.get(s);if(!col){col=new T.Color(s);cached.set(s,col);}return col;}
   function add(o,x,y,z,w,h,d,col,rx=0,ry=0,rz=0){
     const idx=o.count;if(idx>=o.instanceMatrix.count)return;o.setMatrixAt(idx,phasePose(x,y,z,w,h,d,rx,ry,rz));o.setColorAt(idx,color(col));o.count++;
   }
+  const qWheel=new T.Quaternion(),qYaw=new T.Quaternion(),qSpin=new T.Quaternion(),qAxle=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),Math.PI/2);
+  const tirePose=(o,x,y,z,diameter,width,ang,spin,col)=>{
+    const idx=o.count;if(idx>=o.instanceMatrix.count)return;
+    qYaw.setFromAxisAngle(up,ang);qSpin.setFromAxisAngle(up,spin);qWheel.copy(qYaw).multiply(qAxle).multiply(qSpin);
+    dummy.position.set(x,y,z);dummy.quaternion.copy(qWheel);dummy.scale.set(diameter,width,diameter);dummy.updateMatrix();
+    o.setMatrixAt(idx,dummy.matrix);o.setColorAt(idx,color(col));o.count++;
+  };
+  const shadeCar=(x,z,width,length,ang)=>{const y=height(x,z),dx=(height(x+.15,z)-height(x-.15,z))/.30,dz=(height(x,z+.15)-height(x,z-.15))/.30;
+    add(carShadows,x,y+.009,z,width,1,length,'#ffffff',-Math.atan(dz),ang,Math.atan(dx));};
   let lastLite;
   function frame(t,p,q,conditions={hour:16,weather:'clear',factor:1}){
     const lite=q==='low';
     if(lite!==lastLite){
-      wheels.geometry=lite?cityLOD.tire:vehicle.tire;hubs.geometry=lite?cityLOD.rim:vehicle.rim;
       skin.geometry=lite?cityLOD.head:crowdGeom.head;limb.geometry=lite?cityLOD.limb:crowdGeom.limb;lastLite=lite;
     }
     for(const o of pending)o.count=0;
@@ -809,35 +923,51 @@ function makeLife(scene,region,c,seed,geo,mats,blocked,getPlan,getAnchors,height
     actors.length=0;
     const cars=streetVehicles(region,seed,t,p,q,isBridge,(x,z)=>inChannel(c,x,z),vehicles,conditions);
     trafficCount=cars.length;
+    const daylight=conditions.hour>=6.4&&conditions.hour<18.3;
+    coats.head.emissiveIntensity=daylight?.13:.71;coats.tail.emissiveIntensity=daylight?.11:.39;
     for(const v of cars){
       const {x,z,yaw:ang,type,variant}=v,speed=v.speed*(conditions.factor||1),si=Math.sin(ang),co=Math.cos(ang),y=height(x,z),
         pitch=Math.atan2(height(x+si*1.8,z+co*1.8)-height(x-si*1.8,z-co*1.8),3.6),
-        carColor=type==='delivery'?'#c3c4b9':type==='taxi'?(region==='tokyo'?'#d6c39e':'#b2a16e'):pick(c.body,variant);
-      const a=(o,lx,ly,lz,w,h,d,col,rx=0,rz=0)=>add(o,x+co*lx+si*lz,y+ly+lz*Math.sin(pitch),z-si*lx+co*lz,w,h,d,col,rx-pitch*co,ang,rz+pitch*si);
-      const tall=type==='delivery'?1.13:1,wide=type==='delivery'?1.04:1.0;
-      a(body,0,0,0,wide,type==='delivery'?.95:1,1.0,carColor);
+        hatchback=type==='car'&&(region==='tokyo'?variant<.63:region==='seoul'?variant<.27:variant<.19),
+        suv=type==='car'&&!hatchback&&(region==='shanghai'?variant>.51:region==='seoul'?variant>.47:variant>.90),
+        small=hatchback?.91:1,wide=type==='delivery'?1.015:suv?1.035:small,tall=type==='delivery'?1.035:suv?1.10:1,length=hatchback?.885:suv?1.025:1,
+        actualNear=!lite&&(x-p.x)**2+(z-p.z)**2<43**2,
+        shades=region==='tokyo'?['#aeb7b5','#cfcdc3','#454c50','#d0c1a2','#747e83','#938c82']:
+          region==='shanghai'?['#c9c9bd','#6c7a7e','#555d63','#afada0','#d3d0c6','#383c41']:
+          ['#d0cfc9','#707f85','#babdb9','#505d62','#c5b8a6','#364d5b'],
+        carColor=type==='delivery'?'#c8c8ba':type==='taxi'?(region==='tokyo'?variant>.61?'#353e41':'#c8b595':region==='shanghai'?'#7f9d9a':'#c3ad83'):pick(shades,variant);
+      // World-local pitch follows the centreline, each wheel contacts the
+      // exact sampled road at its own patch. Colour and proportions differ
+      // by region without changing deterministic traffic timing.
+      const a=(o,lx,ly,lz,w,h,d,col,rx=0,rz=0)=>add(o,x+co*lx*wide+si*lz*length,y+ly*tall+lz*length*Math.sin(pitch),z-si*lx*wide+co*lz*length,w*wide,h*tall,d*length,col,rx-pitch*co,ang,rz+pitch*si);
+      a(body,0,0,0,1,type==='delivery'?.95:1,1,carColor);
       if(type==='delivery'){
-        a(vanShell,0,0,0,1,1,1,carColor);a(vanGlass,0,0,0,1,1,1,'#84939a');
-        for(const s of [-1,1]){
-          a(mesh,s*.857,1.22,-.68,.016,.44,.88,'#9aa6a0');
-          a(mesh,s*.865,1.02,-.63,.035,.049,.25,'#757b74');
+        a(vanShell,0,0,0,1,1,1,carColor);a(vanGlass,0,0,0,1,1,1,'#8c9999');
+        if(actualNear){
+          for(const s of [-1,1]){a(mesh,s*.857,1.22,-.68,.016,.44,.88,'#a7aeaa');a(mesh,s*.865,1.02,-.63,.033,.049,.25,'#787e77');}
+          a(mesh,0,1.15,-1.980,.025,1.04,.029,'#adb0a7');
         }
-        a(mesh,0,1.15,-1.980,.028,1.04,.034,'#adb0a7');
       }else{
-        a(cabin,0,0,0,wide,tall,1,'#77868a');a(roof,0,0,0,1,1,1,carColor);
-        if(type==='taxi'){
-          a(mesh,0,1.54,-.22,.52,.13,.29,'#b8aa79');a(lamp,0,1.56,-.22,.42,.08,.30,'#fcdd93');
-        }
+        a(hatchback?hatch:suv?crossover:cabin,0,0,0,1,suv?.92:1,1,'#87969a');
+        a(hatchback?hatchRoof:suv?crossRoof:roof,0,0,0,1,suv?.92:1,1,carColor);
+        if(actualNear)a(hatchback?hatTrim:suv?crossTrim:sedTrim,0,0,0,1,suv?.92:1,1,'#505650');
+        if(type==='taxi'){a(mesh,0,1.54,-.22,.52,.13,.29,'#b1aa8c');a(lamp,0,1.56,-.22,.42,.08,.30,'#fcdd93');}
       }
-      a(mesh,0,.476,2.005,.78,.105,.052,'#404749');a(mesh,0,.475,-2.026,.42,.14,.029,'#c1b7a4');
-      for(const s of [-1,1]){
-        a(mesh,s*.744*wide,1.10*tall,-.11,.049,.52,.077,'#3f4647');
-        a(lamp,s*.574*wide,.667*tall,1.955,.46,.095,.066,'#e0d5b4');
-        a(lamp,s*.645*wide,.692*tall,-1.979,.35,.11,.042,speed<.28?'#f75a3b':'#a64737');
-        a(mesh,s*.94*wide,.995*tall,.64,.135,.085,.13,carColor);
+      a(headlamps,0,0,0,1,1,1,'#e9e9dd');a(tailamps,0,0,0,1,1,1,speed<.28?'#e75947':'#a64439');
+      a(mesh,0,.475,-2.026,.42,.14,.029,'#ded8ba');a(mesh,0,.476,2.005,.40,.13,.032,'#d1d0bb');
+      shadeCar(x,z,1.92*wide,3.74*length,ang);
+      const spin=mod((v.axis===0?x:z)*v.dir/.314,Math.PI*2);
+      for(const side of [-1,1]){
+        if(actualNear){
+          a(mesh,side*.94,.995,.64,.122,.065,.15,carColor);
+          a(mesh,side*1.003,.992,.624,.025,.049,.11,'#747d79');
+        }
         for(const ax of [-1.17,1.17]){
-          a(wheels,s*.806*wide,.317,ax,.63,.216,.63,'#3b3c39',0,Math.PI/2);
-          a(hubs,s*.806*wide,.317,ax,.63,.228,.63,'#c6c5bd',0,Math.PI/2);
+          const lx=side*.815*wide,lz=ax*length,wx=x+co*lx+si*lz,wz=z-si*lx+co*lz,diameter=hatchback?.604:suv?.65:.63,
+            wy=height(wx,wz)+diameter*.5-.004,wh=actualNear?wheels:farWheels,hb=actualNear?hubs:farHubs;
+          tirePose(wh,wx,wy,wz,diameter,.207,ang,spin,'#353936');
+          tirePose(hb,wx,wy,wz,diameter,.222,ang,spin,actualNear?'#aeb4b0':'#bec2b6');
+          if(actualNear)shadeCar(wx,wz,.32,.58,ang);
         }
       }
       actors.push({id:v.id,kind:'vehicle',x,z,dx:si*speed,dz:co*speed,speed,activity:v.wait?'signal':'drive'});
@@ -931,7 +1061,7 @@ function makeLife(scene,region,c,seed,geo,mats,blocked,getPlan,getAnchors,height
   }
   return {update:frame,ready,setEconomy(on){group.visible=!on;if(on){actors.length=0;trafficCount=pedestrianCount=0;}},snapshot(){return {traffic:trafficCount,pedestrians:pedestrianCount,actors};},dispose(){dead=true;walkers.dispose();actors.length=0;for(const o of pending)o.dispose();for(const g of [...nearGeo,...Object.values(vehicle),...Object.values(crowdGeom),...Object.values(cityLOD)])g.dispose();for(const m of [skinMat,groomMat,umbrellamat,...Object.values(coats)])m.dispose();for(const t of nearMaps)t.dispose();group.removeFromParent();}};
 }
-function makeHorizon(region,c,seed,geo,scene,facade){
+function makeHorizon(region,c,seed,geo,scene,facade,curtain){
   const group=new T.Group();group.name='atlas:distant-geography';scene.add(group);
   // Aerial perspective is strongest on the mountain contours, not on the
   // near buildings. Use progressively bluer, overlapping ridges and fine
@@ -982,7 +1112,7 @@ function makeHorizon(region,c,seed,geo,scene,facade){
   // Nonuniform density, separate skyline bands, varying rooflines and
   // cluster heights. Streets in the historic districts retain breathable gaps
   // through which mountains or a quite different modern city can appear.
-  const count=region==='shanghai'?69:region==='seoul'?32:47, silhouette=[];
+  const count=region==='shanghai'?69:region==='seoul'?34:49, silhouette=[],glassline=[];
   const bands=region==='shanghai'?[.11,1.40,3.87,5.23]:region==='seoul'?[.68,2.54,4.46]:[.24,2.31,4.84];
   for(let i=0;i<count;i++){
     const c0=i%bands.length, within=(noise(seed,i,22)-.5),a=bands[c0]+within*(region==='shanghai'?1.28:1.19);
@@ -990,8 +1120,9 @@ function makeHorizon(region,c,seed,geo,scene,facade){
     const cluster=Math.exp(-within*within*13),r=noise(seed,i,7),
       h=(region==='shanghai'?13:region==='seoul'?8:10)+cluster*(region==='shanghai'?67:region==='tokyo'?44:32)*(.23+.77*r);
     const w=6.4+noise(seed,i,4)*13,d=6.9+noise(seed,i,5)*13,style=bits(seed,i,8)%5,angle=Math.floor(noise(seed,i,11)*4)*.14;
-    const shade=pick(c.facades,noise(seed,i,44));
-    const push=(xx,yy,zz,ww,hh,dd,col=shade)=>silhouette.push([xx,yy,zz,ww,hh,dd,col,angle]);
+    const modern=region==='shanghai'?r>.32:region==='tokyo'?r>.65:r>.76,
+      shade=modern?pick(['#b3c3c0','#a7b8c0','#91aaa8','#c6bfac'],noise(seed,i,44)):pick(c.facades,noise(seed,i,44));
+    const push=(xx,yy,zz,ww,hh,dd,col=shade)=>(modern?glassline:silhouette).push([xx,yy,zz,ww,hh,dd,col,angle]);
     push(x,h*.5-1,z,w,h,d);
     if(style===0){push(x+w*.14,h+2.4,z,w*.70,6.8,d*.79);push(x+w*.18,h+6.2,z,w*.38,2.9,d*.54);}
     if(style===1){push(x-w*.44,h*.4,z-d*.24,w*.48,h*.81,d*.82);push(x+w*.09,h+.52,z,w*.85,3.1,d*.84);}
@@ -999,16 +1130,19 @@ function makeHorizon(region,c,seed,geo,scene,facade){
     if(style===3){push(x-w*.44,h*.55,z,w*.21,h*1.10,d*.60);push(x+w*.30,h*.53,z,w*.16,h*1.07,d*.91);}
     if(style===4&&r>.43){push(x+w*.15,h*.68,z,w*.56,h*1.38,d*.68);push(x+w*.20,h*1.43,z,w*.13,7.3,d*.19);}
   }
-  const towers=new T.InstancedMesh(geo.box,facade,silhouette.length);
-  silhouette.forEach(([x,y,z,w,h,d,col,ang],i)=>{towers.setMatrixAt(i,phasePose(x,y,z,w,h,d,0,ang));towers.setColorAt(i,tint.set(col).multiplyScalar(.83));});
-  group.add(towers);
+  const towers=[];
+  for(const [rows,mat] of [[silhouette,facade],[glassline,curtain||facade]]){
+    if(!rows.length)continue;const tower=new T.InstancedMesh(geo.box,mat,rows.length);
+    rows.forEach(([x,y,z,w,h,d,col,ang],i)=>{tower.setMatrixAt(i,phasePose(x,y,z,w,h,d,0,ang));tower.setColorAt(i,tint.set(col).multiplyScalar(.88));});
+    tower.computeBoundingSphere();group.add(tower);towers.push(tower);
+  }
   // Shanghai: a receding chain of faceted setback towers marks the fictional river bank.
   // Seoul: a slim observation spine breaks the lower ridge. Tokyo: a red/white broadcast
   // lattice is a finer skyline accent than adding another dense ring of office blocks.
   const silhouetteMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.57,metalness:.14});
   const extras=[];
-  function skylineInstances(g,list){
-    const o=new T.InstancedMesh(g,silhouetteMat,list.length);
+  function skylineInstances(g,list,mat=silhouetteMat){
+    const o=new T.InstancedMesh(g,mat,list.length);
     list.forEach(([x,y,z,w,h,d,col,rx=0,ry=0,rz=0],i)=>{o.setMatrixAt(i,phasePose(x,y,z,w,h,d,rx,ry,rz));o.setColorAt(i,tint.set(col));});
     o.computeBoundingSphere();extras.push(o);group.add(o);
   }
@@ -1033,15 +1167,55 @@ function makeHorizon(region,c,seed,geo,scene,facade){
     for(let j=0;j<9;j++)mast.push([-49,36+j*3.9,-207,1.3-.09*j,4.15,1.3-.09*j,j%2?'#c3beb1':'#b3776e']);
     mast.push([-49,34,-207,6.5,2.4,6.5,'#777f81']);skylineInstances(geo.box,mast);
   }
-  return {update(p,q){group.position.set(p.x-3*Math.sin(p.x/120),0,p.z-3*Math.sin(p.z/120));
+  // Real silhouettes in the easterly sightline as well as the original
+  // northerly axis. Each arrangement is original, not a literal trademark
+  // tower reproduction or interchangeable barcode of grey slabs.
+  if(region==='shanghai'){
+    const shafts=[],trims=[],glazed=[];
+    for(const [j,x,z,H,W] of [[0,226,-25,87,17],[1,255,12,104,19],[2,224,58,66,15]]){
+      const n=j===1?9:7;
+      for(let k=0;k<n;k++){
+        const f=k/n,ww=W*(1-(j===1?.37:.21)*f),yaw=j===1?.14*k:0;
+        shafts.push([x+(j===0?.39*k:0),H*(k+.5)/n-1,z,ww,H/n+.14,ww*(j===0?.74:.91),j===1?'#7d9da7':'#95a6ab',0,yaw,0]);
+        trims.push([x+(j===0?.39*k:0),H*(k+1)/n+.01,z,ww+.22,.42,ww*(j===0?.74:.91)+.32,'#a6b4b3',0,yaw,0]);
+      }
+      trims.push([x+.25,H+3.6,z,.24,7.5,.24,'#bbc0b8']);
+    }
+    glazed.push([241,21,94,13.7,44,11.7,'#a1afa9',0,.21,0],[241,47,94,10.6,8.6,9.8,'#859d9e']);
+    skylineInstances(geo.taper,shafts,curtain||silhouetteMat);skylineInstances(geo.taper,trims,silhouetteMat);skylineInstances(geo.box,glazed,curtain||silhouetteMat);
+  }else if(region==='tokyo'){
+    const blocks=[],details=[];
+    for(const [x,z,H,W] of [[225,-52,53,15],[246,-16,66,12.5],[213,45,36,23],[270,61,61,13.8]]){
+      blocks.push([x,H*.5-1,z,W,H,W*.90,'#aeb8b9',0,.09,0],[x+W*.10,H+2.5,z,W*.63,6.2,W*.58,'#c6cbd0']);
+      for(const e of [-1,1])details.push([x+e*W*.34,H/2,z+W*.46,.54,H+.45,1.10,'#8b9696']);
+      details.push([x,H+8.0,z,.28,9,.28,'#98a4a2']);
+    }
+    skylineInstances(geo.box,blocks,curtain||silhouetteMat);skylineInstances(geo.box,details,silhouetteMat);
+  }else{
+    const buildings=[[226,16,-43,18,32,15,'#a9aca5'],[253,22,-10,14,44,13,'#95a8aa'],[220,12,42,22,24,17,'#b3b8b0'],[260,20,74,17,40,15,'#b1b9b6']];
+    skylineInstances(geo.box,buildings,curtain||silhouetteMat);
+    skylineInstances(geo.taper,[[248,39,32,3.1,68,3.1,'#9aabac'],[248,70,32,9.4,4.1,9.4,'#9eacae'],[248,78,32,1.05,13,1.05,'#bac0b8'],[248,85.2,32,.29,4.2,.29,'#a58d84']]);
+  }
+  // A fixed near-world origin restores real skyline parallax over normal
+  // 20–100m walks. Beyond that region, a smooth bounded lag retains the
+  // infinite streaming horizon without a hard cell-to-cell pop or ghost
+  // buildings too near the camera. derivative=0 at the transition.
+  const follow=v=>{const extra=Math.max(0,Math.abs(v)-61);return Math.sign(v)*(extra-19*(1-Math.exp(-extra/19)));};
+  return {update(p,q){group.position.set(26+follow(p.x-26),0,44.5+follow(p.z-44.5));
     for(const r of ridgeLOD)r.o.geometry=q==='low'?r.low:r.g;
     const air=scene.parent?.fog?.color;if(air){const lum=air.r*.22+air.g*.70+air.b*.08;mountain.color.setScalar(.16+.84*Math.min(1,lum*2.0));}
-  },dispose(){for(const r of ridgeLOD){r.low.dispose();r.g.dispose();}towers.dispose();for(const o of extras)o.dispose();silhouetteMat.dispose();mountain.dispose();group.removeFromParent();}};
+  },dispose(){for(const r of ridgeLOD){r.low.dispose();r.g.dispose();}for(const o of towers)o.dispose();for(const o of extras)o.dispose();silhouetteMat.dispose();mountain.dispose();group.removeFromParent();}};
 }
 export function createWorld(scene,materials,regionId,seedInput){
   const region=Object.hasOwn(REGIONS,regionId)?regionId:'tokyo',c=REGIONS[region],seed=seedOf(region+':'+String(seedInput??'meridian'));
   const group=new T.Group();group.name='atlas:district:'+region;scene.add(group);
   const foliage=foliageKit(region,seed,materials.assetKit);
+  const leafVariants={};for(const [key,mat] of [['willow','leavesWillow'],['fern','leavesFern']]){
+    let tex=null;try{tex=materials.assetKit?.foliage?.(key);}catch{}
+    if(tex)leafVariants[mat]=new T.MeshStandardMaterial({color:0xffffff,map:tex,alphaTest:.36,roughness:.94,side:T.DoubleSide});
+  }
+  let barkMaps;try{barkMaps=materials.assetKit?.maps?.('bark');}catch{}
+  const bark=new T.MeshStandardMaterial({color:0xffffff,roughness:.96,metalness:0,...(barkMaps?{map:barkMaps.color,normalMap:barkMaps.normal,normalScale:new T.Vector2(.72,.72),roughnessMap:barkMaps.roughness}:{} )});
   const ao=contactKit();
   const fronts=createFrontages(region,materials.assetKit);
   const geo={...laneGeometry(),decal:new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),spray:foliage.geometry,orb:new T.SphereGeometry(.5,8,6),box:new T.BoxGeometry(1,1,1),taper:new T.CylinderGeometry(.44,.5,1,8,1),leaf:new T.IcosahedronGeometry(1,1)};
@@ -1088,14 +1262,18 @@ export function createWorld(scene,materials,regionId,seedInput){
       diffuseColor.rgb*=patina*(.91+.14*rnd)*(1.-grout*.15);`);
   };
   smallTile.customProgramCacheKey=()=> 'atlas-physical-ceramic-panels-v1';
+  const streetAsphalt=materials.assetKit?.maps?.('asphalt');
+  const roadRepair=new T.MeshStandardMaterial({color:0x898982,roughness:.94,metalness:.015,...(streetAsphalt?{map:streetAsphalt.color,normalMap:streetAsphalt.normal,normalScale:new T.Vector2(.62,.62),roughnessMap:streetAsphalt.roughness}:{} )});
+  const drainIron=new T.MeshStandardMaterial({color:0x656d67,roughness:.71,metalness:.50}),drainVoid=new T.MeshStandardMaterial({color:0x303b34,roughness:1,metalness:0});
+  const markYellow=new T.MeshStandardMaterial({color:0xd3b056,roughness:.75,metalness:0});
   const plant=new T.MeshStandardMaterial({color:0xffffff,roughness:.94});
   const ownGlow=new T.MeshStandardMaterial({color:0xe9d7b6,emissive:0xd5a66b,emissiveIntensity:.18});
   const facade=facadeMaterial(region,seed),curtain=facadeMaterial(region,seed^0xd138,false,true),brick=facadeMaterial(region,seed^0x4e31,true),sign=makeSigns(c,region);
   fronts.materials.upperInset.vertexColors=true;
-  const mats={...materials, ...fronts.materials, laneBrick:materials.brick||materials.concrete,cladTile:materials.facade||materials.concrete,smallTile,darkBrick:materials.darkBrick||materials.brick||materials.concrete,settPavers:materials.settPavers||materials.sidewalk,plaster:materials.plaster||materials.concrete,timber:materials.timber||materials.wood,ao,leaves:foliage.material,neutral,plant,glow:ownGlow,facade,brick,curtain,sign};
+  const mats={...materials, ...fronts.materials,...leafVariants,bark, laneBrick:materials.brick||materials.concrete,cladTile:materials.facade||materials.concrete,curbStone:materials.stone||materials.concrete,drainIron,drainVoid,roadRepair,markYellow,smallTile,darkBrick:materials.darkBrick||materials.brick||materials.concrete,settPavers:materials.settPavers||materials.sidewalk,plaster:materials.plaster||materials.concrete,timber:materials.timber||materials.wood,ao,leaves:foliage.material,neutral,plant,glow:ownGlow,facade,brick,curtain,sign};
   const scanned=new Set();
-  if(materials.assetKit?.prop)for(const type of ['planter','cabinet']){
-    const prop=materials.assetKit.prop(type);if(!prop?.geometry||!prop.material)continue;
+  if(materials.assetKit?.prop)for(const type of ['planter','cabinet','bench','cabinetWide','crate']){
+    let prop;try{prop=materials.assetKit.prop(type);}catch{continue;}if(!prop?.geometry||!prop.material)continue;
     const key='scan-'+type;geo[key]=prop.geometry;mats[key]=prop.material;scanned.add(key);
   }
   const landmarks=[],arts=[],landmarkColliders=[];
@@ -1111,7 +1289,7 @@ export function createWorld(scene,materials,regionId,seedInput){
   // axis. Each genuine reset view begins at a different edge and bearing.
   const arrival=region==='tokyo'?[24.45,44.9,.18]:region==='shanghai'?[27.65,45.27,-.19]:[24.15,44.8,.24];
   const spawn={x:arrival[0],z:arrival[1],yaw:arrival[2],y:walkBase(region,c,arrival[0],arrival[1])};
-  const life=makeLife(group,region,c,seed,geo,mats,collides,getPlan,getAnchors,surfaceHeight),horizon=makeHorizon(region,c,seed,geo,group,facade);
+  const life=makeLife(group,region,c,seed,geo,mats,collides,getPlan,getAnchors,surfaceHeight),horizon=makeHorizon(region,c,seed,geo,group,facade,curtain);
   const under=new T.Mesh(new T.PlaneGeometry(1600,1600),materials.road);under.rotation.x=-Math.PI/2;under.position.y=-4.9;group.add(under);
   // Material/physical layout parity, cheaper ONLY on the Low preset.
   // In a recorded view cylinders/tire lathes dominated the triangle count.
@@ -1128,7 +1306,8 @@ export function createWorld(scene,materials,regionId,seedInput){
     for(let dz=-radius;dz<=radius;dz++)for(let dx=-radius;dx<=radius;dx++){
       const n=Math.max(Math.abs(dx),Math.abs(dz)),x=ix+dx,z=iz+dz,id=key(x,z);
       const detail=n===0?0:n===1?(q==='low'?1:0):n===2&&q==='ultra'?1:2;
-      const lite=q==='low',economy=lite&&economyRequested;desired.set(id,detail);const prior=resident.get(id);if(prior?.detail!==detail||prior.lite!==lite||prior.economy!==economy)jobs.push({id,x,z,detail,lite,economy,d:dx*dx+dz*dz,forward:dz});
+      const lite=q==='low',economy=lite&&economyRequested,focus=n===0;desired.set(id,detail);const prior=resident.get(id);
+      if(prior?.detail!==detail||prior.lite!==lite||prior.economy!==economy||prior.focus!==focus)jobs.push({id,x,z,detail,lite,economy,focus,d:dx*dx+dz*dz,forward:dz});
     }
     for(const [id,b] of resident)if(!desired.has(id)){releaseBlock(b.group);resident.delete(id);}
     for(const id of plans.keys())if(!desired.has(id))plans.delete(id);
@@ -1137,7 +1316,7 @@ export function createWorld(scene,materials,regionId,seedInput){
   function pump(max){
     while(max--&&queue.length){
       const j=queue.shift(),old=resident.get(j.id);if(old)releaseBlock(old.group);
-      const g=buildBlock(ctx,j.x,j.z,j.detail,j.lite,j.economy);resident.set(j.id,{detail:j.detail,lite:j.lite,economy:j.economy,group:g});group.add(g);
+      const g=buildBlock(ctx,j.x,j.z,j.detail,j.lite,j.economy,j.focus);resident.set(j.id,{detail:j.detail,lite:j.lite,economy:j.economy,focus:j.focus,group:g});group.add(g);
     }
   }
   function update(pos=spawn,quality='medium',dt=1/60){
@@ -1171,6 +1350,7 @@ export function createWorld(scene,materials,regionId,seedInput){
     const rect=[],ox=ix*BLOCK,oz=iz*BLOCK;
     for(const [x,z] of plan.trees)rect.push({x:ox+x,z:oz+z,w:.36,d:.36});
     for(const p of plan.props)if(p.solid)rect.push({x:p.x,z:p.z,w:p.w,d:p.d});
+    for(const p of plan.streetDetails||[])rect.push({x:p.x,z:p.z,w:p.w,d:p.d});
     if(kind==='court')rect.push(...laneObstacles(region,siteId(ix,iz),ox,oz),...fittingObstacles(region,ox,oz));
     if(kind!=='river'){rect.push({x:ox+5.7,z:oz+8,w:.25,d:.25},{x:ox+46.4,z:oz+41.4,w:.25,d:.25});if(isBridge(iz))rect.push({x:ox+5.43,z:oz+5.43,w:.22,d:.22});}
     if(region==='tokyo'&&mod(iz+1,6)===0)for(const s of [10,36])for(const q of [-2.8,4.5])rect.push({x:ox+s,z:oz+q,w:1,d:1.17});
@@ -1232,7 +1412,7 @@ export function createWorld(scene,materials,regionId,seedInput){
     if(dead)return;dead=true;queue.length=0;for(const b of resident.values())releaseBlock(b.group);resident.clear();plans.clear();
     life.dispose();horizon.dispose();for(const a of arts)a.dispose();under.geometry.dispose();
     for(const [k,g] of Object.entries(geo))if(!scanned.has(k))g.dispose();for(const g of [...Object.values(liteShapes),...Object.values(economyShapes)])g.dispose();facade.userData.release();curtain.userData.release();brick.userData.release();sign?.userData.release();
-    fronts.dispose();smallTile.dispose();neutral.dispose();ao.userData.release();plant.dispose();foliage.material.userData.release();ownGlow.dispose();group.removeFromParent();
+    fronts.dispose();smallTile.dispose();roadRepair.dispose();drainIron.dispose();drainVoid.dispose();markYellow.dispose();neutral.dispose();bark.dispose();for(const m of Object.values(leafVariants))m.dispose();ao.userData.release();plant.dispose();foliage.material.userData.release();ownGlow.dispose();group.removeFromParent();
   }
   schedule(0,0,'medium');pump(3);life.update(0,spawn,'medium');horizon.update(spawn);
   return {spawn,landmarks,update,setConditions(hour,weather){if(dead)return;

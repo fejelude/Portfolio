@@ -16,7 +16,8 @@
  */
 import * as T from '../../js/vendor/three-r160.1.mjs';
 import {dressPrecinct} from './art/precincts.mjs';
-import {dressPublicLife} from './art/public-life.mjs';
+import {dressPublicLife,vendingCabinet} from './art/public-life.mjs';
+import {dressDetails} from './art/details.mjs';
 import {SURFACE_LIBRARY} from './asset-loader.mjs';
 
 const sites = {
@@ -46,10 +47,30 @@ const C={stone:'#b0aaa0',shadow:'#484448',joint:'#6e645b',stucco:'#e2d6ba',jade:
   warm:'#ffdba0',pale:'#e9e1c9',ochre:'#9b6e49',brick:'#9b5f49',glass:'#507577',water:'#63898b'};
 const V=new T.Vector3(), V2=new T.Vector3(), A=new T.Vector3(), B=new T.Vector3(), S=new T.Vector3(), P=new T.Vector3();
 const Q=new T.Quaternion(), E=new T.Euler(), M=new T.Matrix4(), N=new T.Matrix3(), col=new T.Color();
-const unit={box:new T.BoxGeometry(1,1,1),cyl:new T.CylinderGeometry(1,1,1,12),round:new T.CylinderGeometry(1,1,1,24),wire:new T.CylinderGeometry(1,1,1,5),sliver:new T.CylinderGeometry(1,1,1,4,1,true),twig:new T.CylinderGeometry(.68,1,1,9),twiglet:new T.CylinderGeometry(.51,1,1,5,1,true),
+const unit={lanternRib:new T.TorusGeometry(1,.017,4,22).rotateX(-Math.PI/2),box:new T.BoxGeometry(1,1,1),cyl:new T.CylinderGeometry(1,1,1,12),round:new T.CylinderGeometry(1,1,1,24),wire:new T.CylinderGeometry(1,1,1,5),sliver:new T.CylinderGeometry(1,1,1,4,1,true),twig:new T.CylinderGeometry(.68,1,1,9),twiglet:new T.CylinderGeometry(.51,1,1,5,1,true),
   ball:new T.SphereGeometry(1,12,8), leaf:new T.IcosahedronGeometry(1,1),stone:new T.IcosahedronGeometry(1,0),card:new T.PlaneGeometry(1,1)};
+// Severe-pressure LOD also reduces the high-frequency topology of circular
+// fasteners, lamp ribs and vessels. Each coarse primitive uses matching
+// vertices of the same detailed primitive (no independent placement or UV
+// offset). High/Ultra geometry and CPU-side collision are unchanged.
+function primitiveEconomy(high,coarse){
+  const map=new Map(),hp=high.attributes.position,hn=high.attributes.normal,hu=high.attributes.uv,lp=coarse.attributes.position,ln=coarse.attributes.normal,lu=coarse.attributes.uv;
+  const key=(p,n,i)=>[p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getY(i),n.getZ(i)].map(x=>Math.round(x*100000)).join('/');
+  for(let i=0;i<hp.count;i++){const k=key(hp,hn,i),list=map.get(k)||[];list.push(i);map.set(k,list);}
+  const reindex=[];
+  for(let i=0;i<lp.count;i++){
+    const list=map.get(key(lp,ln,i));if(!list){coarse.dispose();return;}
+    let pick=list[0],near=Infinity;for(const v of list){const d=(hu.getX(v)-lu.getX(i))**2+(hu.getY(v)-lu.getY(i))**2;if(d<near){pick=v;near=d;}}
+    reindex.push(pick);
+  }
+  high.userData.economyIndex=Array.from(coarse.index.array,i=>reindex[i]);coarse.dispose();
+}
+primitiveEconomy(unit.cyl,new T.CylinderGeometry(1,1,1,6));
+primitiveEconomy(unit.round,new T.CylinderGeometry(1,1,1,12));
+primitiveEconomy(unit.ball,new T.SphereGeometry(1,6,4));
+primitiveEconomy(unit.lanternRib,new T.TorusGeometry(1,.017,4,11).rotateX(-Math.PI/2));
 const axisY=new T.Vector3(0,1,0);
-const materials={finishedWood:{roughness:.73,metalness:0},towerglass:{roughness:.19,metalness:.52},grit:{roughness:.96},lacquer:{roughness:.73,metalness:0},mineral:{roughness:.82},stucco:{roughness:.92},hanji:{roughness:.86,emissive:'#bf9b65',emissiveIntensity:.11},metal:{roughness:.37,metalness:.52},wood:{roughness:.78},
+const materials={bronze:{roughness:.58,metalness:.72},lanternPaper:{roughness:.92,emissive:'#ffae72',emissiveIntensity:.25},enamel:{roughness:.46,metalness:.22},finishedWood:{roughness:.73,metalness:0},towerglass:{roughness:.19,metalness:.52},grit:{roughness:.96},lacquer:{roughness:.73,metalness:0},mineral:{roughness:.82},stucco:{roughness:.92},hanji:{roughness:.86,emissive:'#bf9b65',emissiveIntensity:.11},metal:{roughness:.37,metalness:.52},wood:{roughness:.78},
   foliage:{roughness:.92},ceramic:{roughness:.86,metalness:0},brick:{roughness:.94},pane:{roughness:.34,metalness:.21},water:{roughness:.2,metalness:.32}, glow:{roughness:.54,emissive:'#ffc693',emissiveIntensity:.69},
   paper:{roughness:.94,side:T.DoubleSide},fabric:{roughness:.98,side:T.DoubleSide},bark:{roughness:.97},glaze:{roughness:.21,metalness:.08},
   glazing:{roughness:.16,metalness:.20,transparent:true,opacity:.17,depthWrite:false},bulb:{roughness:.42,emissive:'#ffcb8c',emissiveIntensity:1.95}};
@@ -120,10 +141,10 @@ function releaseMap(kind){const i=maps.get(kind);if(i&&--i.refs===0){i.texture.d
 
 // The builder bakes independent pieces into one indexed buffer per physical material.
 // Eaves, ribs, bond courses and window sash therefore do not each cost a draw call.
-const kitSurface={finishedWood:'wood',lacquer:'wood',mineral:'stone',stucco:'plaster',brick:'brick',wood:'wood',bark:'bark',ceramic:'roof'};
+const kitSurface={bronze:'bronzePatina',glaze:'ceramicMicro',finishedWood:'wood',lacquer:'wood',mineral:'stone',stucco:'plaster',brick:'brick',wood:'wood',bark:'bark',ceramic:'ceramicMicro'};
 // Linear-space medians of the scan albedos. Applying both the original painted
 // colour AND an already dark scan would crush timber and vermilion nearly to black.
-const scanMean={finishedWood:null,lacquer:null,mineral:[.163,.154,.145],stucco:[.181,.153,.110],wood:[.062,.058,.050],brick:[.352,.231,.162],bark:[.323,.231,.156],ceramic:[.120,.107,.072]};
+const scanMean={bronze:[.1852,.1663,.1329],glaze:null,finishedWood:null,lacquer:null,mineral:[.163,.154,.145],stucco:[.181,.153,.110],wood:[.062,.058,.050],brick:[.352,.231,.162],bark:[.323,.231,.156],ceramic:[.1304,.1295,.1175]};
 function builder(kit,waterMaterial) {
   // These shared textures are owned by the renderer, never by an individual district.
   const surfacesByType=new Map();
@@ -141,8 +162,13 @@ function builder(kit,waterMaterial) {
       const shade=.88+.12*Math.max(0,V2.y)+.047*Math.max(0,V2.z);
       const mean=source&&cat!=='stucco'&&cat!=='ceramic'?scanMean[cat]:null, tint=geo.attributes.color;
       bin.c.push(Math.min(6,r/(mean?.[0]||1))*shade*(tint?.getX(i)??1),Math.min(5.5,g/(mean?.[1]||1))*shade*(tint?.getY(i)??1),Math.min(5,b/(mean?.[2]||1))*shade*(tint?.getZ(i)??1));
-      if(cat.startsWith('inlay:')||cat.startsWith('leaves:')||cat==='contact'||cat==='pane'||cat==='ceramic'){bin.uv.push(geo.attributes.uv?.getX(i)??0,geo.attributes.uv?.getY(i)??0);}
-      else if(geo.type==='CylinderGeometry'&&source&&geo.attributes.uv){
+      if(cat.startsWith('inlay:')||cat.startsWith('leaves:')||cat==='contact'||cat==='pane'){bin.uv.push(geo.attributes.uv?.getX(i)??0,geo.attributes.uv?.getY(i)??0);}
+      else if(geo.userData?.roofMetres){
+        bin.uv.push(geo.attributes.uv.getX(i)/(source?.span[0]??3),geo.attributes.uv.getY(i)/(source?.span[1]??3));
+      }
+      else if(geo.userData?.barkTube&&source&&geo.attributes.uv){
+        bin.uv.push(geo.attributes.uv.getX(i)/source.span[0],geo.attributes.uv.getY(i)/source.span[1]);
+      }else if(geo.type==='CylinderGeometry'&&source&&geo.attributes.uv){
         bin.uv.push(geo.attributes.uv.getX(i)*Math.abs(sx)*Math.PI*2/source.span[0],geo.attributes.uv.getY(i)*Math.abs(sy)/source.span[1]);
       }else if(geo.type==='LatheGeometry'&&source&&geo.attributes.uv){
         const profile=geo.parameters.points,rad=Math.max(.05,profile[Math.floor(profile.length/2)].x);
@@ -201,11 +227,12 @@ function builder(kit,waterMaterial) {
       g.setAttribute('color',new T.Float32BufferAttribute(bin.c,3));g.setAttribute('uv',new T.Float32BufferAttribute(bin.uv,2));g.setIndex(bin.i);g.computeBoundingSphere();
       const isLeaf=cat.startsWith('leaves:'),isInlay=cat.startsWith('inlay:');
       const source=isInlay?kit?.storefront?.(cat.slice(6)):pbr(cat);
-      const photoLeaf=isLeaf&&cat!=='leaves:pine'?kit?.foliage?.(cat==='leaves:cherry'?'blossom':'broadleaf'):null;
+      const leafType=cat.slice(7),leafAsset={cherry:'blossom',willow:'willow',fern:'fern',grass:'grassTuft',azalea:'azalea',maple:'maple',plane:'broadleaf'}[leafType];
+      let photoLeaf=null;if(isLeaf&&leafAsset&&kit?.foliage)try{photoLeaf=kit.foliage(leafAsset);}catch{photoLeaf=kit.foliage('broadleaf');}
       const mapKey=source?.color||photoLeaf?null:isLeaf?cat:['brick','wood','grit','pane','mineral','ceramic','contact'].includes(cat)?cat:null;
       const map=source?.color||photoLeaf||(mapKey?surfaceMap(mapKey):null);if(map&&mapKey)leases.push(mapKey);
       const m=cat==='water'&&waterMaterial?.isMaterial?waterMaterial:cat==='contact'?new T.MeshBasicMaterial({map,transparent:true,opacity:.40,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}):
-        new T.MeshStandardMaterial({vertexColors:true,map,...(source?{normalMap:source.normal||null,normalScale:new T.Vector2(.53,.53),roughnessMap:source.roughness||null}:{}),...(isLeaf?{roughness:.92,side:T.DoubleSide,alphaTest:.32}:isInlay?{roughness:.78,emissive:'#e5b989',emissiveMap:map,emissiveIntensity:.1}:materials[cat])});
+        new T.MeshStandardMaterial({vertexColors:true,map,...(source?{normalMap:source.normal||null,normalScale:new T.Vector2(.53,.53),roughnessMap:source.roughness||null}:{}),...(isLeaf?{roughness:.92,side:T.DoubleSide,alphaTest:leafType==='fern'||leafType==='grass'?.27:.32}:isInlay?{roughness:.78,emissive:'#e5b989',emissiveMap:map,emissiveIntensity:.1}:materials[cat])});
       if(cat==='finishedWood'&&source){
         m.normalScale.set(.32,.32);
         m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
@@ -216,15 +243,34 @@ function builder(kit,waterMaterial) {
         m.normalScale.set(.13,.13);m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
           'vec3 atlasPaintGrain=texture2D(map,vMapUv).rgb/vec3(.062,.058,.050);diffuseColor.rgb*=mix(vec3(1.),clamp(atlasPaintGrain,vec3(.58),vec3(1.50)),.32);');};m.customProgramCacheKey=()=>'atlas-painted-timber-v1';
       }
+      if(cat==='bronze'&&source){m.metalness=1;m.metalnessMap=source.roughness;m.roughness=.90;m.normalScale.setScalar(.40);}
       if(cat==='grit'&&map){m.bumpMap=map;m.bumpScale=.013;}
-      if((cat==='ceramic'||cat==='stucco')&&source){
-        const isTile=cat==='ceramic';m.normalScale.setScalar(isTile?.34:.16);
+      if((cat==='ceramic'||cat==='glaze'||cat==='stucco')&&source){
+        const isTile=cat==='ceramic',isGlaze=cat==='glaze';m.normalScale.setScalar(isTile?.29:isGlaze?.11:.16);
         m.onBeforeCompile=shader=>{
-          const factors=isTile?'vec3(.120,.107,.072)':'vec3(.181,.153,.110)';
+          const factors=isTile||isGlaze?'vec3(.1304,.1295,.1175)':'vec3(.181,.153,.110)';
           shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
-            'vec3 scan=texture2D(map,vMapUv).rgb/'+factors+';float detail=dot(scan,vec3(.2126,.7152,.0722));diffuseColor.rgb*=mix(1.,clamp(detail,.48,1.60),'+(isTile?'0.49':'0.30')+');');
+            'vec3 scan=texture2D(map,vMapUv).rgb/'+factors+';float detail=dot(scan,vec3(.2126,.7152,.0722));diffuseColor.rgb*=mix(1.,clamp(detail,.48,1.60),'+(isTile?'0.53':isGlaze?'0.31':'0.30')+');');
           if(isTile)shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=.47+.48*roughnessFactor;');
-        };m.customProgramCacheKey=()=> 'atlas-clean-scan-'+cat+'-v2';
+          if(isGlaze)shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=.17+.33*roughnessFactor;');
+        };m.customProgramCacheKey=()=> 'atlas-clean-scan-'+cat+'-v3';
+      }
+      if(['brick','stucco','mineral','wood','finishedWood','lacquer','ceramic'].includes(cat)&&map){
+        const previous=m.onBeforeCompile,cacheKey=m.customProgramCacheKey();
+        m.onBeforeCompile=shader=>{
+          previous.call(m,shader);
+          shader.vertexShader=shader.vertexShader.replace('#include <common>',
+            '#include <common>\nvarying vec3 atlasSurfaceP;').replace('#include <begin_vertex>','#include <begin_vertex>\natlasSurfaceP=position;');
+          shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 atlasSurfaceP;')
+            .replace('#include <color_fragment>',`#include <color_fragment>
+              float nearEarth=1.-smoothstep(.075,.69,atlasSurfaceP.y);
+              float runoff=.54+.29*sin(atlasSurfaceP.x*17.8+atlasSurfaceP.z*9.12)+.17*cos(atlasSurfaceP.x*31.5-atlasSurfaceP.z*14.2);
+              // Fine capillary dirt is strongest at ground and the base of
+              // timber posts. The material keeps its own observed scan detail.
+              float damp=nearEarth*clamp(runoff,.12,1.);
+              float age=sin(atlasSurfaceP.x*.77+atlasSurfaceP.z*.54+atlasSurfaceP.y*.66);
+              diffuseColor.rgb*=vec3(.98,.985,.985)-damp*vec3(.126,.101,.080)+age*.021;`);
+        };m.customProgramCacheKey=()=>cacheKey+'|atlas-surface-patina3';
       }
       if(isLeaf){
         // Thin leaves transmit skylight. Normalise the crown towards the hemisphere
@@ -294,15 +340,52 @@ function builder(kit,waterMaterial) {
 }
 // Local, deterministic objects. All measurements in metres.
 function lantern(b,x,y,z,r=.34,tone='#df8846'){
-  b.orb(x,y,z,r,r*1.32,r,tone,'glow');for(const s of [-1,1])b.cyl(x,y+s*r*1.15,z,r*.7,.07,C.ink,'metal');
-  b.beam(x,y+r*1.25,z,x,y+r*2.15,z,.033,C.ink,'metal');
-  for(let j=-2;j<=2;j++){let k=j*.30;b.cyl(x,y+k*r,z,Math.sqrt(1-(k/1.32)**2)*r*1.01,.018,'#8a5136','wood');}
+  // Tensioned paper on a traditional fine bamboo/rattan lantern frame.
+  // Fine round ribs do not cut holes through the shell like a series of
+  // solid disks did. Both globe and hardware have their own material.
+  const profile=[ [.40,-1.12],[.61,-1.07],[.79,-.85],[.92,-.56],[1,-.20],[.99,.18],[.90,.59],[.73,.89],[.52,1.09],[.40,1.13] ],
+    g=new T.LatheGeometry(profile.map(([rr,h])=>new T.Vector2(rr*r,h*r)),20);
+  primitiveEconomy(g,new T.LatheGeometry(profile.map(([rr,h])=>new T.Vector2(rr*r,h*r)),10));
+  b.add(g,'lanternPaper',tone,x,y,z);g.dispose();
+  for(let j=1;j<profile.length-1;j++){
+    const [rr,h]=profile[j];b.add(unit.lanternRib,'wood',j%3?'#9e7655':'#815f46',x,y+h*r,z,rr*r*1.012,rr*r,rr*r);
+  }
+  for(let side of [-1,1]){
+    b.cyl(x,y+side*r*1.15,z,r*.40,.045,'#75674d','bronze',r*.40);
+    b.cyl(x,y+side*r*1.20,z,r*.30,.035,'#6b6751','bronze',r*.30);
+  }
+  b.beam(x,y+r*1.21,z,x,y+r*1.86,z,.027,'#66654e','metal');
+  b.beam(x,y-r*1.19,z,x,y-r*1.38,z,.021,'#8e7250','wood');
 }
 function bench(b,x,z,w=2.6){
   for(let i=0;i<4;i++)b.box(x,.51,z+(i-1.5)*.15,w,.10,.13,'#865c40','wood');
   for(const s of [-1,1]){b.box(x+s*w*.35,.23,z,.12,.46,.50,C.ink,'metal');b.box(x+s*w*.35,.74,z-.26,.09,.50,.08,C.ink,'metal');}
   b.box(x,.89,z-.27,w,.20,.09,'#855c40','wood');b.hit(x,z,w,.55);
 }
+function branchTube(b,points,radii,color){
+  const verts=points.map(p=>new T.Vector3(...p)),curve=new T.CatmullRomCurve3(verts,false,'centripetal'),
+    length=curve.getLength(),segments=Math.min(10,Math.max(4,Math.ceil(length/.30))),n=10,pos=[],idx=[],uv=[],low=[],tintData=[];
+  // Frenet frames preserve a continuous skin through forks and elbows. The
+  // bark has slight fluting and taper rather than disconnected cylinders.
+  const frames=curve.computeFrenetFrames(segments,false);
+  for(let j=0;j<=segments;j++){
+    const u=j/segments,scaled=u*(radii.length-1),k=Math.min(radii.length-2,Math.floor(scaled)),r=radii[k]+(radii[k+1]-radii[k])*(scaled-k),p=curve.getPointAt(u);
+    const a=frames.normals[j],d=frames.binormals[j];
+    for(let i=0;i<=n;i++){
+      const theta=i/n*Math.PI*2,f=1+.065*Math.sin(theta*3+u*1.3)+.035*Math.cos(theta*5-u*3),rr=r*f;
+      pos.push(p.x+rr*(a.x*Math.cos(theta)+d.x*Math.sin(theta)),p.y+rr*(a.y*Math.cos(theta)+d.y*Math.sin(theta)),p.z+rr*(a.z*Math.cos(theta)+d.z*Math.sin(theta)));
+      uv.push(i/n*Math.PI*2*radii[0],u*length);
+      const tone=.95+.065*Math.cos(theta*4+u*3);tintData.push(tone,tone,tone);
+      if(i<n&&j<segments){const q=j*(n+1)+i,r=q+n+1;idx.push(q,q+1,r,q+1,r+1,r);}
+    }
+  }
+  // Keep every endpoint and halve the radial density on severe Low while
+  // retaining the actual fork centerline and collision.
+  for(let j=0;j<segments;j++)for(let i=0;i<n;i+=2){const q=j*(n+1)+i,r=q+n+1;low.push(q,q+2,r,q+2,r+2,r);}
+  const g=quadGeometry(pos,idx);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(tintData,3));
+  g.userData.economyIndex=low;g.userData.barkTube=true;b.add(g,'bark',color,0,0,0);g.dispose();
+}
+
 function tree(b,x,z,type='pine',size=1,seed=18) {
   const rng=noise(seed),s=size,isPine=type==='pine',isCherry=type==='cherry',willow=type==='willow';
   const radii=isPine?.92:1.23,bark=isCherry?'#73685c':isPine?'#8c7965':'#8a8371';
@@ -312,11 +395,19 @@ function tree(b,x,z,type='pine',size=1,seed=18) {
   };
   const co=(a,r,h)=>[Math.cos(a)*r,h,Math.sin(a)*r];
   const limb=(a,d,u)=>a.map((x,k)=>x+(d[k]-x)*u);
-  const curve=(a,d,mid,r)=>{stem(a,mid,r);stem(mid,d,r*.65);};
-  const top=[.17,3.64,-.18];curve([0,0,0],[.07,2.40,-.14],[-.08,1.18,.04],.35);stem([.07,2.40,-.14],top,.162);b.hit(x,z,.40*s,.40*s);
+  const curve=(a,d,mid,r)=>branchTube(b,[p(...a),p(...mid),p(...d)],[r*.52*s,r*.39*s,r*.21*s],bark);
+  const top=[.17,3.64,-.18];
+  branchTube(b,[[x,0,z],p(-.08,1.18,.04),p(.07,2.40,-.14),p(...top)],[.23*s,.155*s,.100*s,.036*s],bark);b.hit(x,z,.44*s,.44*s);
+  // A few unequal root flares meet the ground instead of a hovering smooth
+  // trunk cap. The collar shares the original compact tree obstacle.
+  for(let i=0;i<5;i++){
+    const a=i*2.39996+.4,rr=.26+rng()*.08;
+    branchTube(b,[p(-.01,.27,.02),p(Math.cos(a)*rr*.43,.074,Math.sin(a)*rr*.43),p(Math.cos(a)*rr,.026,Math.sin(a)*rr)],[.088*s,.047*s,.012*s],bark);
+  }
   const color=(a,height)=>{
-    if(isPine)return ['#71826c','#818e72','#667965','#78846a'][a%4];
-    if(isCherry)return ['#e6d4c8','#e6b9ae','#fff3df','#edc9ba'][a%4];
+    if(isPine)return ['#72836a','#818e73','#687b64','#78866b'][a%4];
+    if(isCherry)return ['#e9d8cd','#e6c3b9','#fff2e3','#eccbbf'][a%4];
+    if(willow)return ['#aab78e','#b8c39d','#9aa98a','#afbc95'][a%4];
     return ['#9ba383','#adc397','#8a9a79','#b5ba90'][a%4];
   };
   for(let i=0;i<(isPine?10:11);i++){
@@ -329,12 +420,15 @@ function tree(b,x,z,type='pine',size=1,seed=18) {
       const rr=.42+rng()*.38,t=at.map((q,c)=>q+(c===0?Math.cos(subaz)*rr:c===1?(isPine?.24:.28)+rng()*.23:Math.sin(subaz)*rr));
       stem(at,t,.048);
       for(let n=0;n<(isPine?4:5);n++){
-        const a=subaz+(n-2)*.78,sz=(willow?1.13:isPine?.93:1.0)*(.78+rng()*.39),h=sz*(willow?1.40:isPine?.49:.78);
-        const lean=isPine?.65+rng()*.23:willow?-.30+rng()*.42:.06+rng()*.61;
+        const a=subaz+(n-2)*.93+rng()*.14,sz=(willow?.82:isPine?.93:1.0)*(.77+rng()*.42),h=sz*(willow?1.75:isPine?.49:.78);
+        const lean=isPine?.65+rng()*.23:willow?-.17+rng()*.41:.14+rng()*.66;
         // Cards are emitted from the actual twig toward the tip, rather than
         // arbitrarily centred in a spherical crown. Rotate each branch's long axis.
-        const rr=sz*.28;Q.setFromEuler(E.set(lean,a,(rng()-.5)*.75,'YXZ'));
-        let yy=willow?-h*.27:h*.24;
+        const rr=sz*.28;Q.setFromEuler(E.set(lean,a,willow?(rng()-.5)*.28:(rng()-.5)*.75,'YXZ'));
+        // Willow card artwork already has naturally drooping narrow leaves
+        // and a stalk rooted at the bottom. Keep it upright; use the
+        // supporting branch's lower shoot to hang it beneath the crown.
+        let yy=willow?h*.34-(.48+(k%3)*.20):h*.26;
         b.add(unit.card,'leaves:'+type,color((i+2*k+n)%4,t[1]),...p(t[0]+Math.sin(a)*rr,t[1]+yy,t[2]+Math.cos(a)*rr),sz*s,h*s,1,0,Q);
       }
       if(willow&&k%2===0){const q=[t[0]+.07,t[1]-.75-rng()*.47,t[2]+.061];stem(t,q,.019);}
@@ -343,7 +437,12 @@ function tree(b,x,z,type='pine',size=1,seed=18) {
 }
 function railing(b,x1,z1,x2,z2,h=1.04,base=0,colr='#596065'){
   const n=Math.ceil(Math.hypot(x2-x1,z2-z1)/1.5);
-  for(let i=0;i<=n;i++){const t=i/n;b.cyl(x1+(x2-x1)*t,base+h*.5,z1+(z2-z1)*t,.045,h,colr,'metal');}
+  for(let i=0;i<=n;i++){
+    const t=i/n,x=x1+(x2-x1)*t,z=z1+(z2-z1)*t;
+    b.box(x,base+.024,z,.15,.045,.15,'#757971','metal');b.cyl(x,base+h*.50,z,.042,h,colr,'metal');
+    b.cyl(x,base+h-.026,z,.056,.053,'#727b73','metal');
+    if(i===0||i===n)b.cyl(x,base+.122,z,.061,.16,'#70786f','metal');
+  }
   for(const y of [h*.55,h])b.beam(x1,base+y,z1,x2,base+y,z2,.072,colr,'metal');
 }
 function gridWindow(b,x,y,z,w,h,shade=C.wood,pane='#9ca8a0',surface='pane'){
@@ -380,7 +479,7 @@ function roof(b,x,z,w,d,y,rise,colr=C.tile,yaw=0,curve=.32){
       pos.push(...pointOnPitch);
       const tone=t*(.95+.055*Math.cos(Math.floor(i/4)*4.87+side)+.026*Math.sin(Math.floor(i/4)*1.43+Math.floor(r*total)*4.1));
       normTint.push(tone,tone,tone);
-      uv.push((u*.5+.5)*(side<2?w:d)/3.0,r*Math.hypot(hd,rise)/3);
+      uv.push((u*.5+.5)*(side<2?w:d),r*Math.hypot(hd,rise));
     }
     for(let j=0;j<rows.length-1;j++)for(let i=0;i<nu;i++){let a=last+j*(nu+1)+i,c=a+nu+1;
       if(side===0||side===3)idx.push(a,a+1,c,a+1,c+1,c);else idx.push(a,c,a+1,a+1,c,c+1);}
@@ -402,6 +501,13 @@ function roof(b,x,z,w,d,y,rise,colr=C.tile,yaw=0,curve=.32){
       if(i%2===0)b.beam(...p,...q,.114,'#7f6953','wood',.132,true);
       p=point(i/tiles*2-1,0,0);q=point(i/tiles*2-1,.035,0);
       b.beam(...p,...q,.106,'#606562','mineral');
+      if(side===0&&i%2===0){
+        const dx=q[0]-p[0],dy=q[1]-p[1],dz=q[2]-p[2],len=Math.hypot(dx,dy,dz)||1;
+        const px=p[0]-dx/len*.014,py=p[1]-dy/len*.014,pz=p[2]-dz/len*.014;
+        Q.setFromUnitVectors(axisY,A.set(dx/len,dy/len,dz/len));
+        b.add(unit.cyl,'ceramic','#757a71',px,py,pz,.056,.022,.056,0,Q);
+        b.add(unit.cyl,'ceramic','#545e5b',px-dx/len*.014,py-dy/len*.014,pz-dz/len*.014,.034,.012,.034,0,Q);
+      }
     }
     for(let s of [-1,1])for(let j=0;j<5;j++){
       let p=profile(s,j/5,side,.062),q=profile(s,(j+1)/5,side,.062);
@@ -417,7 +523,7 @@ function roof(b,x,z,w,d,y,rise,colr=C.tile,yaw=0,curve=.32){
       const u=(i+.45)/tiles*2-1;let p=profile(u,0,side,-.176),q=profile(u,.34,side,-.17);b.beam(...p,...q,.094,'#81664d','wood',.090,true);
     }
   }
-  const g=quadGeometry(pos,idx);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(normTint,3));g.userData.economyIndex=lowIdx;b.add(g,'ceramic',colr,0,0,0);g.dispose();
+  const g=quadGeometry(pos,idx);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(normTint,3));g.userData.economyIndex=lowIdx;g.userData.roofMetres=true;b.add(g,'ceramic',colr,0,0,0);g.dispose();
   const p=profile(-1,1,0,.035),q=profile(1,1,0,.035);b.beam(...p,...q,.231,'#666a65','ceramic');
 }
 function posts(b,x,z,w,d,h,colr=C.wood){
@@ -436,13 +542,13 @@ function stoneLantern(b,x,z){
 }
 function bronzeLamp(b,x,y,z,k=1){
   const ring=(dh,r,h,col,mat)=>b.cyl(x,y+dh*k,z,r*k,h*k,col,mat);
-  b.beam(x,y+.27*k,z,x,y+.53*k,z,.025*k,'#5f6558','metal');
-  ring(-.16,.154,.05,'#756d52','metal');ring(.005,.13,.31,'#e3b479','glow');ring(.172,.155,.038,'#7f7b60','metal');
+  b.beam(x,y+.27*k,z,x,y+.53*k,z,.025*k,'#5f6558','bronze');
+  ring(-.16,.154,.05,'#756d52','bronze');ring(.005,.13,.31,'#e3b479','glow');ring(.172,.155,.038,'#7f7b60','bronze');
   const hood=new T.LatheGeometry([[.04,0],[.18,.012],[.20,.034],[.144,.061],[.071,.143],[.064,.160]].map(([r,h])=>new T.Vector2(r,h)),8);
-  b.add(hood,'metal','#66776d',x,y+.18*k,z,k,k,k);hood.dispose();
+  b.add(hood,'bronze','#66776d',x,y+.18*k,z,k,k,k);hood.dispose();
   for(let j=0;j<6;j++){let a=j*Math.PI/3,dx=.133*k*Math.cos(a),dz=.133*k*Math.sin(a);
-    b.beam(x+dx,y-.147*k,z+dz,x+dx,y+.166*k,z+dz,.018*k,'#726d50','metal');}
-  ring(-.008,.136,.019,'#756e55','metal');b.orb(x,y-.222*k,z,.048*k,.082*k,.048*k,'#a29166','metal');
+    b.beam(x+dx,y-.147*k,z+dz,x+dx,y+.166*k,z+dz,.018*k,'#726d50','bronze');}
+  ring(-.008,.136,.019,'#756e55','bronze');b.orb(x,y-.222*k,z,.048*k,.082*k,.048*k,'#a29166','bronze');
 }
 function shrinePortico(b){
   // Karahafu-inspired bow gable, extruded into the covered approach. A real
@@ -557,7 +663,11 @@ function shrine(b){
   b.beam(0,3.38,-2.15,0,1.10,-2.15,.07,'#aa8565','wood');b.orb(0,3.22,-2.15,.18,.15,.18,C.brass,'metal');
   for(let i=0;i<7;i++)b.box(0,.033,6.7-i*1.13,1.76,.065,1.02,i%2?'#7c7b73':'#868479');
   tree(b,-7.05,2.2,'cherry',1.23,11);tree(b,6.96,-4.0,'cherry',1.10,87);
-  for(const s of [-1,1]){b.box(s*6.4,.32,-.5,4.0,.62,.33,C.shadow);b.hit(s*6.4,-.5,4,.33);}
+  for(const s of [-1,1]){const xx=s*6.4;
+    b.box(xx,.315,-.5,4.0,.63,.50,'#827f70');boundaryStones(b,xx,-.5,4.0,.60,1);
+    b.box(xx,.65,-.5,4.12,.09,.61,'#9c9a88');b.hit(xx,-.5,4.03,.50);
+    for(let j=0;j<5;j++)groundFan(b,xx-1.40+j*.57,-.12,.46+(j%2)*.18,1271+j*647+s*41,.07,'fern');
+  }
   // The rope hangs in a catenary; its small folded paper strips read in silhouette.
   const rope=t=>[-2.62+5.24*t,3.44-.32*4*t*(1-t),z+.085];
   for(let k=0;k<14;k++)b.beam(...rope(k/14),...rope((k+1)/14),.062,'#ba9866','wood');
@@ -773,9 +883,11 @@ function radio(b){
     b.practical(x-1.0,2.30,front+.54,0xffd5a0,22,4.8);b.practical(x+.91,2.48,front-1.58,0xe7d5a4,17,4.2);
     const sx=x-1.90,sy=h*.60;b.box(sx,sy,front+.52,.90,3.76,.54,C.ink,'metal');b.sign(sx,sy,front+.797,.77,3.56,['部品','電波','珈琲'][i],['01','02','03'][i],['#a7463f','#256477','#dec79a'][i],i===2?'#3e4546':'#ffebba',0,true);
   }
-  // Drink service relocated toward the closed end, not across the tea-room door.
-  for(let i=0;i<2;i++){const x=7.46+i*1.06,z=2.83;b.box(x,1.03,z,1.03,2.05,.82,'#a7afaa','metal');b.hit(x,z,1.03,.82);
-    b.sign(x,1.42,z+.418,.85,.74,'飲料','COLD DRINKS','#326274','#f8e5ac');b.box(x,.32,z+.418,.68,.18,.024,C.ink,'metal');}
+  // Drink service cabinet shares the ordinary parcel geometry recipe;
+  // merchandise, payment hardware and dark retrieval port have real depth.
+  const vendingBatch={put:(mat,_shape,x,y,z,w,h,d,c,_rx,yaw)=>b.box(x,y,z,w,h,d,c,mat==='neutral'?'enamel':mat==='glow'?'bulb':mat,yaw)};
+  vendingCabinet(vendingBatch,7.46,0,2.83,.08,'#d5d3c5');b.hit(7.46,2.83,1.01,.82);
+  vendingCabinet(vendingBatch,8.55,0,2.87,-.07,'#92a19a',false);b.hit(8.55,2.87,1.01,.82);
   b.cyl(-8.0,3.15,3.4,.15,6.3,'#736d63');b.hit(-8.0,3.4,.32,.32);b.box(-8,5.68,3.4,1.52,.15,.14,C.ink,'metal');
   for(let i=0;i<3;i++)cable(b,-8.6+i*.45,5.83,3.4,8.9,7.2,-1+i*.4,.85);
   for(let x=-8.9;x<8.9;x+=1.05)b.box(x,.027,3.89,.83,.055,.075,'#ae9b79');
@@ -833,6 +945,19 @@ function stoneGate(b){
   b.box(0,3.98,3.8,5.32,.53,1.02,'#d1c2a5');b.box(0,4.26,3.8,5.64,.14,1.14,'#938271');
   const faceForm=quadGeometry([-2.55,4.30,4.21,2.55,4.30,4.21,0,5.21,4.21,-2.55,4.30,3.50,2.55,4.30,3.50,0,5.21,3.50],[0,1,2,4,3,5,1,4,5,1,5,2,3,0,2,3,2,5,0,3,4,0,4,1]);const g=faceForm.toNonIndexed();faceForm.dispose();g.computeVertexNormals();b.add(g,'mineral','#c8b59e',0,0,0);g.dispose();
   for(let side of [-1,1]){b.beam(side*2.68,4.39,4.26,0,5.34,4.26,.14,'#e2d1b7','mineral',.25,true);b.beam(side*2.42,4.38,4.31,0,5.22,4.31,.056,'#ad9678','mineral',.12,true);}
+  // Delicate carved roundel and layered pilaster capitals provide genuine
+  // near relief, rather than a flat illustrative pediment silhouette.
+  const medZ=4.244;
+  for(let j=0;j<12;j++){
+    const a=j*Math.PI/6,x=.16*Math.cos(a),y=4.64+.16*Math.sin(a);
+    b.orb(x,y,medZ,.075,.066,.035,'#ac9c81','mineral');
+  }
+  b.orb(0,4.64,medZ+.022,.109,.105,.039,'#c7b596','mineral');
+  for(let s of [-1,1])for(let j=0;j<3;j++){
+    const xx=s*(.50+j*.31),yy=4.54-(j*.062);
+    b.box(xx,yy,medZ,.21,.077,.045,'#ad9d83');
+    b.orb(xx+s*.09,yy+.039,medZ+.023,.049,.033,.030,'#baa889','mineral');
+  }
   b.sign(0,4.05,4.327,2.85,.34,'里弄','LANE Nº 8','#353a35','#f0dbb5');
   // Tall, paneled door leaves stand open against the lane walls. The doorway is usable.
   for(let side of [-1,1]){
@@ -849,7 +974,7 @@ function stoneGate(b){
       b.box(wx,1.80,zz,1.32,1.77,.16,'#655249','brick');
       // The exterior proportions repeat as an ordinary shikumen row, but each
       // aperture has its own use, opacity and hardware rather than cloned plants.
-      if(style===0||style===4){
+      if(style===0){
         b.inlay('shanghai-shikumen',wx,1.82,zz+.169,fw,fh,0,style===0?[.115,.22,.47,.618]:[.150,.247,.433,.592]);
         gridWindow(b,wx,1.82,zz+.107,fw+.03,fh,frame,'#68716c');
       }else if(style===2){
@@ -869,7 +994,7 @@ function stoneGate(b){
         }
         b.box(wx,y,face+.075,.044,fh,.067,frame,'wood');
         b.box(wx,y-.14,face+.075,fw,.044,.067,frame,'wood');
-        if(style===1){
+        if(style===1||style===4){
           // Handmade cafe curtain shields only waist-height; upper panes
           // are reflective glass and retain dark, non-picture interior depth.
           for(let s of [-1,1])curtain(b,wx+s*fw*.244,y-.324,face+.020,fw*.455,.569,s===1?'#bbab94':'#b6a28b',1+s);
@@ -1020,6 +1145,64 @@ function bankShrub(b,x,z,scale=1,seedNo=87,base=.07){
     }
   }
 }
+function groundFan(b,x,z,scale,seedNo,base=.04,type='fern'){
+  const r=noise(seedNo),tones=type==='fern'?['#d3d7bf','#d7dac2','#c4cdb4']:['#d0d7b1','#d6d4b7','#bfccac'];
+  // Real frond sprays are placed around one common biological root. A fan
+  // bows away from that root, never a random vertical foliage billboard.
+  for(let j=0;j<5;j++){
+    const angle=j*2.39996+r()*.27,span=(.66+r()*.30)*scale,h=span*(type==='fern'?.70:1.07);
+    const inclination=type==='fern'?(.48+r()*.26):(.13+r()*.35);
+    Q.setFromEuler(E.set(inclination,angle,(r()-.5)*.20,'YXZ'));
+    const spread=Math.sin(inclination)*h*.40;
+    b.add(unit.card,'leaves:'+type,tones[j%3],x+Math.sin(angle)*spread,base+Math.cos(inclination)*h*.46,z+Math.cos(angle)*spread,span,h,1,0,Q);
+  }
+}
+function boundaryStones(b,x,z,length,height=.72,front=1){
+  // Raised stone cladding, irregular actual facets, and narrow recesses of
+  // mortar. This is geometry on a core wall, not a stretched rock photograph.
+  const r=noise(Math.floor((x+71)*919+(z+71)*241)),rows=3;
+  for(let j=0;j<rows;j++){
+    const base=height*j/rows,dy=height/rows-.011;
+    let cursor=-length*.5+.038;
+    while(cursor<length*.5-.10){
+      const dx=Math.min(.28+r()*.37,length*.5-.02-cursor),xx=x+cursor+dx*.5,yy=base+dy*.5;
+      const fz=z+front*(.238+r()*.012);const dep=.060+r()*.034;
+      const p=[],idx=[];
+      const corner=[[-.48,-.32],[-.27,-.49],[.35,-.47],[.49,-.14],[.43,.38],[.06,.49],[-.38,.46],[-.49,.14]];
+      for(let j=0;j<2;j++)for(const [u,v] of corner)p.push(xx+u*dx+(.5-r())*.023,yy+v*dy+(.5-r())*.011,fz+(j?front*dep:0));
+      p.push(xx+(.5-r())*.053,yy+(.5-r())*.035,fz+front*(dep+.009));
+      for(let k=0;k<8;k++){const n=(k+1)%8;if(front>0)idx.push(k,n,k+8,k+8,n,n+8,k+8,n+8,16);
+        else idx.push(k,k+8,n,k+8,n+8,n,k+8,16,n+8);}
+      // Half of each stone lies inside the mortar core so no hollow edge.
+      const g=quadGeometry(p,idx);b.add(g,'mineral',['#a59b89','#9e9382','#b4a897','#99978b','#8d8c82'][Math.floor(r()*5)],0,0,0);g.dispose();
+      cursor+=dx+.014;
+    }
+  }
+}
+function hanokBoundary(b,x,z,w){
+  b.box(x,.39,z,w,.78,.51,'#8f887b');
+  boundaryStones(b,x,z,w,.74,1);boundaryStones(b,x,z,w,.74,-1);
+  b.box(x,.79,z,w+.026,.074,.56,'#b6a38b','mineral');
+  b.box(x,1.028,z,w,.40,.52,'#a48f75','brick');
+  for(let i=0;i<Math.floor(w/.42);i++){
+    const xx=x-w*.5+.24+i*.42;
+    b.box(xx,1.038,z+.269,.381,.235,.035,'#9b694e','brick');
+    // Historic stone/brick fret carries a coherent repeating architectural
+    // motif, contrasting the irregular naturally cut stone below it.
+    const y=1.035,f=z+.300;
+    b.beam(xx-.16,y-.075,f,xx+.052,y-.075,f,.025,'#d1bda2','mineral',.027,true);
+    b.beam(xx+.055,y-.075,f,xx+.055,y+.067,f,.025,'#d1bda2','mineral',.027,true);
+    b.beam(xx+.055,y+.067,f,xx+.183,y+.067,f,.025,'#d1bda2','mineral',.027,true);
+  }
+  b.box(x,1.25,z,w+.04,.10,.59,'#998b72');
+  b.box(x,1.37,z,w+.14,.12,.75,'#4e5655','ceramic');
+  for(let i=0;i<Math.round(w/.215);i++){
+    const xx=x-w*.5+.11+i*.215;
+    b.beam(xx,1.45,z-.386,xx,1.52,z,.116,'#6b716d','ceramic');
+    b.beam(xx,1.52,z,xx,1.45,z+.386,.116,'#69706b','ceramic');
+  }
+  b.hit(x,z,w,.51);
+}
 function lotus(b,x,z,r,turn,tone,bloom=false){
   // Lily/lotus leaves: distinct rounded, veined forms with a natural slit.
   // Slightly concave leaf edge casts a very different silhouette from a disc.
@@ -1085,7 +1268,11 @@ function garden(b){
     wetSlab(b,x,z,.54*sz,.43*sz,.028,.143,seed+12,'#928e7e',seed*.12);
     bankShrub(b,x,z,sz,seed,.15);
   }
-  tree(b,-7.72,4.51,'plane',.74,817);
+  tree(b,-7.72,4.51,'maple',.74,817);
+  for(const [xx,zz,sz,id] of [[-5.65,3.76,.70,761],[-6.59,3.61,.88,762],[-6.44,4.33,.79,763],[6.94,.95,.96,764],[6.83,2.71,.82,765],[-5.17,-3.32,.84,766],[6.45,-3.78,.72,767]]){
+    groundFan(b,xx,zz,sz,id,.13,id%3===0?'azalea':'fern');
+    groundFan(b,xx+.21,zz-.12,sz*.71,id+88,.13,'grass');
+  }
   b.sign(-6.6,1.31,5.209,1.3,.58,'曲园','GARDEN','#373d39','#e9d4a8');
 }
 function steppingStone(b,x,z,rx,rz,angle,seedNo,color,rectangle=false){
@@ -1152,9 +1339,12 @@ function hanok(b){
     lathe(b,xx,.01,zz,[[.2*s,0],[.34*s,.1*s],[.48*s,.49*s],[.41*s,.83*s],[.29*s,.94*s],[.32*s,1.02*s]],16,i%2?'#755241':'#57483d','metal');
     b.cyl(xx,1.05*s,zz,.34*s,.07*s,'#584134','metal');b.hit(xx,zz,.68*s,.68*s);
   }
-  for(let s of [-1,1]){
-    b.box(s*5.1,.64,4.83,4.38,1.28,.51,'#b9b09a');b.box(s*5.1,1.35,4.83,4.58,.18,.74,'#505659');
-    for(let j=0;j<3;j++)b.box(s*5.1,.18+j*.23,4.83,4.39,.041,.54,'#8a8173');b.hit(s*5.1,4.83,4.38,.51);
+  for(let s of [-1,1])hanokBoundary(b,s*5.1,4.83,4.38);
+  // The Korean madang remains a usable open work courtyard. A low green
+  // edge under the giwa wall carries uneven pots and shade-loving plants.
+  for(const [xx,zz,sz,id] of [[3.65,4.23,.65,1859],[4.44,4.17,.76,1893],[5.27,4.18,.83,1297],[-3.73,4.21,.67,1398],[-4.55,4.15,.73,1423],[-6.52,4.20,.76,1856]]){
+    wetSlab(b,xx,zz,.36*sz+.12,.22,.015,.139,id,'#939180',id*.16);
+    groundFan(b,xx,zz,sz,id,.15,id%3===0?'azalea':'fern');
   }
   tree(b,-7.05,-4.95,'pine',.86,80);
   // A tilemaker's work surface, stacks of curved unglazed blanks, a low platform,
@@ -1188,7 +1378,7 @@ function hanok(b){
   for(const [i,[x,z,rx,rz,yaw,tone,square]] of walk.entries())steppingStone(b,x,z,rx,rz,yaw,4181+i*8273,tone,square);
   b.cyl(2.95,.35,1.08,.42,.70,'#6c6b5c','mineral');b.cyl(2.95,.73,1.08,.46,.14,'#938f78');b.hit(2.95,1.08,.85,.85);
   for(let k=0;k<20;k++){const a=k*2.399; b.beam(2.95,.76,1.08,2.95+Math.cos(a)*.34,1.04+(k%5)*.09,1.08+Math.sin(a)*.32,.044,k%3?'#63774c':'#8d995c','foliage');}
-  b.sign(-4.9,.98,5.099,1.36,.46,'기와','TILE COURT','#4a443a','#e7dbb7');
+  b.sign(-4.9,.98,5.203,1.36,.46,'기와','TILE COURT','#4a443a','#e7dbb7');
 }
 function stream(b){
   // Shallow, stepped channel with two crossing types and staggered planted terraces.
@@ -1226,16 +1416,41 @@ function stream(b){
   for(const [x,z,sz,seed] of [[-7.33,-3.61,.76,427],[-8.48,-3.46,.86,378],[.81,-3.42,.73,847],[6.01,-3.28,.68,270],[8.16,-3.51,.79,527],[-.93,2.55,.70,337],[6.49,2.36,.68,916]]){
     bankShrub(b,x,z,sz,seed,.37);
   }
+  for(const side of [-1,1])for(let j=0;j<18;j++){
+    const xx=-9.1+j*1.04+(side<0?.17:0),zz=-.53+side*(2.12+(j%3)*.10);
+    if(Math.abs(xx+4.73)<1.46||Math.abs(xx-3.15)<1.06)continue;
+    const size=.70+.14*(j%4);
+    groundFan(b,xx,zz,size,3118+j*881+side*13,.19,'grass');
+    if(j%3===0)groundFan(b,xx+.16,zz+side*.20,.58+(j%4)*.09,4378+j*569,.23,'fern');
+  }
   b.box(8.6,1.02,3.71,.78,1.80,.18,'#526063','metal');b.sign(8.6,1.33,3.809,.72,.75,'물길','STREAM WALK','#456b68','#e2e3ca');b.hit(8.6,3.71,.78,.18);
 }
 function signal(b){
   const x=0,z=-2.05;
   b.cyl(x,.36,z,3.48,.71,'#a8a196','mineral',3.48,true);b.hit(x,z,5.85,5.85);
   lathe(b,x,.7,z,[[1.19,0],[1.04,1.2],[.78,6.0],[.68,15.2],[.77,19.5],[1.77,20.5],[2.93,21.3],[3.01,21.9],[2.82,22.0],[2.8,23.35],[3.01,23.52],[2.93,23.75],[1.72,24.65],[1.14,24.9],[.72,25.1]],36,'#c0bdb1','mineral');
-  b.cyl(x,23.33,z,2.82,1.26,'#6a8588','metal',2.82,true);
+  b.cyl(x,23.33,z,2.78,1.26,'#5e7479','towerglass',2.78,true);
+  for(let j=0;j<28;j++){
+    const a=j*Math.PI*2/28,c=(j+1)*Math.PI*2/28,r=2.836,
+      xa=x+Math.cos(a)*r,za=z+Math.sin(a)*r,xb=x+Math.cos(c)*r,zb=z+Math.sin(c)*r,
+      g=quadGeometry([xa,22.79,za,xb,22.79,zb,xb,23.93,zb,xa,23.93,za],[0,3,1,1,3,2]);
+    b.add(g,'towerglass',['#6d8788','#819c99','#5f7a7f','#789395'][j%4],0,0,0);g.dispose();
+  }
+  for(let k=0;k<28;k++){
+    let a=k*Math.PI*2/28,c=(k+1)*Math.PI*2/28;
+    const p=[x+3.32*Math.cos(a),21.56,z+3.32*Math.sin(a)],q=[x+3.32*Math.cos(c),21.56,z+3.32*Math.sin(c)];
+    b.beam(...p,...q,.068,'#a49a87','metal');
+    b.beam(x+2.93*Math.cos(a),21.33,z+2.93*Math.sin(a),...p,.035,'#8f9186','metal');
+  }
   for(let k=0;k<28;k++){let a=k*Math.PI*2/28;b.cyl(x+2.83*Math.cos(a),23.33,z+2.83*Math.sin(a),.046,1.25,'#c4bead','metal');}
   for(let j=0;j<2;j++)b.cyl(x,22.76+j*1.28,z,2.91,.100,'#bca477','metal',2.91,true);
   let y=25.75; for(let j=0;j<8;j++){const r=.50-j*.046;b.cyl(x,y+.56,z,r,1.13,j%2?'#af5847':'#d7d5c7','metal');y+=1.13;}
+  for(let i=0;i<3;i++){
+    const a=i*Math.PI*2/3,xx=x+Math.cos(a)*.50,zz=z+Math.sin(a)*.50;
+    b.beam(xx,26.2,zz,x+Math.cos(a)*.10,y-.15,z+Math.sin(a)*.10,.042,'#9e9e93','metal');
+    b.cyl(xx,25.93,zz,.11,.75,'#a39b89','metal');
+    b.box(xx+Math.cos(a)*.15,26.14,zz+Math.sin(a)*.16,.21,.52,.09,'#cac2ac','metal',-a);
+  }
   b.cyl(x,y+.76,z,.052,1.52,C.ink,'metal');b.orb(x,y+1.55,z,.11,.13,.11,'#f49172','glow');
   for(let s of [-1,1]){
     for(let j=0;j<3;j++){const xx=x+s*(1.22+j*.58),h=7.8-j*.48;b.beam(xx,1.1,z-.48,x+s*.82,h,z-.48,.10,'#9e9990','metal');}
@@ -1249,5 +1464,5 @@ const makers={tokyo:[shrine,brickMarket,radio],shanghai:[stoneGate,riverGlass,ga
 /** Coordinates in metres; +Z is the primary street approach. Never dispose parent/graphics materials. */
 export function createLandmark(regionId,index,_sharedMaterials){
   const make=makers[regionId]?.[index];if(!make)throw new Error('Unknown Atlas landmark: '+regionId+'/'+index);
-  const b=builder(_sharedMaterials?.assetKit,_sharedMaterials?.water);make(b);dressPrecinct(regionId,index,b);dressPublicLife(regionId,index,b);const result=b.finish();result.group.name='Atlas · '+sites[regionId][index][1];return result;
+  const b=builder(_sharedMaterials?.assetKit,_sharedMaterials?.water);make(b);dressPrecinct(regionId,index,b);dressPublicLife(regionId,index,b);dressDetails(regionId,index,b);const result=b.finish();result.group.name='Atlas · '+sites[regionId][index][1];return result;
 }

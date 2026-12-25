@@ -12,6 +12,7 @@
 // https://english.seoul.go.kr/generation-z-falls-in-love-with-gwangjang-market-from-delicious-street-food-to-trendy-pop-up-stores/
 // https://english.seoul.go.kr/bukchon-wonseo-dong-alleyway/
 // Fictional streets, not surveys / copies of individual businesses.
+import {streetSection} from './streets.mjs';
 const B=52;
 const mod=(a,m)=>((a%m)+m)%m;
 const range=(v,a,b)=>Math.max(a,Math.min(v,b));
@@ -106,7 +107,10 @@ export function generateDistrict(region,c,seed,ix,iz,sites){
    const rowCount=kind==='market'||kind==='arcade'?4:kind==='residential'?3:2;
    for(let row=0;row<2;row++){
      const count=rowCount+(kind==='workshop'&&f(8+row)>.48?1:0)-(kind==='residential'&&f(8+row)>.68?1:0);
-     const start=8.0+(f(9+row)-.5)*1.2,end=44.0+(f(11+row)-.5)*1.4,edges=[start];
+     const beginRoad=streetSection(region,axis?0:1,axis?iz:ix),finishRoad=streetSection(region,axis?0:1,(axis?iz:ix)+1);
+     const beginInset=beginRoad.kind==='local'?(region==='shanghai'?.65:1.05):beginRoad.kind==='collector'?.35:0,
+       endInset=finishRoad.kind==='local'?(region==='shanghai'?.65:1.05):finishRoad.kind==='collector'?.35:0;
+     const start=8.0-beginInset+(f(9+row)-.5)*1.2,end=44.0+endInset+(f(11+row)-.5)*1.4,edges=[start];
      for(let i=1;i<count;i++)edges.push(start+(end-start)*i/count+(f(18+row*5+i)-.5)*2.15);
      edges.push(end);
      for(let i=0;i<count;i++){
@@ -116,7 +120,8 @@ export function generateDistrict(region,c,seed,ix,iz,sites){
        if((kind==='residential'||kind==='workshop')&&count>2&&i===1&&f(k+7)<.28)continue;
        const edgeGap=kind==='market'||kind==='arcade'?1.35:kind==='workshop'?2.40:2.12,d=style[1]-(kind==='arcade'?0:1.40)+f(k+1)*(kind==='market'?3.9:3.2);
        const w=Math.max(3.25,edges[i+1]-edges[i]-edgeGap-f(k+3)*.77),u=(edges[i]+edges[i+1])*.5;
-       const edge=8.05+(kind==='residential'?f(k+2)*3.2:f(k+2)*1.55);
+       const outer=streetSection(region,axis?1:0,(axis?ix:iz)+row),inset=outer.kind==='local'?(region==='shanghai'?.73:1.30):outer.kind==='collector'?.43:0;
+       const edge=8.05-inset+(kind==='residential'?f(k+2)*(region==='shanghai'?3.2:2.25):f(k+2)*1.42);
        const v=row===0?edge+d/2:B-edge-d/2;
        const floors=kind==='workshop'?(f(k+4)<.68?1:2):kind==='market'||kind==='arcade'?(f(k+4)<.48?2:1+Math.floor(f(k+4)*3)):
          style[2]+Math.floor(f(k+4)*(style[3]-style[2]+1));

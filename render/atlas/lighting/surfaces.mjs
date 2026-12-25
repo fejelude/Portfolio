@@ -80,6 +80,9 @@ export function createSurfaces(kit,field,env){
         }else if(ground){
           shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
             vec4 blot=texture2D(atlasField,vAtlasP.xz*.062);
+            float repair=0.;
+            ${name==='road'?`vec3 pavementMacro=texture2D(atlasField,vAtlasP.xz*.019+vec2(.37,.19)).rgb;
+            repair=smoothstep(.48,.74,pavementMacro.b*.72+blot.g*.28);`:''}
             float pores=0.;if(atlasWet>.01||atlasSnow>.01)pores=1.-texture2D(roughnessMap,vRoughnessMapUv).r;
             float hollow=smoothstep(.27,.75,blot.b*.56+blot.g*.32+pores*.12);
             // Porous material darkens before standing water appears. Pools
@@ -95,10 +98,11 @@ export function createSurfaces(kit,field,env){
               float sw=sin(70.*(radius-.34*pulse))*exp(-110.*abs(radius-.34*pulse))*(1.-pulse)*film;
               rip=sw*drop/max(.024,radius);
             }
-            diffuseColor.rgb*=(.91+blot.g*.15)*(1.-dampness*(.18+.11*hollow))*(1.-film*.13);
+            diffuseColor.rgb*=(.91+blot.g*.15)*(1.-repair*.18)*(1.-dampness*(.18+.11*hollow))*(1.-film*.13);
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.58,.65),atlasSnow*smoothstep(.25,.84,hollow)*.75);`)
           .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
             roughnessFactor=mix(clamp(roughnessFactor,.22,1.),max(.28,roughnessFactor*.58),dampness*.64);
+            roughnessFactor=mix(roughnessFactor,roughnessFactor*.82,repair*.42);
             roughnessFactor=mix(roughnessFactor,.105,film*.94);`)
           .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
             normal=normalize(mix(normal,nonPerturbedNormal,film*.78)+mat3(viewMatrix)*vec3(rip.x*.056,0.,rip.y*.056));
@@ -108,6 +112,10 @@ export function createSurfaces(kit,field,env){
         }else if(water){
           shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
             vec2 p=vAtlasP.xz;
+            // Filter subpixel capillary waves at grazing angles. Their
+            // energy moves into roughness rather than aliasing as striping.
+            float footprint=max(length(dFdx(p)),length(dFdy(p)));
+            float capillary=1.-smoothstep(.035,.125,footprint),midWave=1.-smoothstep(.18,.66,footprint);
             float windA=dot(p,vec2(.66,.39))+atlasClock*.72;
             float windB=dot(p,vec2(2.7,-1.2))+atlasClock*1.65+sin(windA)*.52;
             float windC=dot(p,vec2(12.7,6.1))+atlasClock*3.15+sin(windB)*.86;
@@ -119,9 +127,9 @@ export function createSurfaces(kit,field,env){
             diffuseColor.rgb*=.72+.35*shallows+.018*waveB;
             diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.14,1.06,.77),shallows*.35);`)
           .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-            normal=normalize(normal+mat3(viewMatrix)*vec3(.042*cos(windA)+.031*cos(windB)+.018*cos(windC),0.,.032*cos(windA)-.024*cos(windB)+.010*cos(windC)));`)
+            normal=normalize(normal+mat3(viewMatrix)*vec3(.042*cos(windA)+.031*cos(windB)*midWave+.018*cos(windC)*capillary,0.,.032*cos(windA)-.024*cos(windB)*midWave+.010*cos(windC)*capillary));`)
           .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-            roughnessFactor=clamp(roughnessFactor+.11*shallows+.045*atlasWet,.14,.42);`);
+            roughnessFactor=clamp(roughnessFactor+.10*shallows+.045*atlasWet+.075*(1.-capillary)+.04*(1.-midWave),.14,.52);`);
         }else if(name==='grass'){
           shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
             vec3 a=texture2D(atlasField,vAtlasP.xz*.085).rgb;
@@ -140,11 +148,24 @@ export function createSurfaces(kit,field,env){
             roughnessFactor=mix(roughnessFactor,max(.28,roughnessFactor*.74),atlasWet*.36);
             roughnessFactor=mix(roughnessFactor,.92,frost);`);
         }
+        if(maps){
+          // Packed photographic AO already attenuates indirect light. A
+          // bounded micro-shadow aperture also protects mortar/tile crevices
+          // from a grazing sun; do not darken nighttime practical pools.
+          shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+            #if defined(USE_AOMAP) && NUM_DIR_LIGHTS > 0
+              float atlasNL=max(0.,dot(normal,directionalLights[0].direction));
+              float aperture=inversesqrt(max(.012,1.-ambientOcclusion));
+              float micro=saturate(atlasNL*aperture);micro*=micro;
+              reflectedLight.directDiffuse*=mix(1.,micro,.26*(1.-atlasNight));
+              reflectedLight.directSpecular*=mix(1.,micro,.16*(1.-atlasNight));
+            #endif`);
+        }
         if(reflect){
           shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
             if(atlasGain>.001 && ${water?'true':'film>.015'}){
               vec4 clip=atlasVP*vec4(vAtlasP,1.);vec2 uv=clip.xy/max(.001,clip.w)*.5+.5;
-              uv+=${water?'vec2(waveB*.0025+waveC*.0008,waveA*.0038+waveC*.0011)':'(normal.xy-nonPerturbedNormal.xy)*.003'};
+              uv+=${water?'vec2(waveB*.0025*midWave+waveC*.0008*capillary,waveA*.0038+waveC*.0011*capillary)':'(normal.xy-nonPerturbedNormal.xy)*.003'};
               float border=clamp(16.*min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y)),0.,1.);
               float f=.02+.98*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),5.);
               float gain=atlasGain*border*step(.01,clip.w)*(1.-smoothstep(.1,.55,abs(dot(vec4(vAtlasP,1.),atlasPlane))));

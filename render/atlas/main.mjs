@@ -6,7 +6,7 @@ import {acousticObstruction} from './ambience-control.mjs';
 const REGIONS = ['tokyo', 'shanghai', 'seoul'];
 const CHARACTERS = ['signature', 'heritage', 'street'];
 const QUALITIES = ['low', 'medium', 'high', 'ultra'];
-const WEATHERS = ['clear', 'rain', 'snow', 'fog'];
+const WEATHERS = ['clear', 'overcast', 'rain', 'snow', 'fog'];
 const MODES = ['third', 'first', 'free', 'photo'];
 let graphics, world, player, sound, engineModules, animation = 0, generation = 0;
 let active = false, paused = true, loading = false, disposed = false;

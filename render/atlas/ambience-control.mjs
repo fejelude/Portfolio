@@ -30,7 +30,7 @@ export function soundProfile(region,weather,hour,position,activity=null){
   const kind=String(activity?.district?.kind||'');
   const lively=/market|arcade|workshop|commercial|tower/.test(kind);
   const quiet=/garden|residential|court|park/.test(kind);
-  const wet=weather==='rain',snow=weather==='snow';
+  const wet=weather==='rain',snow=weather==='snow',overcast=weather==='overcast';
   const bustle=count(activity?.pedestrians,lively?7:2),cars=count(activity?.traffic,quiet?1:4);
   const late=Number(hour)>=22||Number(hour)<6;
   const trafficActor=activity?.soundSources?.vehicle;
@@ -48,7 +48,7 @@ export function soundProfile(region,weather,hour,position,activity=null){
   return {
     traffic:{point:trafficPoint||fallback,gain:base[0]*activityFactor*(1-.68*oc),frequency:(base[1]+(wet?110:0)+speed*11)*(1-.66*oc)},
     trafficSecond:{point:valid(trafficSecond)?trafficSecond:null,gain:valid(trafficSecond)?base[0]*.53*activityFactor*(1-.68*so):0,frequency:(base[1]+90+speed2*11)*(1-.66*so)},
-    breeze:{gain:base[2]*(quiet?1.22:.80)*(wet?1.15:1)},
+    breeze:{gain:base[2]*(quiet?1.22:.80)*(wet?1.15:overcast?1.08:1)},
     crowd:{point:publicPoint||fallback,gain:clamp(.010+bustle*.007,0,.085)*(lively?1.25:quiet?.4:.75)*(late?.55:1)*(wet?.75:1)*(1-.58*co),frequency:820*(1-.6*co)},
     rain:{gain:wet?.20:snow?.012:0,close:wet?.065:0},
     water:{point:waterPoint,gain:waterPoint?clamp(.16-dist(p,waterPoint)*.0017,.025,.16):0},

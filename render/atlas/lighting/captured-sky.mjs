@@ -12,8 +12,8 @@ export const skyVert=`varying vec3 atlasRay;void main(){atlasRay=position;
   vec4 clip=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=clip.xyww;}`;
 export const skyFrag=`varying vec3 atlasRay;
 uniform sampler2D photoDay,photoDusk,photoNight;
-uniform vec3 topTint,airTint,sunVec;
-uniform float overcast,daylight,hills,photoReady;
+uniform vec3 topTint,airTint,sunVec,cityGlow;
+uniform float overcast,daylight,solar,hills,photoReady;
 vec3 readPlate(sampler2D tex,vec3 ray,float az,float elevation,float source){
   float c=cos(az),s=sin(az);vec3 q=vec3(c*ray.x+s*ray.z,ray.y,-s*ray.x+c*ray.z);
   float t=source-elevation,ct=cos(t),st=sin(t);
@@ -33,7 +33,10 @@ void main(){
   float v=dot(daylightSky,vec3(.2126,.7152,.0722));
   vec3 cloudSky=mix(daylightSky,vec3(.77,.84,.93)*(.26+.74*v),.84);
   vec3 sky=mix(daylightSky,cloudSky,overcast*.85);
-  vec3 night=mix(vec3(.024,.034,.059),vec3(.003,.008,.020),sqrt(clamp(d.y,0.,1.)))*(.55+.45*min(v,1.));
+  // Real urban skyglow is concentrated toward the horizon and reflected
+  // back by low cloud; city color is weak, not a painted neon dome.
+  float glowHorizon=pow(1.-clamp(d.y,0.,1.),1.6);
+  vec3 night=(vec3(.006,.011,.024)+cityGlow*(.18+.82*glowHorizon))*(1.+overcast*.85);
   // City skyglow obscures stars near the horizon. Only retain the faint
   // measured night radiance higher up, never a galaxy composited on the city.
   vec3 stars=(exp2(texture2D(photoNight,vec2(fract(atan(d.z,d.x)*.15915494+.5),clamp(h,.002,.998))).rgb*6.)-1.)*.125;
@@ -41,7 +44,7 @@ void main(){
   sky=mix(night,sky,daylight);
   float mu=max(0.,dot(d,sunVec)),occlusion=1.-overcast*.96;
   float disc=smoothstep(.999979,.999994,mu);
-  sky+=vec3(8.,5.6,3.4)*(disc+.028*pow(mu,380.))*daylight*occlusion;
+  sky+=vec3(8.,5.6,3.4)*(disc+.028*pow(mu,380.))*solar*occlusion;
   float moon=dot(d,normalize(-sunVec+vec3(.02,.01,-.05)));
   sky+=vec3(.54,.67,.90)*smoothstep(.999972,.999994,moon)*(1.-daylight)*occlusion;
   // Physical terrain has its own silhouette. Do not paint a repeating
@@ -57,7 +60,7 @@ void main(){
 // glow is included here. Lower hemisphere estimates local street/ground bounce.
 export function capturedSky(renderer,scene,u,floatRT) {
   const diffuseSH=new T.SphericalHarmonics3(),shBasis=new Float32Array(9),shDir=new T.Vector3(),shRGB=new T.Vector3();
-  let dead=false,plates=null,prefilter=null,target=null,oldKey=-1,probeKey=-1,pending=true,numPlates=0,probeFailed=false,neighborhood=null,neighborhoodVersion=0;
+  let dead=false,plates=null,prefilter=null,target=null,oldKey=-1,probeKey=-1,pending=true,numPlates=0,probeFailed=false,neighborhood=null,neighborhoodVersion=0,captureCount=0;
   const horizonAway=new T.Color(.44,.49,.55),horizonToward=new T.Color(.66,.62,.57);
   const a=new Uint8Array([0,0,0,255]),stub=new T.DataTexture(a,1,1);stub.needsUpdate=true;
   Object.assign(u,{photoDay:{value:stub},photoDusk:{value:stub},photoNight:{value:stub},photoReady:{value:0}});
@@ -69,7 +72,12 @@ export function capturedSky(renderer,scene,u,floatRT) {
       const image=new Image();image.decoding='async';
       image.onload=()=>{
         if(dead)return resolve(null);
-        const t=new T.Texture(image);t.wrapS=T.RepeatWrapping;t.generateMipmaps=true;
+        const t=new T.Texture(image);t.wrapS=T.RepeatWrapping;
+        // Angular azimuth wraps over a single pixel at the seam. Implicit mip
+        // gradients across atan's branch cut caused a thin vertical sky line.
+        // This small 1024x256 plate is normally magnified, so bilinear base
+        // sampling is stable and avoids both the seam and mip upload work.
+        t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;
         t.colorSpace=T.NoColorSpace;t.needsUpdate=true;textures.push(t);
         const c=document.createElement('canvas');c.width=256;c.height=64;
         const ctx=c.getContext('2d',{willReadFrequently:true});if(!ctx)return reject(new Error('no 2D sampling'));
@@ -88,6 +96,7 @@ export function capturedSky(renderer,scene,u,floatRT) {
     u.photoDay.value=plates[0].t;u.photoDusk.value=plates[1].t;u.photoNight.value=plates[2].t;u.photoReady.value=1;
   }).catch(()=>{}).finally(()=>{pending=false;});
   function setNeighborhood(profile){neighborhood=profile;neighborhoodVersion++;}
+  function invalidate(){oldKey=probeKey=-1;}
   function sync(specular=true,local=false) {
     if(dead||!plates)return false;
     const sf=u.sunVec.value,e=Math.min(1.46,Math.max(.035,Math.asin(sf.y))),day=u.daylight.value,cloud=u.overcast.value;
@@ -104,7 +113,7 @@ export function capturedSky(renderer,scene,u,floatRT) {
     const w=256,h=128,bytes=updateProbe?new Uint16Array(w*h*4):null,weight=smooth(.071,.70,e);
     // Plate rotations are constant for one photometric capture. Precompute
     // direction cosines and neighborhood visibility outside the texel loop.
-    const skyWet=[.77,.84,.93],nightFloor=[.017,.024,.049],rot=SUN_RADIANS.map(v=>[Math.cos(v-e),Math.sin(v-e)]);
+    const skyWet=[.77,.84,.93],nightFloor=[.006,.011,.024],cityGlow=u.cityGlow.value.toArray(),rot=SUN_RADIANS.map(v=>[Math.cos(v-e),Math.sin(v-e)]);
     const azCos=Math.cos(az),azSin=Math.sin(az),columns=Array.from({length:w},(_,x)=>{
       const theta=(x+.5)/w*TAU-PI,cs=Math.cos(theta),sn=Math.sin(theta),block=Math.floor((theta+PI)*11.25);
       const idx=profile?Math.min(profile.horizon.length-1,Math.floor((x+.5)/w*profile.horizon.length)):0;
@@ -122,12 +131,13 @@ export function capturedSky(renderer,scene,u,floatRT) {
     function photograph(col,sy,cosElev,elev,nightRow,x){
       const cx=col.localX*cosElev,cz=col.localZ*cosElev;
       const a=plateIndex(cx,sy,cz,rot[0][0],rot[0][1]),b=plateIndex(cx,sy,cz,rot[1][0],rot[1][1]);
-      const n=(nightRow+x)*4,starGain=.016*(1-.82*cloud)*smooth(.06,.42,elev);
+      const n=(nightRow+x)*4,starGain=.016*(1-.82*cloud)*smooth(.06,.42,elev),glowHorizon=(1-Math.max(0,sy))**1.6;
       for(let c=0;c<3;c++){const A=decode[plates[0].p[a+c]],B=decode[plates[1].p[b+c]];clearRgb[c]=B+(A-B)*weight;}
       const L=clearRgb[0]*luma[0]+clearRgb[1]*luma[1]+clearRgb[2]*luma[2];
       for(let c=0;c<3;c++){
         const star=starGain*decode[plates[2].p[n+c]],clear=clearRgb[c]*(1-.72*cloud)+(.26+.74*L)*skyWet[c]*(.72*cloud);
-        clearRgb[c]=(1-day)*(nightFloor[c]+star)+day*clear;
+        const urban=(nightFloor[c]+cityGlow[c]*(.18+.82*glowHorizon))*(1+cloud*.85);
+        clearRgb[c]=(1-day)*(urban+star)+day*clear;
       }
     }
     // Photograph-directed horizon colours for geometry's aerial perspective.
@@ -147,12 +157,12 @@ export function capturedSky(renderer,scene,u,floatRT) {
         if(col.mask>sy){
           if(col.tint&&sy>-.025){
             const NdotL=Math.max(0,col.tint[3]*sf.x+col.tint[4]*sf.z);
-            const irradiance=.14+.34*day+.77*day*(1-cloud)*NdotL;
+            const irradiance=.14+.34*day+.77*day*(1-cloud)*NdotL+.085*(1-day)*cloud;
             // Directional diffuse second bounce from actual adjacent wall
             // colors. Floor avoids black mirror walls in overcast conditions.
             for(let c=0;c<3;c++)rgb[c]=.015+col.tint[c]*irradiance;
           }else{
-            const V=(.033+.034*col.facade+.014*Math.max(0,sy))*(.20+.80*day);
+            const V=(.033+.034*col.facade+.014*Math.max(0,sy))*(.28+.72*day+.10*(1-day)*cloud);
             rgb[0]=V*1.10;rgb[1]=V*1.02;rgb[2]=V*.94;
           }
         }else{
@@ -171,11 +181,11 @@ export function capturedSky(renderer,scene,u,floatRT) {
     const tex=new T.DataTexture(bytes,w,h,T.RGBAFormat,T.HalfFloatType);
     tex.mapping=T.EquirectangularReflectionMapping;tex.colorSpace=T.LinearSRGBColorSpace;
     tex.minFilter=tex.magFilter=T.LinearFilter;tex.needsUpdate=true;
-    try {prefilter||=new T.PMREMGenerator(renderer);target=prefilter.fromEquirectangular(tex,target||undefined);probeKey=key;}
+    try {prefilter||=new T.PMREMGenerator(renderer);target=prefilter.fromEquirectangular(tex,target||undefined);probeKey=key;captureCount++;}
     catch {probeFailed=true;scene.environment=null;return false;} // Retain sky and hemisphere illumination if this target cannot be allocated.
     finally {tex.dispose();}
     return true;
   }
-  return {mesh,sync,setNeighborhood,ready,diffuseSH,horizonAway,horizonToward,get texture(){return target?.texture||null;},get loaded(){return u.photoReady.value===1;},get count(){return numPlates;},get pending(){return pending;},
+  return {mesh,sync,setNeighborhood,invalidate,ready,diffuseSH,horizonAway,horizonToward,get texture(){return target?.texture||null;},get loaded(){return u.photoReady.value===1;},get count(){return numPlates;},get captures(){return captureCount;},get pending(){return pending;},
     dispose(){dead=true;scene.environment=null;mesh.geometry.dispose();mat.dispose();target?.dispose();prefilter?.dispose();textures.forEach(t=>t.dispose());stub.dispose();}};
 }

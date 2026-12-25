@@ -6,7 +6,7 @@ const safe=(v,n=120)=>typeof v==='string'?v.slice(0,n):'';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const timeBand=h=>h<6?'before dawn':h<11?'morning':h<16?'afternoon':h<20?'evening':'after dark';
 const districtNames={tokyo:'Tokyo',shanghai:'Shanghai',seoul:'Seoul'};
-const condition=w=>({clear:'Clear air',rain:'Rain-wet surfaces',snow:'Falling snow',fog:'Low visibility'})[w]||'Changing weather';
+const condition=w=>({clear:'Clear air',overcast:'Overcast dry light',rain:'Rain-wet surfaces',snow:'Falling snow',fog:'Low visibility'})[w]||'Changing weather';
 
 export function nearestObservation(position,landmarks=[],activity=null,discovered=new Set(),range=OBSERVE_RANGE){
   if(!validPoint(position))return null;

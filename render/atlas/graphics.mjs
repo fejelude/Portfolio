@@ -8,14 +8,16 @@ import {lowEconomyMonitor} from './lighting/low-economy.mjs';
 import {createRadianceResolve} from './lighting/radiance-resolve.mjs';
 import {neighborhoodProfile} from './lighting/neighborhood.mjs';
 import {installSolarPenumbra} from './lighting/solar-penumbra.mjs';
+import {createStreetIrradiance} from './lighting/street-irradiance.mjs';
+import {shadowDue,mirrorCadence} from './lighting/frame-budget.mjs';
 import {createAtlasAssetKit} from './asset-loader.mjs';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (a, b, x) => { const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
 const REGION = {
-  tokyo:    { air: 0xd4c6b2, zenith: 0x477d9f, fog: .0034, wind: 1.2, aspect: .22, hills: .065 },
-  shanghai: { air: 0xc2ccce, zenith: 0x6c94a7, fog: .0041, wind: 1.8, aspect: -.10, hills: .012 },
-  seoul:    { air: 0xd6c4a7, zenith: 0x5985a2, fog: .0030, wind: 1.0, aspect: .14, hills: .122 }
+  tokyo:    { air: 0xd4c6b2, zenith: 0x477d9f, fog: .0034, wind: 1.2, aspect: .22, hills: .065, glow:[.048,.050,.071] },
+  shanghai: { air: 0xc2ccce, zenith: 0x6c94a7, fog: .0041, wind: 1.8, aspect: -.10, hills: .012, glow:[.066,.052,.048] },
+  seoul:    { air: 0xd6c4a7, zenith: 0x5985a2, fog: .0030, wind: 1.0, aspect: .14, hills: .122, glow:[.046,.054,.069] }
 };
 const QUALITY = {
   low:    { dpr: .85, pixels: 580000, shadow: 512,    particles: .22, range: 420 },
@@ -23,7 +25,7 @@ const QUALITY = {
   high:   { dpr: 1.5, pixels: 2073600,shadow: 1536, particles: .77, range: 660 },
   ultra:  { dpr: 2,   pixels: 3300000,shadow: 2048, particles: 1,   range: 800 }
 };
-const WET = { clear: [0,0,0,0], rain: [1,0,.70,.9], snow: [0,1,.62,.7], fog: [0,0,1,.53] };
+const WET = { clear: [0,0,0,0],overcast:[0,0,.28,.82], rain: [1,0,.70,.9], snow: [0,1,.62,.7], fog: [0,0,1,.53] };
 const color = (c) => new T.Color(c);
 const uniform = (value) => ({value});
 
@@ -56,7 +58,7 @@ function makeSurfaceField() {
 
 // GPU wraps a seeded field around the camera: no JS particle loop, no buffer
 // re-upload, and particles remain in world space when the camera turns/moves.
-function makeWeather(kind, env) {
+function makeWeather(kind,env,irradiance) {
   const rain=kind==='rain', count=rain?1500:1150, n=rain?2:1;
   let seed=rain?3571:4889;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const arr=new Float32Array(count*n*3), phase=new Float32Array(count*n), ends=new Float32Array(count*n);
@@ -67,20 +69,36 @@ function makeWeather(kind, env) {
   const geom=new T.BufferGeometry();geom.setAttribute('position',new T.BufferAttribute(arr,3));
   geom.setAttribute('phase',new T.BufferAttribute(phase,1));geom.setAttribute('endTip',new T.BufferAttribute(ends,1));
   const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,
-    uniforms:{clock:env.clock, level:rain?env.rain:env.snow, wind:env.wind, pixelScale:env.pixelScale},
-    vertexShader:`attribute float phase,endTip; uniform float clock,level,wind,pixelScale;varying float visibility;
-      void main(){const vec3 span=vec3(38.,22.,38.);vec3 p=position*span;
-        ${rain?'p+=vec3(wind*.8,-12.-phase*5.,.25)*clock;':`p+=vec3(wind*.50,-.72-phase*.6,.11)*clock;p.x+=sin(phase*43.+clock*.8)*.47;p.z+=cos(phase*17.+clock*.6)*.22;`}
+    uniforms:{clock:env.clock,level:rain?env.rain:env.snow,wind:env.wind,pixelScale:env.pixelScale,night:env.night,...irradiance},
+    vertexShader:`attribute float phase,endTip;uniform float clock,level,wind,pixelScale;
+      varying float visibility,flakePhase;varying vec3 weatherWorld;
+      void main(){const vec3 span=vec3(38.,22.,38.);vec3 p=position*span;flakePhase=phase;
+        float gust=sin(clock*.31+phase*4.8)*.44+sin(clock*.91+phase*9.4)*.16;
+        ${rain?'p+=vec3(wind*.65,-6.5-phase*3.9,.21)*clock;p.x+=wind*gust;p.z+=sin(clock*.39+phase*7.)*.24;':`p+=vec3(wind*.44,-.48-phase*.76,.12)*clock;p.x+=sin(phase*43.+clock*.8)*.48+wind*gust;p.z+=cos(phase*17.+clock*.61)*.32;`}
         vec3 q=mod(p-cameraPosition+span*.5,span)-span*.5;
-        p=q+cameraPosition;${rain?'p+=endTip*vec3(-.026*wind,.10+phase*.13,0.);':''}
-        vec4 mv=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
-        ${!rain?'gl_PointSize=clamp(pixelScale*(18.+phase*12.)/max(1.,-mv.z),1.0,4.5);':''}
-        visibility=level*(1.-smoothstep(.32,.50,max(abs(q.x/span.x),abs(q.z/span.z))))*smoothstep(1.10,2.80,-mv.z); }`,
-    fragmentShader:`varying float visibility;void main(){float a=visibility*${rain?'.21':'.70'};
-      ${!rain?'a*=1.-smoothstep(.22,.5,length(gl_PointCoord-.5));':''}
-      gl_FragColor=vec4(${rain?'vec3(.73,.81,.83)':'vec3(.88,.91,.97)'},a);
-      #include <colorspace_fragment>
-    }`});
+        p=q+cameraPosition;${rain?'p+=endTip*vec3(-(.018+.012*phase)*wind,.09+phase*.16,-.005);':''}
+        weatherWorld=p;vec4 mv=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
+        ${!rain?'gl_PointSize=clamp(pixelScale*(16.+phase*15.)/max(1.,-mv.z),.9,5.2);':''}
+        visibility=level*(1.-smoothstep(.30,.50,max(abs(q.x/span.x),abs(q.z/span.z))))*smoothstep(.7,2.5,-mv.z)*(1.-smoothstep(21.,37.,-mv.z));}`,
+    fragmentShader:`varying float visibility,flakePhase;varying vec3 weatherWorld;
+      uniform float night,atlasStreetGain;uniform vec4 atlasStreetOrigin;uniform sampler2D atlasStreetIrradiance;
+      void main(){
+        vec3 lamp=vec3(0.);if(atlasStreetGain>.01){
+          vec2 uv=(weatherWorld.xz-atlasStreetOrigin.xz)/atlasStreetOrigin.w;
+          if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))){
+            vec4 field=texture2D(atlasStreetIrradiance,uv);float y=atlasStreetOrigin.y+clamp(field.a/max(.004,dot(field.rgb,vec3(.2126,.7152,.0722))),0.,1.)*32.;
+            lamp=field.rgb*atlasStreetGain*(1.-smoothstep(2.,7.5,abs(weatherWorld.y-y)));
+          }
+        }
+        float localLight=clamp(dot(lamp,vec3(.2126,.7152,.0722))*2.,0.,1.);
+        float a=visibility*${rain?'.22*(1.-night*.68+localLight*.68)':'.66*(1.-night*.52+localLight*.46)'};
+        ${!rain?'vec2 f=gl_PointCoord-.5;f.x*=.80+.34*flakePhase;a*=1.-smoothstep(.15+.05*flakePhase,.50,length(f));':''}
+        vec3 tint=mix(${rain?'vec3(.73,.81,.83)':'vec3(.88,.91,.97)'},vec3(.38,.48,.67),night*.38);
+        tint=mix(tint,clamp(lamp*2.+vec3(.38),0.,1.),localLight*.74);
+        gl_FragColor=vec4(tint,a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`});
   const obj=rain?new T.LineSegments(geom,mat):new T.Points(geom,mat);
   obj.name='Atlas '+kind;obj.frustumCulled=false;obj.renderOrder=1100;obj.visible=false;
   obj.userData.count=count*n;return obj;
@@ -92,6 +110,7 @@ export function createGraphics(canvas) {
   const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:true,powerPreference:'high-performance',stencil:false});
   if(!renderer.capabilities.isWebGL2&&(!renderer.extensions.has('ANGLE_instanced_arrays')||!renderer.extensions.has('OES_standard_derivatives'))){renderer.dispose();throw new Error('ATLAS needs instancing and shader derivatives (WebGL 2 or compatible WebGL 1).');}
   const releaseSolarPenumbra=installSolarPenumbra();
+  const gl=renderer.getContext(),streetSupported=renderer.capabilities.isWebGL2||gl.getParameter(gl.MAX_VARYING_VECTORS)>=12;
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   // One nearby atlas reused by all surfaces; shadow refresh can be slower
@@ -105,10 +124,11 @@ export function createGraphics(canvas) {
   const floatRT=renderer.capabilities.isWebGL2?renderer.extensions.has('EXT_color_buffer_float'):
     (renderer.extensions.has('OES_texture_half_float')&&renderer.extensions.has('EXT_color_buffer_half_float'));
   const clock=uniform(0), skyU={clock,topTint:uniform(color(0x6284a2)),airTint:uniform(color(0xbfb7a1)),
-    sunVec:uniform(new T.Vector3(.6,.32,.73).normalize()),overcast:uniform(0),daylight:uniform(1),hills:uniform(.07)};
+    sunVec:uniform(new T.Vector3(.6,.32,.73).normalize()),overcast:uniform(0),daylight:uniform(1),solar:uniform(1),cityGlow:uniform(new T.Color(.048,.050,.071)),hills:uniform(.07)};
   const fxU={clock, time:clock,night:uniform(0), rain:uniform(0),wet:uniform(0),snow:uniform(0),wind:uniform(1),pixelScale:uniform(1),
     mirrorPlane:uniform(new T.Vector4(0,1,0,0)),riverTexture:uniform(null),riverVP:uniform(new T.Matrix4()),riverGain:uniform(0)};
-  const skyRig=capturedSky(renderer,scene,skyU,floatRT),sky=skyRig.mesh, rain=makeWeather('rain',fxU), snow=makeWeather('snow',fxU);
+  const skyRig=capturedSky(renderer,scene,skyU,floatRT),sky=skyRig.mesh,streetIrradiance=createStreetIrradiance();
+  const rain=makeWeather('rain',fxU,streetIrradiance.uniforms),snow=makeWeather('snow',fxU,streetIrradiance.uniforms);
   const practicals=localPracticals(scene),kit=createAtlasAssetKit(T,{anisotropy:Math.min(6,anisotropy)}),materials=createSurfaces(kit,field,fxU);
   const shLight=new T.LightProbe(skyRig.diffuseSH,1);
   shLight.name='ATLAS · low-tier incident sky radiance';scene.add(shLight);shLight.visible=false;
@@ -154,7 +174,9 @@ export function createGraphics(canvas) {
   const dayBlue=color(0xaac9ed),gold=color(0xffab71), ivory=color(0xfff5de), moon=color(0x9cb3e4),
     twilight=color(0xcfa88a), nightTop=color(0x172844), nightAir=color(0x43536a), cloudGrey=color(0x9daab2),
     duskTop=color(0x536d88), greyBlue=color(0x8993a0),groundDay=color(0x84776e),groundNight=color(0x596070);
-  const shadowUp=new T.Vector3(0,1,0), lightRight=new T.Vector3(),lightUp=new T.Vector3(),follow=new T.Vector3();
+  const shadowUp=new T.Vector3(0,1,0),lightRight=new T.Vector3(),lightUp=new T.Vector3(),follow=new T.Vector3();
+  const shadowFocus=new T.Vector3(Infinity,0,0),shadowDirection=new T.Vector3(),currentDirection=new T.Vector3();
+  let shadowRefreshes=0,reflectionRefreshes=0;
 
   function resize(w=canvas.clientWidth||canvas.parentElement?.clientWidth||1,h=canvas.clientHeight||canvas.parentElement?.clientHeight||1) {
     if(disposed) return;
@@ -167,7 +189,7 @@ export function createGraphics(canvas) {
   }
   function setQuality(value) {
     if(!Object.hasOwn(QUALITY,value)||disposed) return;
-    quality=value;replay=false;economy.reset();practicals.setEnabled(true);practicals.setQuality(value);kit.setQuality?.(value);profilePosition.set(Infinity,0,0);profileAt=-Infinity;
+    quality=value;replay=false;economy.reset();streetIrradiance.invalidate();practicals.setEnabled(true);practicals.setQuality(value);kit.setQuality?.(value);profilePosition.set(Infinity,0,0);profileAt=-Infinity;
     materials.metal.metalness=.83;
     // Even Low keeps local contact shadows and a roughness-filtered light probe.
     // Reduce refresh frequency and footprint instead of erasing material identity.
@@ -175,7 +197,7 @@ export function createGraphics(canvas) {
     if(!['high','ultra'].includes(value)&&ao){ao.dispose();ao=null;aoActive=false;}
     if(!['high','ultra'].includes(value)&&rt){fxU.riverTexture.value=null;fxU.riverGain.value=0;rt.dispose();rt=null;}
     const cfg=QUALITY[value], size=Math.min(cfg.shadow,renderer.capabilities.maxTextureSize);
-    renderer.shadowMap.enabled=!!size;renderer.shadowMap.needsUpdate=!!size;lastShadow=-1;sun.castShadow=!!size;
+    renderer.shadowMap.enabled=!!size;renderer.shadowMap.needsUpdate=!!size;lastShadow=-Infinity;shadowFocus.set(Infinity,0,0);sun.castShadow=!!size;
     if(sun.shadow.map && (!size||sun.shadow.map.width!==size)) {sun.shadow.map.dispose();sun.shadow.map=null;}
     if(size) sun.shadow.mapSize.set(size,size);
     const reach=value==='low'?16:value==='medium'?24:value==='high'?33:38;
@@ -204,7 +226,7 @@ export function createGraphics(canvas) {
     externalScale=true;autoScale=clamp(value,.45,1);resize();
   }
   function setRegion(value) {
-    if(Object.hasOwn(REGION,value)){replay=false;kit.releaseRegion?.(value);setLightOccluders(null);region=value;envTick=1;surveyAt=-1;fxU.riverGain.value=0;}
+    if(Object.hasOwn(REGION,value)){replay=false;kit.releaseRegion?.(value);setLightOccluders(null);streetIrradiance.invalidate();skyRig.invalidate();lastShadow=-Infinity;region=value;envTick=1;surveyAt=-1;fxU.riverGain.value=0;}
   }
   function setTime(h) {if(Number.isFinite(h)){replay=false;hour=((h%24)+24)%24;envTick=1;}}
   function setWeather(w,{immediate=false}={}) {
@@ -217,7 +239,9 @@ export function createGraphics(canvas) {
   }
   function relight() {
     const rg=REGION[region];const a=(hour-6)*Math.PI/12, elev=Math.sin(a), sf=skyU.sunVec.value;
-    const daylight=smooth(-.15,.19,elev), high=smooth(-.01,.50,elev),evening=1-high;
+    // The solar disc disappears before the sky's civil twilight. Retaining
+    // blue-hour irradiance is different from keeping a low sun shining at night.
+    const solar=smooth(-.035,.145,elev),daylight=smooth(-.225,.14,elev),high=smooth(-.01,.50,elev),evening=1-high;
     // Sweeps from east to west. Diagonal orientation throws legible shadows
     // across the street grid, not parallel to every facade.
     sf.set(Math.cos(a)*.82+Math.sin(a)*.18,elev*1.06,-Math.cos(a)*.54+Math.sin(a)*.34).normalize();
@@ -226,25 +250,34 @@ export function createGraphics(canvas) {
     baseSky.setHex(rg.zenith).lerp(duskTop,evening*.56).lerp(nightTop,darkness).lerp(greyBlue,cover*.63*daylight);
     baseAir.setHex(rg.air).lerp(twilight,evening*.66).lerp(nightAir,darkness).lerp(cloudGrey,cover*.70*daylight);
     skyU.topTint.value.copy(baseSky); skyU.airTint.value.copy(baseAir);skyU.hills.value=rg.hills;
-    skyU.daylight.value=daylight;skyU.overcast.value=cover;
+    skyU.daylight.value=daylight;skyU.solar.value=solar;skyU.overcast.value=cover;skyU.cityGlow.value.setRGB(...rg.glow);
     scene.fog.color.copy(fogTint.copy(baseAir).lerp(baseSky,.12));
-    scene.fog.density=rg.fog*(1.0+haze*4.2+(1-daylight)*.31);
+    scene.fog.density=rg.fog*(.87+haze*1.64+(1-daylight)*.18);
     // Moon bounce preserves silhouettes and ground readability in full night.
-    hemiTone.copy(dayBlue).lerp(nightAir,darkness*.72).lerp(cloudGrey,cover*.29);
+    hemiTone.copy(dayBlue).lerp(nightAir,darkness*.56).lerp(cloudGrey,cover*.26);
     hemi.color.copy(hemiTone);hemi.groundColor.copy(groundDay).lerp(groundNight,darkness);
     const skyFill=(skyRig.loaded&&floatRT) ? .12 : .46;
-    hemi.intensity=(.28+.24*high)*daylight+.13*darkness+cover*.18+skyFill;
+    hemi.intensity=(.28+.22*high)*daylight+.30*darkness+cover*.20+skyFill;
     sun.color.copy(sunTone.copy(gold).lerp(ivory,high).lerp(moon,darkness));
-    sun.intensity=(2.85+2.05*high)*daylight*(1.-cover*.89)+.20*darkness;
+    sun.intensity=elev>=-.025?(2.85+2.05*high)*solar*(1.-cover*.89):.20*darkness*(1.-cover*.48);
     sun.shadow.radius=quality==='high'||quality==='ultra'?2.25+cover*5.2:1;
+    if(!economy.active){
+      // Thick cloud/blue hour can make a directional shadow physically
+      // negligible. Keep the existing map allocation but stop submitting a
+      // depth render and shadow shader variant until there is a real key.
+      const directionalKey=sun.intensity>(sun.castShadow?.12:.17);
+      if(sun.castShadow!==directionalKey){sun.castShadow=directionalKey;renderer.shadowMap.needsUpdate=directionalKey;lastShadow=-Infinity;}
+    }
     if(economy.active){
       // Without the shadow map, do not pour a full direct sun into occluded
       // awnings. Scanned AO and authored contact meshes remain intact.
       sun.intensity*=.55;hemi.intensity+=.12*daylight;
     }
-    renderer.toneMappingExposure=.98+evening*.095+darkness*.61;
-    materials.lamp.emissiveIntensity=.60+2.05*darkness+cover*.30;
-    materials.windowLit.emissiveIntensity=.34+1.42*darkness+cover*.18;
+    // Normalized camera response: modest physical exposure compensation at
+    // blue hour/night, not an unbounded auto-brightening or contrast gimmick.
+    renderer.toneMappingExposure=.98*Math.pow(2,evening*.08+darkness*1.15);
+    materials.lamp.emissiveIntensity=.55+1.56*darkness+cover*.23;
+    materials.windowLit.emissiveIntensity=.31+1.10*darkness+cover*.14;
     materials.water.color.setHex(region==='shanghai'?0x48554a:region==='seoul'?0x455a52:0x3c514f);
     fxU.wind.value=rg.wind*(1+rainRate*.9+snowRate*.3);
     renderer.setClearColor(scene.fog.color);
@@ -254,9 +287,6 @@ export function createGraphics(canvas) {
     const raw=Number.isFinite(dt)?clamp(dt,0,1):0;
     if(quality==='low'&&!economy.active&&economy.sample(raw))enterEconomy();
     replay=false;stillFrame=raw===0;const step=Math.min(.12,raw);age+=step;fxU.clock.value=age;
-    if(sun.castShadow && (step===0||age-lastShadow>(quality==='ultra'?.065:quality==='high'?.095:quality==='low'?.31:.16))){
-      renderer.shadowMap.needsUpdate=true;lastShadow=age;
-    }
     const trg=WET[weather], f=1-Math.exp(-step*.91), g=1-Math.exp(-step*(weather==='rain'?.7:.18));
     rainRate+=(trg[0]-rainRate)*f;snowRate+=(trg[1]-snowRate)*f;haze+=(trg[2]-haze)*f;cover+=(trg[3]-cover)*f;
     wetness+=((trg[0]+trg[1]*.18)-wetness)*g;
@@ -264,6 +294,7 @@ export function createGraphics(canvas) {
     rain.visible=rainRate>.012;snow.visible=snowRate>.012;
     envTick+=step;if(envTick>=.12){relight();envTick=0;}
     practicals.update(age,step,camera,skyU.daylight.value,cover);
+    streetIrradiance.update(camera,practicals.sources,practicals.revision,skyU.daylight.value,streetSupported?quality:'low',economy.active,occlusionQuery);
     // Snap the shadow focus in *light space* rather than world axes to keep
     // stationary geometry from crawling across shadow texels during movement.
     const focus=playerPosition||camera.position;
@@ -275,6 +306,10 @@ export function createGraphics(canvas) {
     sun.target.position.copy(follow);
     // At night the lighting key follows the moon, on the opposite hemisphere.
     sun.position.copy(follow).addScaledVector(l,l.y<-.025?-75:75);sun.position.y=Math.max(sun.position.y,follow.y+6);
+    currentDirection.copy(sun.position).sub(follow).normalize();
+    if(sun.castShadow&&shadowDue({quality,still:stillFrame,elapsed:age-lastShadow,distance:shadowFocus.distanceTo(follow),solarDot:shadowDirection.dot(currentDirection),frameSeconds:frameAvg})){
+      renderer.shadowMap.needsUpdate=true;lastShadow=age;shadowFocus.copy(follow);shadowDirection.copy(currentDirection);
+    }
     // Hysteresis: ignore initialization stalls and dropped/background frames;
     // lower drawing resolution before destabilizing simulation or world LOD.
     if(raw>0 && frames>2){frameAvg+=(raw-frameAvg)*.065;stable+=Math.min(raw,.25);}
@@ -287,14 +322,15 @@ export function createGraphics(canvas) {
   // pass does not depend on a duplicated generation seed or cell layout.
   const lastPhotoView=new T.Matrix4(),lastPhotoProjection=new T.Matrix4();
   const lastRefPos=new T.Vector3(Infinity,0,0),lastRefAim=new T.Quaternion();
-  const mirrorCam=new T.PerspectiveCamera(),look=new T.Vector3(),plane=new T.Plane(),surfacePlane=new T.Plane();
+  const mirrorCam=new T.PerspectiveCamera(),look=new T.Vector3(),viewRay=new T.Vector3(),plane=new T.Plane(),surfacePlane=new T.Plane();
   const downRay=new T.Raycaster(),hits=[],point=new T.Vector3(),faceNormal=new T.Vector3(),normalMat=new T.Matrix3();
   downRay.ray.direction.set(0,-1,0);
   const ce=new T.Vector4(), corner=new T.Vector4(), invProj=new T.Matrix4(), bounds=new T.Box3();
   let ao=null, aoActive=false, mainCalls=0, mainTris=0, rt=null, hasPlane=false, surveyAt=-1, mirrorAt=-1, reflectionDraws=0;
   function mirrorPass() {
     reflectionDraws=0;
-    if((quality!=='ultra'&&quality!=='high')||camera.position.y<.3) {
+    camera.getWorldDirection(viewRay);
+    if((quality!=='ultra'&&quality!=='high')||camera.position.y<.3||viewRay.y>Math.sin(camera.fov*.008726646)+.06) {
       fxU.riverGain.value=0;surveyAt=-1;return;
     }
     if(!stillFrame&&frameAvg>(fxU.riverGain.value>0?1/23:1/32)){
@@ -332,11 +368,16 @@ export function createGraphics(canvas) {
       });
     }
     if(!hasPlane||surfacePlane.distanceToPoint(camera.position)<.15){fxU.riverGain.value=0;return;}
-    const interval=frameAvg>1/42?.23:.14;
-    const moved=lastRefPos.distanceToSquared(camera.position)>.45||Math.abs(lastRefAim.dot(camera.quaternion))<.993;
+    const interval=mirrorCadence(quality,frameAvg);
+    const cameraDelta=lastRefPos.distanceToSquared(camera.position),aimSimilarity=Math.abs(lastRefAim.dot(camera.quaternion));
+    const moved=cameraDelta>.45||aimSimilarity<.993;
     const n=surfacePlane.normal,oldPlane=fxU.mirrorPlane.value;
     const movedPlane=Math.abs(n.x-oldPlane.x)+Math.abs(n.y-oldPlane.y)+Math.abs(n.z-oldPlane.z)>.015||Math.abs(surfacePlane.constant-oldPlane.w)>.045;
-    if(rt&&!stillFrame&&!moved&&!movedPlane&&age-mirrorAt<interval&&fxU.riverGain.value>0)return;
+    if(rt&&!stillFrame&&age-mirrorAt<interval){
+      if(movedPlane||cameraDelta>1.7||aimSimilarity<.982)fxU.riverGain.value*=.60;
+      return;
+    }
+    if(rt&&!stillFrame&&!moved&&!movedPlane&&age-mirrorAt<interval*2.1&&fxU.riverGain.value>0)return;
     const desiredW=Math.min(quality==='ultra'?528:396,Math.max(256,Math.round(canvas.width*.45))),desiredH=Math.max(128,Math.min(420,Math.round(desiredW/camera.aspect)));
     if(!rt){rt=new T.WebGLRenderTarget(desiredW,desiredH,{type:floatRT?T.HalfFloatType:T.UnsignedByteType,
       minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,stencilBuffer:false});
@@ -351,7 +392,7 @@ export function createGraphics(canvas) {
     // Limit the *reflected* district's depth budget. Mirror UV projection is
     // unchanged; the horizon is supplied by the roughness-filtered sky.
     mirrorCam.fov=camera.fov;mirrorCam.aspect=camera.aspect;mirrorCam.zoom=camera.zoom;
-    mirrorCam.near=camera.near;mirrorCam.far=Math.min(camera.far,wetness>.15?115:200);mirrorCam.updateProjectionMatrix();
+    mirrorCam.near=camera.near;mirrorCam.far=Math.min(camera.far,wetness>.15?(quality==='ultra'?122:83):(quality==='ultra'?190:140));mirrorCam.updateProjectionMatrix();
     // Lengyel's oblique near plane: reject geometry below the reflective
     // surface without changing material defines for the normal scene pass.
     plane.copy(surfacePlane);plane.constant-=.015;
@@ -372,7 +413,7 @@ export function createGraphics(canvas) {
     fxU.riverTexture.value=null;fxU.riverGain.value=0;materials.water.visible=false;
     rain.visible=false;snow.visible=false;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;
     try {
-      renderer.setRenderTarget(rt);renderer.render(scene,mirrorCam);reflectionDraws=renderer.info.render.calls;
+      renderer.setRenderTarget(rt);renderer.render(scene,mirrorCam);reflectionDraws=renderer.info.render.calls;reflectionRefreshes++;
     } finally {
       renderer.setRenderTarget(prev);renderer.shadowMap.autoUpdate=shadowAuto;renderer.shadowMap.needsUpdate=shadowUpdate;
       materials.water.visible=waterVisible;rain.visible=showRain;snow.visible=showSnow;
@@ -381,8 +422,9 @@ export function createGraphics(canvas) {
   }
   function render(){
     if(disposed)return;
-    replay=false;applyEnvironment();
+    replay=false;streetIrradiance.prepare(scene,age,streetSupported?quality:'low',stillFrame);applyEnvironment();
     mirrorPass();
+    if(sun.castShadow&&renderer.shadowMap.needsUpdate)shadowRefreshes++;
     // Hysteresis avoids reallocating/switching paths every other frame. The
     // depth-LDR fallback is the single-pass lit scene, not a blank stage.
     aoActive=(quality==='ultra'||quality==='high')&&floatRT&&renderer.capabilities.isWebGL2&&
@@ -397,8 +439,8 @@ export function createGraphics(canvas) {
       ao.uniforms.keyTint.value.copy(sun.color);
       ao.uniforms.airTint.value.copy(skyRig.horizonAway||scene.fog.color);
       ao.uniforms.airToward.value.copy(skyRig.horizonToward||scene.fog.color);
-      ao.uniforms.airDensity.value=REGION[region].fog*(.70+2.20*haze);
-      ao.uniforms.heightFalloff.value=.046+haze*.036;
+      ao.uniforms.airDensity.value=REGION[region].fog*(.43+2.12*haze);
+      ao.uniforms.heightFalloff.value=.035+haze*.041;
       ao.uniforms.daylight.value=skyU.daylight.value;ao.uniforms.cloud.value=cover;
       const dest=renderer.getRenderTarget(),fogDensity=scene.fog.density;
       // High/Ultra aerial perspective is resolved exactly once from depth.
@@ -421,15 +463,15 @@ export function createGraphics(canvas) {
     if(!lastPhotoView.equals(camera.matrixWorld)||!lastPhotoProjection.equals(camera.projectionMatrix))return false;
     ao.present(renderer);return true;
   }
-  function stats(){return {photographicSky:skyRig.loaded,skyCaptures:skyRig.count,practicals:practicals.count,quality,region,weather,hour,frames,drawCalls:mainCalls+reflectionDraws,obscurance:aoActive,reflectionActive:fxU.riverGain.value>0,reflectionDraws,triangles:mainTris,
+  function stats(){return {photographicSky:skyRig.loaded,skyCaptures:skyRig.count,practicals:practicals.count,quality,region,weather,hour,frames,drawCalls:mainCalls+reflectionDraws,obscurance:aoActive,reflectionActive:fxU.riverGain.value>0,reflectionDraws,reflectionRefreshes,shadowRefreshes,probeRebuilds:skyRig.captures,triangles:mainTris,
     textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries,frameMs:Math.round(frameAvg*10000)/10,
     pixelRatio:bufferRatio,bufferWidth:canvas.width,bufferHeight:canvas.height,webgl2:renderer.capabilities.isWebGL2,
-    probe:!economy.active&&!!skyRig.texture,irradianceMode:shLight.visible?(economy.active?'SH9 / diffuse economy':'SH9 / selective specular'):'full material IBL',shadowSize:sun.castShadow?sun.shadow.mapSize.x:0,shadowFilter:sun.shadow.radius>1.1?'contact-hardening':'PCFSoft',wetness,
-    economyActive:economy.active,economySamples:economy.samples,assetKit:kit.stats?.(),indirectPixels:aoActive?ao.indirect.width*ao.indirect.height:0,localProbe:(quality==='high'||quality==='ultra')&&!!localProfile?.count,probeOccluders:localProfile?.count||0,skyOpenness:localProfile?+localProfile.openness.toFixed(3):null};}
+    probe:!economy.active&&!!skyRig.texture,irradianceMode:shLight.visible?(economy.active?'SH9 / diffuse economy':'SH9 / selective specular'):'full material IBL',shadowSize:sun.castShadow?sun.shadow.mapSize.x:0,shadowFilter:!sun.castShadow?'diffuse / no directional key':sun.shadow.radius>1.1?'contact-hardening':'PCFSoft',wetness,rainLevel:rainRate,snowLevel:snowRate,cloudCover:cover,skyDaylight:skyU.daylight.value,
+    economyActive:economy.active,economySamples:economy.samples,streetIrradiance:streetIrradiance.stats(),assetKit:kit.stats?.(),indirectPixels:aoActive?ao.indirect.width*ao.indirect.height:0,localProbe:(quality==='high'||quality==='ultra')&&!!localProfile?.count,probeOccluders:localProfile?.count||0,skyOpenness:localProfile?+localProfile.openness.toFixed(3):null};}
   function dispose(){
     if(disposed)return;disposed=true;
     for(const obj of [rain,snow]){obj.geometry.dispose();obj.material.dispose();scene.remove(obj);}
-    scene.remove(sky,shLight,hemi,sun,sun.target);skyRig.dispose();practicals.dispose();kit.dispose();scene.environment=null;fxU.riverTexture.value=null;ao?.dispose();rt?.dispose();field.dispose();
+    scene.remove(sky,shLight,hemi,sun,sun.target);skyRig.dispose();practicals.dispose();streetIrradiance.dispose();kit.dispose();scene.environment=null;fxU.riverTexture.value=null;ao?.dispose();rt?.dispose();field.dispose();
     for(const m of Object.values(materials))m.dispose();sun.shadow.dispose();renderer.dispose();releaseSolarPenumbra();
   }
   setQuality('high');relight();update(0,camera.position);
