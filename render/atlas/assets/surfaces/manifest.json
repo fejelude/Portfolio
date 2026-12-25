@@ -425,6 +425,91 @@
           "originSHA256": "27a307c700d868355161263f35db537bc449b3a9a51a56e26b27302cbd2fbad2"
         }
       }
+    },
+    "settPavers": {
+      "name": "Cobblestone 05",
+      "source": "https://polyhaven.com/a/cobblestone_05",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/license",
+      "spanMeters": [
+        2.4,
+        2.4
+      ],
+      "maps": {
+        "color": {
+          "file": "settPavers-color.webp",
+          "pixels": 1024,
+          "bytes": 197738,
+          "sha256": "9c30b12c50117527db9062bdf56ea31c8e0348a258d051cf7d225b6963b61755",
+          "originURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_05/cobblestone_05_diff_1k.jpg",
+          "originMD5": "9cbe7baeaf12c82af5be59340100c4e7",
+          "originSHA256": "57e2ccbca6afbd468a217f2413d37d08ce953b2ff696b891cc2866027c5701e7"
+        },
+        "normal": {
+          "file": "settPavers-normal.jpg",
+          "pixels": 512,
+          "bytes": 107356,
+          "sha256": "35f496b95ed05847fc764cb2b816b8ade2e6a4a4904eed5783621df9b94a11d0",
+          "originURL": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cobblestone_05/cobblestone_05_nor_gl_1k.png",
+          "originMD5": "6acb7f2d1e50de25280afd209e7e7d68",
+          "originSHA256": "5b14d0fecea0e7960cbaa3020b240bc6d6ee2e827086806a275a9434f55d0a51"
+        },
+        "arm": {
+          "file": "settPavers-arm.webp",
+          "pixels": 512,
+          "bytes": 139980,
+          "sha256": "637a2fb325d00cec2ed0637b042859c9b5de2f9b3dafb520448ae273691949e8",
+          "originURL": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/cobblestone_05/cobblestone_05_arm_1k.png",
+          "originMD5": "8b67f1269699391d09de11444d95a75c",
+          "originSHA256": "15425b72be297b73921c6452554f11212c604829d049837b446768c3e9ff8b8a"
+        }
+      }
+    },
+    "darkBrick": {
+      "name": "Dark Brick Wall",
+      "source": "https://polyhaven.com/a/dark_brick_wall",
+      "authors": {
+        "Dario Barresi": "Processing",
+        "Dimitrios Savva": "Photography"
+      },
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/license",
+      "spanMeters": [
+        1.05,
+        1.05
+      ],
+      "maps": {
+        "color": {
+          "file": "darkBrick-color.webp",
+          "pixels": 1024,
+          "bytes": 260838,
+          "sha256": "38f5bc9fb63c9d3bd0a5b95859b064824ba99a967f25f7d5b61070887ad97882",
+          "originURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_brick_wall/dark_brick_wall_diff_1k.jpg",
+          "originMD5": "b1e82a72dddf31ae97c3b0b8fab0e690",
+          "originSHA256": "5ec2718d497fadae9492d0b6977a1de3f0867c9ccbf65a835f9bbe48d632a228"
+        },
+        "normal": {
+          "file": "darkBrick-normal.jpg",
+          "pixels": 512,
+          "bytes": 242035,
+          "sha256": "5ab4e542031c42c569acc52e334b746310a87c7761a2db5d4e581d406a66408d",
+          "originURL": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dark_brick_wall/dark_brick_wall_nor_gl_1k.png",
+          "originMD5": "1c76d0e2ae8c6d288d12ae407219742d",
+          "originSHA256": "fea4334c535ed4ca764a2b6640641dd4fa93d94917f9687f05f89fa97a837bd2"
+        },
+        "arm": {
+          "file": "darkBrick-arm.webp",
+          "pixels": 512,
+          "bytes": 164836,
+          "sha256": "d2d4f6681021c23887fd651d59871e3e51fad968d0a8cfec973db09ebd41c7f4",
+          "originURL": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dark_brick_wall/dark_brick_wall_arm_1k.png",
+          "originMD5": "a07668aa034a0672286b258cc863624c",
+          "originSHA256": "f3b88a6876d7a0e67b52ae7dd1a87f7d8b4bd9ec8aa0b30fcf2e545dd8d14a03"
+        }
+      }
     }
   }
 }

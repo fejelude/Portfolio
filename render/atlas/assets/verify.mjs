@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {SURFACE_LIBRARY} from '../asset-loader.mjs';
+import {LEVELS} from './levels.mjs';
 const file=path=>readFile(new URL(path,import.meta.url));
 const json=async path=>JSON.parse(await file(path));
 let count=0,bytes=0;
@@ -12,6 +13,8 @@ async function verify(path,{sha256,bytes:length}){
   if(length!==undefined)assert.equal(data.length,length,path+' size');count++;bytes+=data.length;return data;
 }
 const {files}=await json('./integrity.json');
+const master=files.filter(f=>!f.source),variants=files.filter(f=>f.source),byPath=new Map(files.map(f=>[f.path,f]));
+assert.equal(byPath.size,files.length);
 for(const entry of files){const data=await file('./'+entry.path);assert.equal(createHash('sha256').update(data).digest('hex'),entry.sha256,entry.path+' master digest');assert.equal(data.length,entry.bytes,entry.path+' master size');}
 const {materials}=await json('./surfaces/manifest.json');
 assert.deepEqual(Object.keys(SURFACE_LIBRARY).sort(),Object.keys(materials).sort());
@@ -42,5 +45,22 @@ for(const n of elevations){const jpg=await file('./storefronts/'+n),mask=await f
   assert.equal(jpg.readUInt16BE(),0xffd8,n+' JPEG signature');assert.equal(mask.toString('ascii',1,4),'PNG',n+' mask signature');
   count+=2;bytes+=jpg.length+mask.length;
 }
-assert.equal(elevations.length,8);assert.equal(count,files.length);
-console.log('ATLAS: verified '+count+' local runtime files ('+bytes.toLocaleString('en-US')+' bytes); 10 PBR sets, 2 props, 2 branchlets, 8 architectural elevations.');
+assert.equal(elevations.length,12);assert.equal(count,master.length);
+const insets=await json('./storefronts/inset-provenance.json');
+for(const group of Object.values(insets.outputs))for(const [name,hash] of Object.entries(group))
+  assert.equal(byPath.get('storefronts/'+name).sha256,hash);
+for(const v of variants){
+  const src=byPath.get(v.source);assert.ok(src&&!src.source);
+  assert.equal(v.sourceSHA256,src.sha256);assert.ok(v.sizePx.every((n,i)=>n<=src.sizePx[i]));
+  assert.ok(Object.values(LEVELS[v.source]).includes(v.path));await verify('./'+v.path,v);
+}
+for(const [src,levels] of Object.entries(LEVELS))for(const [name,path] of Object.entries(levels)){
+  const v=byPath.get(path);assert.equal(v.source,src);const data=/-normal\.|-arm\.|-orm\./.test(src),cap=name==='low'&&(data||src.startsWith('storefronts/'))?256:512;assert.ok(v.sizePx.every(n=>n<=cap));
+}
+assert.equal(count,files.length);
+for(const level of ['low','medium','high']){
+  const chosen=master.map(m=>byPath.get(LEVELS[m.path]?.[level]||m.path));
+  const total=chosen.reduce((sum,m)=>sum+m.bytes,0),est=chosen.reduce((sum,m)=>sum+(m.sizePx?Math.ceil(m.sizePx[0]*m.sizePx[1]*4*4/3):0),0);
+  console.log(level+': all-assets encoded '+total.toLocaleString('en-US')+' bytes; estimated RGBA mip chain '+(est/2**20).toFixed(2)+' MiB');
+}
+console.log('ATLAS: verified '+count+' local runtime files ('+bytes.toLocaleString('en-US')+' bytes); '+Object.keys(materials).length+' PBR sets, 2 props, 2 branchlets, '+elevations.length+' elevation/inset artworks, '+variants.length+' offline mip-source variants.');

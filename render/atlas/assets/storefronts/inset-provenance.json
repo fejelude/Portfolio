@@ -1,0 +1,22 @@
+{
+  "provenance": "ATLAS original generated material art, generated using OpenAI ImageGen; four orthographic fictional interior shelf apertures, cropped 2x2 atlas. No source photos or stock textures. Not a photogrammetric scene; artwork includes baked shading. Neutral matte ORM estimates (AO 1, roughness .792, metalness 0), not measured reflectance. Intended only at the back of a real recessed shop bay, never over a glass facade, a skybox or full street.",
+  "atlasSHA256": "73c28295a5586d42a28bb4ae21de16dc1de3ebfbd3eac4adf498308732b69432",
+  "outputs": {
+    "tokyo-electronics": {
+      "tokyo-electronics.jpg": "1e7bc70dcd76ae961d1b79a076e8a5763472bb1b0891fa6efc3ed4ddc24682e7",
+      "tokyo-electronics-orm.png": "d35c1a4de1b15c92bfd0b54502f36ace31e02662ab4a9ea411534ceec8961b22"
+    },
+    "shanghai-artcafe": {
+      "shanghai-artcafe.jpg": "01878cefd4256c105c34fb085bab475124d8591159d7a2b18b94f9d2b96faa7a",
+      "shanghai-artcafe-orm.png": "d35c1a4de1b15c92bfd0b54502f36ace31e02662ab4a9ea411534ceec8961b22"
+    },
+    "seoul-ceramics": {
+      "seoul-ceramics.jpg": "13e0d3fe606f73e68548f42c231f50c61d74a602c645a783ca002c92597fd8f2",
+      "seoul-ceramics-orm.png": "d35c1a4de1b15c92bfd0b54502f36ace31e02662ab4a9ea411534ceec8961b22"
+    },
+    "service-kiosk": {
+      "service-kiosk.jpg": "ef98877f26bfa4811856e305937124609bac02a1a0ac85af3cb04b05e367e4c6",
+      "service-kiosk-orm.png": "d35c1a4de1b15c92bfd0b54502f36ace31e02662ab4a9ea411534ceec8961b22"
+    }
+  }
+}

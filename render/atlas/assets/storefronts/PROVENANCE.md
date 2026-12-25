@@ -7,3 +7,7 @@ Original UV-oriented material art generated specifically for this project using 
 - seoul-hanok-cafe.jpg
 
 A second original ImageGen 2×2 upper-storey facade atlas was cropped into tokyo-upper (two floors, storefront cropped away; map to ~1.4:1 aspect), shanghai-upper (three floors of historic brick), seoul-upper (three floors with balconies) and curtainwall-upper (three modern office floors). The companion masks, again, are artist estimates rather than measured reflectance. These maps are fictional facade elevations, not real scans; use as surface inputs on properly proportioned meshes with three-dimensional projecting details.
+
+### Additional recessed display artworks
+
+ATLAS-specific original OpenAI ImageGen interiors: `tokyo-electronics` (repair shelves), `shanghai-artcafe` (cups, linens and books), `seoul-ceramics` (handmade earthenware), `service-kiosk` (basket, pantry and book shelving). Whole square UV extent. These are recessed **interior backgrounds** without glazing, used behind 3D frames and real fixtures. No names, real photographs, or externally sourced brands were used. Neutral matte companion ARM maps are artist estimates (no metallic pixels). See `inset-provenance.json` for the source atlas digest and shipped crop/mask hashes.
