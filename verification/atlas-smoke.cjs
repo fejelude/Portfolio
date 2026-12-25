@@ -59,12 +59,10 @@ async function menu(page){
   if(!await page.locator('#console').isVisible()) await page.locator('#field-menu').click();
 }
 async function resume(page){
-  if(await page.locator('#console').isVisible()){
-    await page.locator('#resume').click();
-    // Dialog close fires asynchronously. Sending a key before the application
-    // has returned keyboard focus to the field can lose the first press.
-    await wait(page,()=>!window.__atlasSnapshot().paused&&document.activeElement===document.querySelector('#view'));
-  }
+  if(await page.locator('#console').isVisible())await page.locator('#resume').click();
+  // Dialog close fires asynchronously, including mode selection that has
+  // already hidden the dialog. Wait for the actual field/focus before input.
+  await wait(page,()=>!window.__atlasSnapshot().paused&&document.activeElement===document.querySelector('#view'));
 }
 async function captureWorld(page,name){
   // Pause through the real field desk before capturing; continuous rendering
@@ -73,10 +71,9 @@ async function captureWorld(page,name){
   await menu(page);
   await wait(page,()=>{const s=window.__atlasSnapshot();return !s.qualityPending&&s.world.pendingChunks===0;},undefined,90000);
   assert.ok(await page.locator('#capture').isEnabled());
-  const pending=page.waitForEvent('download',{timeout:90000});
-  await page.locator('#capture').click();
-  const photo=await pending;
+  const {photo,autoDownload}=await downloadFrame(page,'capture','capture-download');
   const png=await readFile(await photo.path());
+  log('Native field desk PNG',{name,autoDownload,retainedLink:true,bytes:png.length});
   assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);
   assert.ok(png.length>4000,'scene PNG should contain nontrivial pixel content');
   await writeFile(path.join(out,label(name)+'.png'),png);
@@ -102,6 +99,36 @@ async function captureWorld(page,name){
     assert.ok(blackShare<.07,'unexpected black material across lit paving: '+blackShare);
   }
   await resume(page);
+}
+// Encoding can finish after transient user activation expires. Validate the
+// retained download link as well as the browser's auto attempt; the fallback
+// is a visible user action, not a direct canvas read.
+async function downloadFrame(page,saveId='photo-save',linkId='photo-download'){
+  let automatic=null;const handle=photo=>{automatic=photo;};
+  page.on('download',handle);
+  const save=page.locator('#'+saveId),link=page.locator('#'+linkId);
+  try{
+    assert.ok(await save.isEnabled(),'settled photo save is enabled');
+    const previous=await link.getAttribute('href');
+    await save.click();
+    await wait(page,({linkId,previous})=>{
+      const a=document.getElementById(linkId),href=a?.getAttribute('href');
+      return a&&!a.hidden&&href?.startsWith('blob:')&&href!==previous;
+    },{linkId,previous},90000);
+    await link.waitFor({state:'visible',timeout:90000});
+    const href=await link.getAttribute('href');
+    assert.ok(href.startsWith('blob:')&&href!==previous,'new native PNG has a fresh retained Blob URL');
+    assert.ok(await save.isEnabled(),'encoding returns the Save frame button to usable state');
+    const autoDownload=!!automatic;
+    const [manual]=await Promise.all([page.waitForEvent('download',{timeout:60000}),link.click()]);
+    return {photo:manual,autoDownload};
+  }catch(error){
+    console.error('Capture UI before fallback failure',await page.evaluate(({saveId,linkId})=>{
+      const b=document.getElementById(saveId),a=document.getElementById(linkId);
+      return {button:b?.textContent,disabled:b?.disabled,linkHidden:a?.hidden,linkHref:a?.getAttribute('href'),note:document.querySelector('#field-note')?.textContent,state:window.__atlasSnapshot()};
+    },{saveId,linkId}).catch(()=>null));
+    throw error;
+  }finally{page.off('download',handle);}
 }
 // Release evidence: use the actual game controls and unmodified canvas pixels.
 // Unlike the input smoke journey (Low, adaptive resolution), this waits for all
@@ -741,13 +768,11 @@ async function play(browser,origin,touch){
             assert.ok(!await page.locator('#observe').isVisible(),'observations hidden in photography');
           }
           await wait(page,()=>{const s=window.__atlasSnapshot();return !s.qualityPending&&s.world.pendingChunks===0;},undefined,90000);
-          const downloaded=page.waitForEvent('download',{timeout:90000});
-          await page.locator('#photo-save').click();
-          const photo=await downloaded;
+          const {photo,autoDownload}=await downloadFrame(page);
           assert.ok(/^atlas-tokyo-.+\.png$/.test(photo.suggestedFilename()));
           const png=await readFile(await photo.path());
           assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);
-          assert.ok(png.length>4000,'photo export is not an empty image');log('Native PNG photo export',{size:png.length});
+          assert.ok(png.length>4000,'photo export is not an empty image');log('Native PNG photo export',{size:png.length,autoDownload,retainedLink:true});
           await page.locator('#photo-exit').click();
         }
       }
@@ -792,9 +817,7 @@ async function play(browser,origin,touch){
       assert.equal(after.fieldGuide?.travelled,photoStart.fieldGuide?.travelled,'photo adjustments do not add expedition distance');
       await wait(page,()=>{const s=window.__atlasSnapshot();return !s.qualityPending&&s.world.pendingChunks===0;},undefined,90000);
       const beforeSave=await snap(page);
-      const downloading=page.waitForEvent('download',{timeout:90000});
-      await page.locator('#photo-save').click();
-      const photo=await downloading,png=await readFile(await photo.path());
+      const {photo,autoDownload}=await downloadFrame(page),png=await readFile(await photo.path());
       assert.ok(/^atlas-tokyo-.+\.png$/.test(photo.suggestedFilename()));
       assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);assert.ok(png.length>4000);
       const dimensions=[png.readUInt32BE(16),png.readUInt32BE(20)],current=(await snap(page)).graphics;
@@ -804,7 +827,7 @@ async function play(browser,origin,touch){
       const observed=[beforeSave.graphics,current].some(g=>g.bufferWidth===dimensions[0]&&g.bufferHeight===dimensions[1]);
       assert.ok(observed||Math.abs(dimensions[0]/dimensions[1]-beforeSave.graphics.bufferWidth/beforeSave.graphics.bufferHeight)<.02,'native canvas aspect');
       await page.locator('#photo-exit').click();await wait(page,()=>window.__atlasSnapshot().mode==='third');
-      log('Touch photo Reposition moved on the actual terrain then hid controls and saved canvas PNG',{distance:distance(photoStart.position,after.position),bytes:png.length});
+      log('Touch photo Reposition moved on the actual terrain then hid controls and saved canvas PNG',{distance:distance(photoStart.position,after.position),bytes:png.length,autoDownload,retainedLink:true});
     }
     log('Input + live rendered surface',{engine,name,travelled});
     if(!touch){
