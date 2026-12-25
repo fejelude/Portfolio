@@ -113,3 +113,9 @@ kbd{font:600 .62rem var(--mono);opacity:.8;display:inline-block;padding:1px 3px;
 
 /* Keep the sound level available without requiring ambience to be enabled. */
 .sound-volume{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px;font-size:.78rem;font-weight:650;margin-top:12px;color:var(--soft)}.sound-volume input{grid-column:1/-1;width:100%;accent-color:var(--ink);padding:0}.sound-volume output{font-family:var(--mono);font-weight:500}
+
+/* The canvas export never contains HUD controls. Touch photographers can
+   explicitly re-enable their movement pad, then clear the composition UI. */
+#photo-compose{display:none}#photo-bar{flex-wrap:wrap;gap:6px}#photo-bar .capture-link{pointer-events:auto;background:#172622e8}
+@media(pointer:coarse),(any-pointer:coarse){#photo-compose{display:inline-block}.is-photo.photo-compose #touch-controls{display:flex!important;bottom:max(88px,calc(env(safe-area-inset-bottom) + 76px))}.is-photo #photo-bar button{padding:.4rem .55rem;font-size:.76rem}.is-photo.photo-compose #field-note{bottom:max(220px,calc(env(safe-area-inset-bottom) + 208px))}}
+@media(max-height:490px) and (orientation:landscape) and (any-pointer:coarse){.is-photo.photo-compose #touch-controls{bottom:max(62px,calc(env(safe-area-inset-bottom) + 50px))}}

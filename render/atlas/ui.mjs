@@ -27,7 +27,7 @@ export function createUI(callbacks={}){
   const text=(node,value)=>{const s=String(value);if(node.textContent!==s)node.textContent=s;};
   let phase='desk', started=false, region='tokyo', character='signature', seed=20261225, activeMode='third', lastMode='third', audio=false, loading=false;
   let waypoint=null,journalSignature='',observationSignature='',placeSignature='', noticeSignature='', selectedRegion='tokyo', paused=false, pad=null, drag=null, boost=false;
-  let chartOpen=false,lookSpeed=1,lastState={},captureStatus='idle',audioBusy=false;
+  let chartOpen=false,lookSpeed=1,lastState={},captureStatus='idle',audioBusy=false,photoCompose=false;
   let mx=0,mz=0,dx=0,dy=0,frameX=performance.now(),frameY=frameX;
   let jumpHeld=false,jumpQueued=false;
   const keys=new Set(), input={moveX:0,moveZ:0,sprint:false,down:false};
@@ -73,7 +73,7 @@ export function createUI(callbacks={}){
   }
   function modeView(mode){
     if(!MODES[mode])return;
-    activeMode=mode;$('mode').value=mode;$('hud').classList.toggle('is-photo',mode==='photo');$('field-chart').hidden=!chartOpen||mode==='photo';$('photo-bar').hidden=mode!=='photo';
+    activeMode=mode;if(mode!=='photo'){photoCompose=false;$('hud').classList.remove('photo-compose');$('photo-compose').setAttribute('aria-pressed','false');text($('photo-compose'),'Reposition');}$('mode').value=mode;$('hud').classList.toggle('is-photo',mode==='photo');$('field-chart').hidden=!chartOpen||mode==='photo';$('photo-bar').hidden=mode!=='photo';
     $('descend').hidden=mode!=='free';text($('jump'),mode==='free'?'Rise':'Jump');text($('mode-readout'),MODES[mode].toUpperCase());
   }
   const setMode=mode=>{if(mode==='photo'&&activeMode!=='photo')lastMode=activeMode;modeView(mode);call('onMode',mode);};
@@ -139,7 +139,7 @@ export function createUI(callbacks={}){
   on($('weather'),'change',e=>call('onWeather',e.target.value));on($('quality'),'change',e=>call('onQuality',e.target.value));
   on($('hour'),'input',e=>{const n=Number(e.target.value);text($('hour-value'),timeText(n));call('onTime',n);});
   on($('reset'),'click',()=>{call('onReset');consolePanel.close();});on($('capture'),'click',()=>call('onCapture'));
-  on($('photo-save'),'click',e=>{call('onCapture');if(e.detail>0)canvas.focus({preventScroll:true});});on($('photo-exit'),'click',()=>{setMode(lastMode);canvas.focus();});
+  on($('photo-save'),'click',e=>{call('onCapture');if(e.detail>0)canvas.focus({preventScroll:true});});on($('photo-compose'),'click',()=>{if(activeMode!=='photo')return;photoCompose=!photoCompose;$('hud').classList.toggle('photo-compose',photoCompose);$('photo-compose').setAttribute('aria-pressed',String(photoCompose));text($('photo-compose'),photoCompose?'Hide controls':'Reposition');clear();canvas.focus({preventScroll:true});});on($('photo-exit'),'click',()=>{setMode(lastMode);canvas.focus();});
   on($('audio'),'click',async()=>{if(audioBusy)return;audioBusy=true;$('audio').disabled=true;const next=!audio;try{const result=await call('onAudio',next);audio=typeof result==='boolean'?result:next;text($('audio'),audio?'Mute ambience':'Enable ambience');$('audio').setAttribute('aria-pressed',String(audio));}catch{announce('Audio is unavailable on this device.');}finally{audioBusy=false;$('audio').disabled=false;}});
   on($('ambience-volume'),'input',e=>{const n=clamp(Number(e.target.value)||0,0,1);text($('volume-value'),Math.round(n*100)+'%');call('onVolume',n);});
   on(window,'keydown',e=>{
