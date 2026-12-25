@@ -181,8 +181,11 @@ function batchBuilder(worldGroup,geo,mats){
   }
   function poly(mat,vertices,upward=false,double=false){
     if(vertices.length<3)return;let b=surfaces.get(mat);if(!b){b={v:[],uv:[],i:[]};surfaces.set(mat,b);}
-    const first=b.v.length/3,a=vertices[0],q=vertices[1],r=vertices[2];
-    const cross=(q[2]-a[2])*(r[0]-a[0])-(q[0]-a[0])*(r[2]-a[2]),rev=upward&&cross<0;
+    const first=b.v.length/3,a=vertices[0];let normalY=0;
+    // At tapered ends the first fan triangle can be degenerate, while the
+    // other is not. Accumulate the polygon's oriented horizontal area.
+    for(let j=1;j<vertices.length-1;j++){const q=vertices[j],r=vertices[j+1];normalY+=(q[2]-a[2])*(r[0]-a[0])-(q[0]-a[0])*(r[2]-a[2]);}
+    const rev=upward&&normalY<0;
     for(const p of vertices){b.v.push(...p);b.uv.push(p[0]/4.04,p[2]/4.04);}
     for(let j=1;j<vertices.length-1;j++){
       if(rev)b.i.push(first,first+j+1,first+j);else b.i.push(first,first+j,first+j+1);
@@ -818,18 +821,23 @@ function buildBlock(ctx,ix,iz,detail,lite=false,economy=false,focus=true){
         }
       };
     line(0,east);line(1,north);
-    if(detailNear&&isBridge(iz)){
+    if(detailNear){
       // Crosswalks remain aligned to the unobstructed intersection opening.
       // The old width is retained only where cars need to turn; narrow
       // local mid-block shoulders elsewhere reduce the asphalt desert.
-      for(let j=0;j<8;j++){
-        const v=-3.34+j*.94;
-        paint(ox+v,oz+5.36,.43,2.24);
-        paint(ox+5.36,oz+v,2.24,.43);
-      }
       const lane=(region==='tokyo'?-1:1)*2.06;
-      paint(ox+7.14,oz-lane,.23,2.66);
-      paint(ox+lane,oz+7.14,2.66,.23);
+      for(const side of [-1,1]){
+        for(let j=0;j<8;j++){
+          const v=-3.34+j*.94;
+          // Vertical traffic exists on every vertical road, even where the
+          // horizontal lane is a pedestrian-only cross-channel connection.
+          paint(ox+v,oz+side*5.36,.43,2.24);
+          if(isBridge(iz))paint(ox+side*5.36,oz+v,2.24,.43);
+        }
+        paint(ox+side*lane,oz+side*6.64,2.66,.23);
+        if(isBridge(iz))paint(ox+side*6.64,oz-side*lane,.23,2.66);
+      }
+
     }
     drawLamp(B,region,ox+5.7,oz+8,-1);drawLamp(B,region,ox+46.4,oz+41.4,1);
   }
@@ -877,9 +885,31 @@ function makeLife(scene,region,c,seed,geo,mats,blocked,getPlan,getAnchors,height
     vanShell=make(vehicle.vanShell,coats.body,18,true),vanGlass=make(vehicle.vanGlass,coats.cabin,18),
     wheels=make(vehicle.tire,coats.wheel,160),hubs=make(vehicle.rim,coats.rim,160),
     farWheels=make(cityLOD.tire,coats.wheel,160),farHubs=make(cityLOD.rim,coats.rim,160),
-    carShadows=make(geo.decal,mats.ao,180),lamp=make(geo.box,mats.glow,280),
+    lamp=make(geo.box,mats.glow,280),
     skin=make(crowdGeom.head,mats.neutral,100),limb=make(crowdGeom.limb,mats.neutral,360),cloth=make(crowdGeom.torso,mats.neutral,120,true);
-  carShadows.receiveShadow=false;
+  // A specific contact footprint for cars. Its squared, gently rounded
+  // core follows the underside rather than hiding entirely under the tyres.
+  // No black card: the per-vertex road-conforming surface has an alpha mask
+  // with fully transparent exterior, and never writes depth.
+  const padCount=148,padSize=64,padBytes=new Uint8Array(padSize*padSize*4);
+  for(let j=0;j<padSize;j++)for(let i=0;i<padSize;i++){
+    const u=(i+.5)/padSize*2-1,v=(j+.5)/padSize*2-1,q=(Math.abs(u)**4+Math.abs(v)**4)**.25,
+      t=clamp((q-.42)/.58,0,1),alpha=.70*(1-t*t*(3-2*t)),k=4*(j*padSize+i);
+    padBytes[k]=padBytes[k+1]=padBytes[k+2]=255;padBytes[k+3]=Math.round(alpha*255);
+  }
+  const padMap=new T.DataTexture(padBytes,padSize,padSize);padMap.needsUpdate=true;padMap.magFilter=T.LinearFilter;padMap.minFilter=T.LinearFilter;
+  const padMat=new T.MeshBasicMaterial({map:padMap,color:0x333b36,transparent:true,opacity:.92,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+  const padGeo=new T.BufferGeometry(),padPos=new Float32Array(padCount*9*3),padUV=new Float32Array(padCount*9*2),padIndices=[];
+  for(let p0=0;p0<padCount;p0++){
+    const b=p0*9;
+    for(let j=0;j<3;j++)for(let i=0;i<3;i++){
+      const q=b+j*3+i;padUV[q*2]=i*.5;padUV[q*2+1]=j*.5;
+      if(i<2&&j<2)padIndices.push(q,q+3,q+1,q+1,q+3,q+4);
+    }
+  }
+  const padBuffer=new T.BufferAttribute(padPos,3);padBuffer.setUsage(T.DynamicDrawUsage);padGeo.setAttribute('position',padBuffer);padGeo.setAttribute('uv',new T.BufferAttribute(padUV,2));padGeo.setIndex(padIndices);padGeo.setDrawRange(0,0);
+  const contactMesh=new T.Mesh(padGeo,padMat);contactMesh.name='Atlas · terrain-following tyre and underbody contact';contactMesh.frustumCulled=false;contactMesh.renderOrder=5;group.add(contactMesh);
+  let pads=0;
   // Close walkers receive true facial anatomy rather than blank spheres.
   // The shared CC0 character source is already local; one instanced face and
   // groom serve a maximum of four people (distant crowd retains a cheap LOD).
@@ -897,7 +927,7 @@ function makeLife(scene,region,c,seed,geo,mats,blocked,getPlan,getAnchors,height
   })()).then(status=>{portraitOK=!dead&&status.every(v=>v.status==='fulfilled');});
   const umbrellamat=new T.MeshStandardMaterial({color:0xffffff,roughness:.82,metalness:0,side:T.DoubleSide});
   const umbrella=make(crowdGeom.umbrella,umbrellamat,17,true);
-  const pending=[umbrella,faceNear,hairNear,mesh,body,cabin,roof,hatch,hatchRoof,crossover,crossRoof,sedTrim,hatTrim,crossTrim,headlamps,tailamps,vanShell,vanGlass,wheels,hubs,farWheels,farHubs,carShadows,lamp,skin,limb,cloth];for(const o of pending){o.count=0;o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count*3),3);o.instanceColor.setUsage(T.DynamicDrawUsage);}
+  const pending=[umbrella,faceNear,hairNear,mesh,body,cabin,roof,hatch,hatchRoof,crossover,crossRoof,sedTrim,hatTrim,crossTrim,headlamps,tailamps,vanShell,vanGlass,wheels,hubs,farWheels,farHubs,lamp,skin,limb,cloth];for(const o of pending){o.count=0;o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count*3),3);o.instanceColor.setUsage(T.DynamicDrawUsage);}
   const walkers=streetWalks(region,seed,blocked,getPlan,getAnchors),vehicles=[],actors=[];let trafficCount=0,pedestrianCount=0;
   const cached=new Map();function color(s){let col=cached.get(s);if(!col){col=new T.Color(s);cached.set(s,col);}return col;}
   function add(o,x,y,z,w,h,d,col,rx=0,ry=0,rz=0){
@@ -910,8 +940,13 @@ function makeLife(scene,region,c,seed,geo,mats,blocked,getPlan,getAnchors,height
     dummy.position.set(x,y,z);dummy.quaternion.copy(qWheel);dummy.scale.set(diameter,width,diameter);dummy.updateMatrix();
     o.setMatrixAt(idx,dummy.matrix);o.setColorAt(idx,color(col));o.count++;
   };
-  const shadeCar=(x,z,width,length,ang)=>{const y=height(x,z),dx=(height(x+.15,z)-height(x-.15,z))/.30,dz=(height(x,z+.15)-height(x,z-.15))/.30;
-    add(carShadows,x,y+.009,z,width,1,length,'#ffffff',-Math.atan(dz),ang,Math.atan(dx));};
+  const shadeCar=(x,z,width,length,ang)=>{
+    if(pads>=padCount)return;const si=Math.sin(ang),co=Math.cos(ang),start=pads++*9;
+    for(let j=0;j<3;j++)for(let i=0;i<3;i++){
+      const lx=(i*.50-.50)*width,lz=(j*.50-.50)*length,xx=x+co*lx+si*lz,zz=z-si*lx+co*lz,q=(start+j*3+i)*3;
+      padPos[q]=xx;padPos[q+1]=height(xx,zz)+.008;padPos[q+2]=zz;
+    }
+  };
   let lastLite;
   function frame(t,p,q,conditions={hour:16,weather:'clear',factor:1}){
     const lite=q==='low';
@@ -919,6 +954,7 @@ function makeLife(scene,region,c,seed,geo,mats,blocked,getPlan,getAnchors,height
       skin.geometry=lite?cityLOD.head:crowdGeom.head;limb.geometry=lite?cityLOD.limb:crowdGeom.limb;lastLite=lite;
     }
     for(const o of pending)o.count=0;
+    pads=0;padMat.opacity=conditions.weather==='snow'?.71:conditions.weather==='rain'?.84:.92;
     const ix=Math.floor(p.x/BLOCK),iz=Math.floor(p.z/BLOCK);
     actors.length=0;
     const cars=streetVehicles(region,seed,t,p,q,isBridge,(x,z)=>inChannel(c,x,z),vehicles,conditions);
@@ -955,7 +991,7 @@ function makeLife(scene,region,c,seed,geo,mats,blocked,getPlan,getAnchors,height
       }
       a(headlamps,0,0,0,1,1,1,'#e9e9dd');a(tailamps,0,0,0,1,1,1,speed<.28?'#e75947':'#a64439');
       a(mesh,0,.475,-2.026,.42,.14,.029,'#ded8ba');a(mesh,0,.476,2.005,.40,.13,.032,'#d1d0bb');
-      shadeCar(x,z,1.92*wide,3.74*length,ang);
+      shadeCar(x,z,2.40*wide,4.43*length,ang);
       const spin=mod((v.axis===0?x:z)*v.dir/.314,Math.PI*2);
       for(const side of [-1,1]){
         if(actualNear){
@@ -967,7 +1003,7 @@ function makeLife(scene,region,c,seed,geo,mats,blocked,getPlan,getAnchors,height
             wy=height(wx,wz)+diameter*.5-.004,wh=actualNear?wheels:farWheels,hb=actualNear?hubs:farHubs;
           tirePose(wh,wx,wy,wz,diameter,.207,ang,spin,'#353936');
           tirePose(hb,wx,wy,wz,diameter,.222,ang,spin,actualNear?'#aeb4b0':'#bec2b6');
-          if(actualNear)shadeCar(wx,wz,.32,.58,ang);
+          shadeCar(wx,wz,.47,.84,ang);
         }
       }
       actors.push({id:v.id,kind:'vehicle',x,z,dx:si*speed,dz:co*speed,speed,activity:v.wait?'signal':'drive'});
@@ -1057,9 +1093,10 @@ function makeLife(scene,region,c,seed,geo,mats,blocked,getPlan,getAnchors,height
         }
       }
     }
+    padGeo.setDrawRange(0,pads*24);padBuffer.needsUpdate=true;
     for(const o of pending){o.instanceMatrix.needsUpdate=true;o.instanceColor.needsUpdate=true;}
   }
-  return {update:frame,ready,setEconomy(on){group.visible=!on;if(on){actors.length=0;trafficCount=pedestrianCount=0;}},snapshot(){return {traffic:trafficCount,pedestrians:pedestrianCount,actors};},dispose(){dead=true;walkers.dispose();actors.length=0;for(const o of pending)o.dispose();for(const g of [...nearGeo,...Object.values(vehicle),...Object.values(crowdGeom),...Object.values(cityLOD)])g.dispose();for(const m of [skinMat,groomMat,umbrellamat,...Object.values(coats)])m.dispose();for(const t of nearMaps)t.dispose();group.removeFromParent();}};
+  return {update:frame,ready,setEconomy(on){group.visible=!on;if(on){actors.length=0;trafficCount=pedestrianCount=0;}},snapshot(){return {traffic:trafficCount,pedestrians:pedestrianCount,actors};},dispose(){dead=true;walkers.dispose();actors.length=0;padGeo.dispose();padMat.dispose();padMap.dispose();for(const o of pending)o.dispose();for(const g of [...nearGeo,...Object.values(vehicle),...Object.values(crowdGeom),...Object.values(cityLOD)])g.dispose();for(const m of [skinMat,groomMat,umbrellamat,...Object.values(coats)])m.dispose();for(const t of nearMaps)t.dispose();group.removeFromParent();}};
 }
 function makeHorizon(region,c,seed,geo,scene,facade,curtain){
   const group=new T.Group();group.name='atlas:distant-geography';scene.add(group);

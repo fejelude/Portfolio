@@ -32,7 +32,8 @@ export function streetVehicles(region,seed,time,position,preset,isBridge,inWater
        // modest per-vehicle departure offset staggers accelerations; cars
        // reach the next stop line before the conflicting cross phase.
        const delay=hash(seed,origin,line,axis+61)*.45,u=clamp((phase-START[axis]-delay)/(GREEN-delay-.17),0,1),[f,v]=ramp(u,.135);
-       const along=cell*B+dir*(-7.3+B*f),lane=(region==='tokyo'?-1:1)*dir*2.06;
+       // The vehicle nose stops behind the physical zebra/stop bar at 6.64m.
+       const along=cell*B+dir*(-8.86+B*f),lane=(region==='tokyo'?-1:1)*dir*2.06;
        const x=east?along:line*B-lane,z=east?line*B+lane:along;
        if((x-position.x)**2+(z-position.z)**2>reach*reach||inWater(x,z))continue;
        const speed=v*B/(GREEN-delay-.17),type=choice>.93?'delivery':choice>.80&&region!=='seoul'?'taxi':'car';

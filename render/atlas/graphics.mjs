@@ -25,7 +25,8 @@ const QUALITY = {
   high:   { dpr: 1.5, pixels: 2073600,shadow: 1536, particles: .77, range: 660 },
   ultra:  { dpr: 2,   pixels: 3300000,shadow: 2048, particles: 1,   range: 800 }
 };
-const WET = { clear: [0,0,0,0],overcast:[0,0,.28,.82], rain: [1,0,.70,.9], snow: [0,1,.62,.7], fog: [0,0,1,.53] };
+// A dry cloud deck diffuses sunlight, but is not ground-level fog.
+const WET = { clear: [0,0,0,0],overcast:[0,0,.045,.82], rain: [1,0,.70,.9], snow: [0,1,.62,.7], fog: [0,0,1,.53] };
 const color = (c) => new T.Color(c);
 const uniform = (value) => ({value});
 
@@ -466,7 +467,7 @@ export function createGraphics(canvas) {
   function stats(){return {photographicSky:skyRig.loaded,skyCaptures:skyRig.count,practicals:practicals.count,quality,region,weather,hour,frames,drawCalls:mainCalls+reflectionDraws,obscurance:aoActive,reflectionActive:fxU.riverGain.value>0,reflectionDraws,reflectionRefreshes,shadowRefreshes,probeRebuilds:skyRig.captures,triangles:mainTris,
     textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries,frameMs:Math.round(frameAvg*10000)/10,
     pixelRatio:bufferRatio,bufferWidth:canvas.width,bufferHeight:canvas.height,webgl2:renderer.capabilities.isWebGL2,
-    probe:!economy.active&&!!skyRig.texture,irradianceMode:shLight.visible?(economy.active?'SH9 / diffuse economy':'SH9 / selective specular'):'full material IBL',shadowSize:sun.castShadow?sun.shadow.mapSize.x:0,shadowFilter:!sun.castShadow?'diffuse / no directional key':sun.shadow.radius>1.1?'contact-hardening':'PCFSoft',wetness,rainLevel:rainRate,snowLevel:snowRate,cloudCover:cover,skyDaylight:skyU.daylight.value,
+    probe:!economy.active&&!!skyRig.texture,irradianceMode:shLight.visible?(economy.active?'SH9 / diffuse economy':'SH9 / selective specular'):'full material IBL',shadowSize:sun.castShadow?sun.shadow.mapSize.x:0,shadowFilter:!sun.castShadow?'diffuse / no directional key':sun.shadow.radius>1.1?'contact-hardening':'PCFSoft',wetness,rainLevel:rainRate,snowLevel:snowRate,cloudCover:cover,atmosphericHaze:haze,skyDaylight:skyU.daylight.value,
     economyActive:economy.active,economySamples:economy.samples,streetIrradiance:streetIrradiance.stats(),assetKit:kit.stats?.(),indirectPixels:aoActive?ao.indirect.width*ao.indirect.height:0,localProbe:(quality==='high'||quality==='ultra')&&!!localProfile?.count,probeOccluders:localProfile?.count||0,skyOpenness:localProfile?+localProfile.openness.toFixed(3):null};}
   function dispose(){
     if(disposed)return;disposed=true;
