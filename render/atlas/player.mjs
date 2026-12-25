@@ -80,9 +80,9 @@ function makeCape(parent,city,look,base,trim){
     // Four fan-shaped lines sweep away from the nape. Irregular spacing and
     // a pair of local branching tension wrinkles avoid a corrugated tube.
     const pleat=Math.cos(TAU*(3.33*u+.39*u*u+.105*Math.sin(v*4.4+u*2.6)-.10*v+.09));
-    const amp=(.017+.050*v)*(1-.30*Math.abs(u*2-1))*(1-Math.exp(-v*19));
+    const amp=(.009+.045*v)*(1-.27*Math.abs(u*2-1))*T.MathUtils.smoothstep(v,.08,.42);
     const ridge=(pleat+.37*Math.cos(2*Math.acos(clamp(pleat,-1,1))+.20)+1.38)*.53;
-    const tuck=.013*Math.exp(-(((v-.119-(u-.49)**2*.86)/.054)**2))*Math.sin(u*12+v*6);
+    const tuck=.008*Math.exp(-(((v-.119-(u-.49)**2*.86)/.054)**2))*Math.sin(u*12+v*6);
     crease[n]=amp*ridge+tuck;ripple[n]=(.0037+.0062*v)*Math.sin(u*TAU*5.2+v*3.1)*v;
     if(j<SH-1&&i<SW-1)sindex.push(n,n+SW,n+1,n+1,n+SW,n+SW+1);
   }
@@ -124,6 +124,53 @@ function makeCape(parent,city,look,base,trim){
   const g=new T.BufferGeometry(),attr=new T.BufferAttribute(surf,3).setUsage(T.DynamicDrawUsage);g.setAttribute('position',attr);g.setAttribute('uv',new T.BufferAttribute(suv,2));g.setIndex(sindex);g.computeVertexNormals();g.attributes.normal.setUsage(T.DynamicDrawUsage);g.boundingSphere=new T.Sphere(new T.Vector3(0,1,.25),1.6);
   const textile=makeTextile(T,city,look,base,trim),mat=textile.mat;
   const mesh=new T.Mesh(g,mat);mesh.name='fejelude · jacquard mantle';mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
+  // A real sewn rolled edge rather than a paper-thin two-sided plane.
+  // One geometry, four vertices per boundary station; the normals follow
+  // the reconstructing textile and remain lit as the hem moves.
+  const edgeIds=[];
+  for(let x=0;x<SW;x++)edgeIds.push(x);
+  for(let y=1;y<SH;y++)edgeIds.push(y*SW+SW-1);
+  for(let x=SW-2;x>=0;x--)edgeIds.push((SH-1)*SW+x);
+  for(let y=SH-2;y>=1;y--)edgeIds.push(y*SW);
+  const edgeP=new Float32Array(edgeIds.length*4*3),edgeUV=new Float32Array(edgeIds.length*4*2),edgeIx=[];
+  for(let i=0;i<edgeIds.length;i++){const a=i*4,b=((i+1)%edgeIds.length)*4;
+    for(let j=0;j<4;j++){const k=(j+1)%4;edgeIx.push(a+j,b+j,a+k,a+k,b+j,b+k);edgeUV[(a+j)*2]=i/edgeIds.length;edgeUV[(a+j)*2+1]=j/4;}}
+  const eg=new T.BufferGeometry(),edgeAttr=new T.BufferAttribute(edgeP,3).setUsage(T.DynamicDrawUsage);eg.setAttribute('position',edgeAttr);eg.setAttribute('uv',new T.BufferAttribute(edgeUV,2));eg.setIndex(edgeIx);eg.boundingSphere=g.boundingSphere.clone();
+  const bindingMat=new T.MeshStandardMaterial({color:new T.Color(base).lerp(new T.Color(trim),.35),roughness:.83,metalness:.0,side:T.DoubleSide});
+  const binding=new T.Mesh(eg,bindingMat);binding.name='Rolled cloth perimeter · stitched selvedge';binding.castShadow=false;binding.receiveShadow=true;parent.add(binding);
+  const pt=new T.Vector3(),before=new T.Vector3(),after=new T.Vector3(),tangent=new T.Vector3(),norm=new T.Vector3(),cross=new T.Vector3();
+  function dressEdge(){
+    const normals=g.attributes.normal;
+    for(let i=0;i<edgeIds.length;i++){
+      const id=edgeIds[i],p=edgeIds[(i+edgeIds.length-1)%edgeIds.length],n=edgeIds[(i+1)%edgeIds.length];pt.fromArray(surf,id*3);
+      tangent.fromArray(surf,n*3).sub(before.fromArray(surf,p*3)).normalize();norm.fromBufferAttribute(normals,id).normalize();cross.crossVectors(norm,tangent).normalize();norm.crossVectors(tangent,cross).normalize();
+      const lower=id>=SW*(SH-1),radius=lower?.0042:.00265;
+      for(let j=0;j<4;j++){const a=(i*4+j)*3,ang=(j+.5)*TAU/4,x=Math.cos(ang)*radius,y=Math.sin(ang)*radius*.75;
+        edgeP[a]=pt.x+cross.x*x+norm.x*y;edgeP[a+1]=pt.y+cross.y*x+norm.y*y;edgeP[a+2]=pt.z+cross.z*x+norm.z*y;}
+    }
+    edgeAttr.needsUpdate=true;eg.computeVertexNormals();
+  }dressEdge();
+  // The body proxy is transformed with the current chest, not the old
+  // standing coordinates. Side-wrapped edges are free to pass around it.
+  const chestInv=new T.Matrix4(),torsoPoint=new T.Vector3(),shoulderPose=new T.Matrix4();
+  function collideTorso(j){
+    torsoPoint.fromArray(raw,j).applyMatrix4(chestInv);const h=torsoPoint.y;
+    if(h<.79||h>1.48)return;
+    const neck=T.MathUtils.smoothstep(h,1.335,1.45),broad=T.MathUtils.smoothstep(h,1.02,1.31),
+      constExtra=look==='heritage'?.041:0,rx=T.MathUtils.lerp(.176+.058*broad+constExtra*.65,.083,neck),rz=T.MathUtils.lerp(.151+.019*broad+constExtra,.077,neck);
+    const dx=torsoPoint.x,dz=torsoPoint.z-.003,e=Math.hypot(dx/rx,dz/rz);
+    if(e<1){const inv=1/Math.max(.003,e);torsoPoint.x=dx*inv;torsoPoint.z=.003+dz*inv;torsoPoint.applyMatrix4(shoulderPose).toArray(raw,j);}
+  }
+  function collideArm(j,legs){
+    for(let side=0;side<2;side++)for(let k=0;k<2;k++){
+      const ia=18+side*9+k*3,ib=ia+3,ax=legs[ia],ay=legs[ia+1],az=legs[ia+2];
+      const dx=legs[ib]-ax,dy=legs[ib+1]-ay,dz=legs[ib+2]-az,h=dx*dx+dy*dy+dz*dz||.000001,
+        u=clamp(((raw[j]-ax)*dx+(raw[j+1]-ay)*dy+(raw[j+2]-az)*dz)/h,0,1),
+        px=ax+u*dx,py=ay+u*dy,pz=az+u*dz,ex=raw[j]-px,ey=raw[j+1]-py,ez=raw[j+2]-pz,r=k===0?.083:.075;
+      const len=Math.hypot(ex,ey,ez);
+      if(len<r){const d=(r-len)/Math.max(.004,len);raw[j]+=ex*d;raw[j+1]+=ey*d;raw[j+2]+=ez*d;}
+    }
+  }
   function integrate(h,time,speed,turn,vy,weather,legs){
     const rain=weather==='rain',snow=weather==='snow',calm=weather==='fog';
     const windStrength=rain?1.7:snow?1.22:calm?.46:1,drag=rain?.966:.978;
@@ -139,27 +186,34 @@ function makeCape(parent,city,look,base,trim){
         if(invA){raw[a]+=dx*k;raw[a+1]+=dy*k;raw[a+2]+=dz*k;}if(invB){raw[b]-=dx*k;raw[b+1]-=dy*k;raw[b+2]-=dz*k;}
       }
       for(let i=W;i<N;i++){
-        const j=i*3,x=raw[j],y=raw[j+1];let back=y>.65?.148*Math.sqrt(Math.max(0,1-(x/.211)**2))-.005:.109*Math.sqrt(Math.max(0,1-(x/.176)**2));
-        // Collide against actual hip/knee/ankle capsule sections. A banked
-        // or turning leg is no longer approximated by a fixed centerline.
-        for(let side=0;side<2;side++)for(let k=0;k<2;k++){
-          const ia=side*9+k*3,ib=ia+3,ax=legs[ia],ay=legs[ia+1],az=legs[ia+2];
-          const dx=legs[ib]-ax,dy=legs[ib+1]-ay,dz=legs[ib+2]-az;
-          const hyp=dx*dx+dy*dy||.00001,u=clamp(((x-ax)*dx+(y-ay)*dy)/hyp,0,1);
-          const ex=x-ax-u*dx,ey=y-ay-u*dy,r=k===0?.100:.078,ds=ex*ex+ey*ey;
-          if(ds<r*r)back=Math.max(back,az+u*dz+Math.sqrt(r*r-ds)+.013);
+        const j=i*3,x=raw[j],y=raw[j+1];
+        if(y>.80){collideTorso(j);if(y<1.39)collideArm(j,legs);}
+        else{
+          let back=.109*Math.sqrt(Math.max(0,1-(x/.176)**2));
+          const hasSkirt=look==='heritage'||city==='tokyo'&&look==='signature';
+          const hem=look==='heritage'?(city==='seoul'?.40:.44):.62;
+          if(hasSkirt&&y>hem-.03){
+            const swayRadius=look==='heritage'?.275:.267,r=(look==='heritage'?.207:.189)*Math.sqrt(Math.max(0,1-(x/swayRadius)**2))+.018;
+            back=Math.max(back,r);
+          }
+          for(let side=0;side<2;side++)for(let k=0;k<2;k++){
+            const ia=side*9+k*3,ib=ia+3,ax=legs[ia],ay=legs[ia+1],az=legs[ia+2];
+            const dx=legs[ib]-ax,dy=legs[ib+1]-ay,dz=legs[ib+2]-az;
+            const hyp=dx*dx+dy*dy||.00001,u=clamp(((x-ax)*dx+(y-ay)*dy)/hyp,0,1);
+            const ex=x-ax-u*dx,ey=y-ay-u*dy,r=k===0?.100:.078,ds=ex*ex+ey*ey;
+            if(ds<r*r)back=Math.max(back,az+u*dz+Math.sqrt(r*r-ds)+.013);
+          }raw[j+2]=Math.max(raw[j+2],back);
         }
-        raw[j+2]=Math.max(raw[j+2],back);
         // Rows nearest the sewn neckline are only partially attached. This
         // follows shoulder motion without allowing the neck seam to flip up.
-        if(i<3*W){const w=i<2*W?.34:.12;raw[j]+=(anchorField[j]-raw[j])*w;raw[j+1]+=(anchorField[j+1]-raw[j+1])*w;raw[j+2]+=(anchorField[j+2]-raw[j+2])*w;}
+        if(i<3*W){const w=i<2*W?.44:.22;raw[j]+=(anchorField[j]-raw[j])*w;raw[j+1]+=(anchorField[j+1]-raw[j+1])*w;raw[j+2]+=(anchorField[j+2]-raw[j+2])*w;}
 
       }
     }
   }
   const q=new T.Vector3(),anchorField=new Float32Array(3*W*3);let accum=0,t=0;const localMove=new T.Vector3();let lastVelocity=new T.Vector3(),swayX=0,swayZ=0;
-  return {points:N,reset(){raw.set(rest);last.set(rest);accum=t=0;lastVelocity.set(0,0,0);swayX=swayZ=0;dressSurface(0,0);attr.needsUpdate=true;g.computeVertexNormals();},setDye(id){
-    const [color,edge]=DYES[id]||[base,trim];textile.setDye(color,edge);
+  return {points:N,reset(){raw.set(rest);last.set(rest);accum=t=0;lastVelocity.set(0,0,0);swayX=swayZ=0;dressSurface(0,0);attr.needsUpdate=true;g.computeVertexNormals();dressEdge();},setDye(id){
+    const [color,edge]=DYES[id]||[base,trim];textile.setDye(color,edge);bindingMat.color.set(color).lerp(new T.Color(edge),.35);
   },update(dt,speed,turn,vy,weather,legs,shoulder,movement,deltaYaw){
     if(dt>0){
       localMove.copy(movement).multiplyScalar(1/dt);
@@ -175,18 +229,21 @@ function makeCape(parent,city,look,base,trim){
         last[j]+=((ca*lx-sa*lz)-lx)*b;last[j+2]+=((sa*lx+ca*lz)-lz)*b;
       }
     }
-    textile.setWeather(weather==='rain');
+    textile.setWeather(weather==='rain');shoulderPose.copy(shoulder);chestInv.copy(shoulder).invert();
     // Shoulder pins follow the actual ribcage (including its rest weight shift,
     // counterturn and stride). The loose sections lag; they are not parented.
     for(let r=0;r<3;r++)for(let x=0;x<W;x++){const j=(r*W+x)*3;q.fromArray(rest,j).applyMatrix4(shoulder);q.toArray(anchorField,j);
       if(r===0){raw[j]=last[j]=q.x;raw[j+1]=last[j+1]=q.y;raw[j+2]=last[j+2]=q.z;}
     }
-    accum+=Math.min(.075,dt);const step=1/60;let count=0;while(accum>=step&&count<5){accum-=step;t+=step;integrate(step,t,speed,turn,vy,weather,legs);count++;}if(count){dressSurface(t,speed);attr.needsUpdate=true;g.computeVertexNormals();}},dispose(){textile.dispose();}};
+    accum+=Math.min(.075,dt);const step=1/60;let count=0;while(accum>=step&&count<5){accum-=step;t+=step;integrate(step,t,speed,turn,vy,weather,legs);count++;}if(count){dressSurface(t,speed);attr.needsUpdate=true;g.computeVertexNormals();dressEdge();}},dispose(){textile.dispose();bindingMat.dispose();}};
 }
 function traveler(root,region,look){
   const [ink,coat,thread,skin,hair]=THEMES[region][look],dark='#20222b',sole='#292831';
   const heritage=look==='heritage',street=look==='street',aoi=region==='tokyo'&&look==='signature';
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.80,metalness:.025}),rig=group(root),hip=group(rig,0,.88,0),chest=group(hip,0,.065,0),head=group(chest,0,.545,-.012);
+  // Adult silhouette at unchanged gameplay/collision height. Scale the
+  // whole fitted head and accessories, not just the visible face.
+  head.scale.set(.932,.925,.953);
   const torso=batch(chest,mat);torso.add(loft([[-.13,.164,.133,.009],[-.025,.152,.117],[.075,.152,.120],[.18,.171,.133,-.006],[.30,.195,.126,-.009],[.407,.213,.105],[.457,.156,.090],[.490,.066,.075,-.008]]),coat);
   // Draped lower garment with a lined hem and embroidered edge.
   const skirt=batch(hip,mat),hem=heritage?-.34:aoi?-.21:-.115;
@@ -301,8 +358,8 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
     const o=new T.Mesh(shadowMesh.geometry,m);o.name='Sole contact '+side;o.renderOrder=2;scene.add(o);return o;});
   const solePoint=new T.Vector3();
   const coatShoulder=new T.Matrix4(),chestBind=new T.Matrix4().makeTranslation(0,-.945,0);
-  const gait=createLocomotion(),clothLegs=new Float32Array(18),capeMotion=new T.Vector3(),lastActor=new T.Vector3(),kneeWorld=new T.Vector3();
-  let dye='default';let model=traveler(actor,city,look),yaw=0,pitch=.18,bodyYaw=0,time=0,phase=0,walk=0,vertical=0,grounded=true,jumpWasDown=false,snap=true,coyote=.1,jumpBuffer=0,boom=3.55;
+  const gait=createLocomotion(),clothLegs=new Float32Array(36),capeMotion=new T.Vector3(),lastActor=new T.Vector3(),kneeWorld=new T.Vector3();
+  let dye='default';let model=traveler(actor,city,look),yaw=0,pitch=.18,bodyYaw=0,time=0,phase=0,walk=0,vertical=0,grounded=true,jumpWasDown=false,snap=true,coyote=.1,jumpBuffer=0,boom=3.55,chaseOffset=.33;
   const stepInto=(x,z)=>!world.collides(x,z,.225)&&world.groundHeight(x,z)-position.y<.39;
   const groundAt=()=>world.groundHeight(position.x,position.z);
   function setDye(id){
@@ -314,13 +371,13 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
     if(id==='free'){freePos.copy(camera.position);camera.getWorldDirection(forward);yaw=Math.atan2(forward.x,-forward.z);pitch=clamp(Math.asin(clamp(-forward.y,-1,1)),-1.32,1.32);}
     if(id==='first'&&mode==='third')pitch=.02;
     if((id==='third'||id==='photo')&&(mode==='first'||mode==='free')){pitch=.18;boom=3.55;}
-    mode=id;actor.visible=mode!=='first';snap=true;vel.set(0,0,0);jumpWasDown=false;jumpBuffer=0;
+    mode=id;chaseOffset=id==='third'?.33:0;actor.visible=mode!=='first';snap=true;vel.set(0,0,0);jumpWasDown=false;jumpBuffer=0;
   }
   function reset(nextWorld=world,nextRegion=city,id=look){
     if(disposed)return;world=nextWorld;const c=validCity(nextRegion),l=validLook(id);
     if(c!==city||l!==look){city=c;look=l;model.dispose();model=traveler(actor,city,look);gait.reset();if(dye!=='default')model.cape.setDye(dye);}
     const spawn=world.spawn;position.set(spawn.x,spawn.y,spawn.z);position.y=groundAt();vel.set(0,0,0);vertical=0;grounded=true;coyote=.1;jumpBuffer=0;jumpWasDown=false;walk=0;phase=0;gait.reset();model.cape.reset();lastActor.copy(position);capeMotion.set(0,0,0);
-    yaw=Number.isFinite(spawn.yaw)?spawn.yaw:0;bodyYaw=-yaw-.095;actor.rotation.y=bodyYaw;pitch=.18;mode='third';actor.visible=true;snap=true;boom=3.55;
+    yaw=Number.isFinite(spawn.yaw)?spawn.yaw:0;bodyYaw=-yaw-.095;actor.rotation.y=bodyYaw;pitch=.18;mode='third';actor.visible=true;snap=true;boom=3.55;chaseOffset=.33;
     update(0,{});
   }
   function animate(dt,speed,turn,weather){
@@ -337,6 +394,10 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
         m.rig.worldToLocal(leg.thigh.getWorldPosition(kneeWorld)).toArray(clothLegs,j);
         m.rig.worldToLocal(leg.shin.getWorldPosition(kneeWorld)).toArray(clothLegs,j+3);
         m.rig.worldToLocal(leg.shoe.getWorldPosition(kneeWorld)).toArray(clothLegs,j+6);
+        const arm=m.arms[k],a=j+18;
+        m.rig.worldToLocal(arm.arm.getWorldPosition(kneeWorld)).toArray(clothLegs,a);
+        m.rig.worldToLocal(arm.elbow.getWorldPosition(kneeWorld)).toArray(clothLegs,a+3);
+        m.rig.worldToLocal(arm.hand.getWorldPosition(kneeWorld)).toArray(clothLegs,a+6);
       }
       const previousYaw=actor.rotation.y-turn*dt;
       capeMotion.subVectors(position,lastActor).applyAxisAngle(up,-actor.rotation.y);
@@ -368,7 +429,9 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
     const lateral=mode==='third'?.33:0,sx=Math.cos(yaw)*lateral,sz=Math.sin(yaw)*lateral;
     let shifted=!!lateral;
     for(let j=1;shifted&&j<=3;j++)if(world.collides(target.x+sx*j/3,target.z+sz*j/3,.19))shifted=false;
-    if(shifted){target.x+=sx;target.z+=sz;}
+    if(mode==='third'&&shifted)chaseOffset=snap?.33:damp(chaseOffset,.33,6.8,dt);
+    else chaseOffset=0; // an obstructed offset retracts immediately
+    target.x+=Math.cos(yaw)*chaseOffset;target.z+=Math.sin(yaw)*chaseOffset;
     const distance=mode==='photo'?4.25:3.21,cp=Math.cos(pitch),dx=-Math.sin(yaw)*cp,dy=Math.sin(pitch),dz=Math.cos(yaw)*cp;
     let maxBoom=distance;
     // Sweep the boom against walkable space, rather than reveal building interiors.
@@ -394,10 +457,13 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
       freePos.y=clamp(freePos.y,world.groundHeight(freePos.x,freePos.z)+.3,world.groundHeight(freePos.x,freePos.z)+120);
     }
     let turn=0;
-    if(mode==='third'||mode==='first'){
-      const speed=input.sprint?5.8:2.55,goalX=(mx*cy+mz*sy)*speed/len,goalZ=(mx*sy-mz*cy)*speed/len;
+    if(mode==='third'||mode==='first'||mode==='photo'){
+      // Photo reposition remains a walking actor with normal collision and
+      // terrain checks, but moves deliberately slowly; no photo-mode sprint
+      // or jump. Orbit input and the user's chosen composition are preserved.
+      const photo=mode==='photo',speed=photo?1.25:input.sprint?5.8:2.55,goalX=(mx*cy+mz*sy)*speed/len,goalZ=(mx*sy-mz*cy)*speed/len;
       vel.x=damp(vel.x,goalX,grounded?13:4,dt);vel.z=damp(vel.z,goalZ,grounded?13:4,dt);
-      if(input.jump&&!jumpWasDown)jumpBuffer=.14;else jumpBuffer=Math.max(0,jumpBuffer-dt);coyote=grounded?.095:Math.max(0,coyote-dt);
+      if(photo)jumpBuffer=0;else if(input.jump&&!jumpWasDown)jumpBuffer=.14;else jumpBuffer=Math.max(0,jumpBuffer-dt);coyote=grounded?.095:Math.max(0,coyote-dt);
       if(jumpBuffer>0&&coyote>0){vertical=5.25;grounded=false;jumpBuffer=0;coyote=0;}
       const steps=Math.max(1,Math.ceil(dt*100)),h=dt/steps;
       for(let j=0;j<steps;j++){
@@ -418,7 +484,7 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
     shadowNormal.set(world.groundHeight(position.x-.08,position.z)-world.groundHeight(position.x+.08,position.z),.16,world.groundHeight(position.x,position.z-.08)-world.groundHeight(position.x,position.z+.08)).normalize();
     shadowMesh.quaternion.copy(attitude.setFromUnitVectors(up,shadowNormal)).multiply(shadowYaw.setFromAxisAngle(up,bodyYaw)).multiply(shadowFloor);
     shadowMaterial.opacity=.45/(1+gap*3.8);shadowMesh.visible=actor.visible;
-    animate(dt,mode==='first'||mode==='third'?Math.hypot(vel.x,vel.z):0,turn,input.weather);
+    animate(dt,mode==='first'||mode==='third'||mode==='photo'?Math.hypot(vel.x,vel.z):0,turn,input.weather);
     for(let i=0;i<soles.length;i++){const o=soles[i],shoe=model.legs[i].shoe;o.visible=actor.visible;if(!o.visible)continue;
       shoe.localToWorld(solePoint.set(0,-.065,-.040));
       const h=world.groundHeight(solePoint.x,solePoint.z),lift=Math.max(0,solePoint.y-h);

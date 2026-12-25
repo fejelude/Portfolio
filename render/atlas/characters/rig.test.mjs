@@ -80,3 +80,16 @@ test('distance-driven world-space contact keeps a planted traveler foot nearly s
   gait.reset();assert.equal(gait.footfallSerial,saved);
  }
 });
+
+test('neckline-gore mantle wraps the shoulders and expands to a bounded asymmetric hem',async()=>{
+ const {cutCloth}=await import('./tailoring.mjs');
+ for(const city of ['tokyo','shanghai','seoul'])for(const look of ['signature','heritage','street']){
+  const neck=cutCloth(0,0,city,look),center=cutCloth(.5,0,city,look),shoulder=cutCloth(0,.16,city,look),hem=cutCloth(0,1,city,look);
+  assert.ok(Math.abs(neck[0])<.108&&neck[2]<0,'collar is an actual curved opening');
+  assert.ok(center[2]>.085&&Math.abs(shoulder[0])>.214&&Math.abs(hem[0])>Math.abs(shoulder[0]));
+  assert.ok(hem[1]>.27&&hem[1]<.87,'hem clearance');
+  for(let i=0;i<=18;i++)for(let j=0;j<=18;j++){
+   const p=cutCloth(i/18,j/18,city,look);assert.ok(p.every(Number.isFinite));assert.ok(Math.abs(p[0])<.45&&p[2]>-.09&&p[2]<.41);
+  }
+ }
+});

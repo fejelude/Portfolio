@@ -12,7 +12,7 @@ const pal={
 function threadline(c,points,weight=1,color){if(color)c.strokeStyle=color;c.lineWidth=weight;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();}
 function print(T,city,look,color,edge){
   const p=pal[city],cv=canvas(640,896),c=cv.getContext('2d'),r=rng(4702);
-  const loom=mix(color,'#d6c8ab',look==='heritage'?.16:.12),selvedge=mix(color,p.lining,.7);
+  const loom=mix(color,'#d6c8ab',look==='heritage'?.21:.185),selvedge=mix(color,p.lining,.7);
   c.fillStyle=loom;c.fillRect(0,0,640,896);
   // Cut panels: dyelots vary gently, the facing is a separate asymmetric fabric.
   c.fillStyle=mix(loom,'#101a21',.14);c.beginPath();c.moveTo(0,0);c.lineTo(143,0);c.lineTo(116,896);c.lineTo(0,896);c.fill();
@@ -35,11 +35,19 @@ function print(T,city,look,color,edge){
     }c.restore();
   }
   c.strokeStyle=mix(loom,edge,.35);c.globalAlpha=.65;
-  for(let j=0;j<36;j++)for(let i=0;i<24;i++){const x=i*29+(j%2?14:0),y=j*27;if(x<106||x>568||y>693)repeat(x,y,.86);}
+  for(let j=0;j<36;j++)for(let i=0;i<24;i++){const x=i*29+(j%2?14:0),y=j*27;if(x<129||x>541||y>670||(y<190&&look==='heritage'))repeat(x,y,.86);}
   c.globalAlpha=1;
   for(const [a,b] of [[34,34],[45,45],[136,111],[516,560],[609,609]]){
     threadline(c,[[a,0],[b,896]],2,mix(loom,edge,.52));c.setLineDash([2,5]);threadline(c,[[a+4,0],[b+4,896]],1,p.motif);c.setLineDash([]);
   }
+  // Wedge-form seams begin at the small curved neckline and divide the
+  // circumferential fullness into eight tailored gores. Hand-stitched
+  // parallel edge lines show the construction even in an oblique photograph.
+  c.globalAlpha=.85;c.setLineDash([2,5]);
+  for(const x of [176,250,390,464]){const k=(x-320)*.56+320;
+    threadline(c,[[k,5],[k+(x-k)*.46,298],[x,896]],1.55,mix(loom,edge,.28));
+    threadline(c,[[k+4,5],[k+(x-k)*.46+4,298],[x+4,896]],1.15,mix(loom,'#222629',.23));
+  }c.setLineDash([]);c.globalAlpha=1;
   // Woven cartography, not a blank satin panel. Motifs rise from the lower
   // left and break across the cut lines, unobtrusive behind the lettering.
   c.save();c.beginPath();c.rect(47,390,557,365);c.clip();
@@ -88,27 +96,30 @@ export function makeTextile(T,city,look,color,edge){
   bx.setLineDash([]);for(const y of [765,778,839,845,881])threadline(bx,[[0,y],[640,y]],2.2);
   bx.textAlign='center';bx.textBaseline='middle';bx.font='italic 600 62px Georgia, serif';bx.fillStyle='#bcbcbc';bx.fillText('fejelude',323,317);
   const relief=new T.CanvasTexture(bc);relief.anisotropy=4;
-  const m=new T.MeshPhysicalMaterial({map:tex,roughness:.91,roughnessMap:detail,bumpMap:relief,bumpScale:.00092,sheen:.42,sheenColor:new T.Color(mix(color,pal[city].motif,.40)),sheenRoughness:.90,specularIntensity:.25,side:T.DoubleSide});
+  const m=new T.MeshPhysicalMaterial({map:tex,roughness:.88,roughnessMap:detail,bumpMap:relief,bumpScale:.00094,sheen:.44,sheenColor:new T.Color(mix(color,pal[city].motif,.40)),sheenRoughness:.90,specularIntensity:.25,side:T.DoubleSide});
   m.forceSinglePass=true;
   const lining=new T.Color(pal[city].lining);
   m.onBeforeCompile=shader=>{
     shader.uniforms.atlasLining={value:lining};
-    shader.fragmentShader='uniform vec3 atlasLining;\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(!gl_FrontFacing){ diffuseColor.rgb=mix(diffuseColor.rgb,atlasLining,.85); }');
+    shader.fragmentShader='uniform vec3 atlasLining;\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(!gl_FrontFacing){ diffuseColor.rgb=mix(diffuseColor.rgb,atlasLining,.955); }');
   };
   m.customProgramCacheKey=()=> 'atlas-silk-cotton-v1';
   let wet=false;
-  return {mat:m,setWeather(rain){if(rain===wet)return;wet=rain;m.roughness=rain?.72:.91;m.sheen=rain?.31:.42;m.color.setScalar(rain?.79:1);},
+  return {mat:m,setWeather(rain){if(rain===wet)return;wet=rain;m.roughness=rain?.77:.88;m.sheen=rain?.34:.44;m.color.setScalar(rain?.88:1);},
     setDye(base,trim){const next=print(T,city,look,base,trim);m.map=next;m.sheenColor.set(mix(base,pal[city].motif,.40));tex.dispose();tex=next;},dispose(){tex.dispose();detail.dispose();relief.dispose();m.dispose();}};
 }
 export function cutCloth(u,t,city,look){
-  const s=u*2-1,abs=Math.abs(s),heritage=look==='heritage',street=look==='street',spread=.205+(street?.123:.158)*Math.sin(t*1.65);
-  const wrap=(1.31-.32*t)*s,w=spread/Math.sin(1.31-.32*t);
-  const x=w*Math.sin(wrap),rise=.039*(1-abs*abs),inset=(city==='tokyo'?s:city==='seoul'?-s:.55*s);
-  const length=heritage?1.05:street?.76:.93;
-  const y=1.432+rise-.077*abs**2-t*(length-.13*abs**2-.078*inset)+Math.sin((u*3.05+.11)*tau)*.017*t*t;
-  const z=-.022+(.199+.11*t)*Math.cos(wrap)
-    +(.010+.038*t)*Math.cos((u*3.25+u*t*.13+.11)*tau)
-    +.009*t*Math.sin((u*7.0-.32*t)*tau);
+  // A curved neckline and expanding godets take cues from the documented
+  // semicircular East Asian travel cape, rather than a rectangular backboard.
+  // Top edges wrap to the front of the neck before fanning over the shoulders.
+  const s=u*2-1,abs=Math.abs(s),heritage=look==='heritage',street=look==='street',
+    fan=1-Math.exp(-t*23),wrap=(2.12-.86*(1-Math.exp(-t*5.7))-.26*t)*s;
+  const width=.103+.14*fan+(street?.070:.104)*t,depth=.098+.103*fan+.093*t;
+  const fold=(.008+.027*t)*(1-Math.exp(-t*14))*Math.cos((u*3.43+.14+u*t*.19)*tau);
+  const x=Math.sin(wrap)*(width+fold*.42),inset=city==='tokyo'?s:city==='seoul'?-s:.55*s;
+  const length=heritage?1.03:street?.73:.91;
+  const y=1.459-.031*abs**2-t*(length-.092*abs**2-.062*inset)+.015*Math.cos((u*3.17+.19)*tau)*t*t;
+  const z=.011+(depth+fold)*Math.cos(wrap);
   return [x,y,z];
 }
 // Smooth curved collars, not cylinders with a printed band. Cowl zero at the
@@ -176,27 +187,18 @@ export function atelierDetails(T,{hip,chest,head,arms,legs,region,look,ink,coat,
     panel(rows,heritage?cloth:dark,'Gored traveling skirt with pressed pleats');
     panel([[hem+.014,.254,.184,.017,.015],[hem+.020,.255,.184,.017,.015]],trim,'Narrow bias binding');
   }
-  // A shoulder mantle cut on the bias: separate short outer panels intersect
-  // the long cloth along the pinned seam only, not a stiff full-width bib.
-  function capelet(){
-    const pos=[],uv=[],ix=[],col=[],S=52,rows=[0,.11,.25,.41,.58,.74,.85,.92,.955,.975,.989,1],R=rows.length-1,c=new T.Color(),base=look==='street'?ink:mix(coat,ink,.48);
-    for(let j=0;j<=R;j++)for(let i=0;i<=S;i++){
-      const u=i/S,t=rows[j],a=(u*2-1)*1.68,as=Math.abs(Math.sin(a)),back=Math.max(0,Math.cos(a)),wave=Math.sin(a*8+.8);
-      const width=.090+.183*Math.sin(t*1.4),deep=.088+.181*Math.sin(t*1.44),pan=t*t*(.048+.029*Math.sin(a*2.2));
-      pos.push(Math.sin(a)*(width+wave*.004*t),.513-(.094+.035*as+.013*back)*t-pan+wave*.007*t,.005+Math.cos(a)*(deep+wave*.006*t));
-      c.set(j===R?trim.color:j===R-1?mix(base,thread,.32):base);
-      col.push(c.r,c.g,c.b);uv.push(u,1-t);if(i<S&&j<R){const k=j*(S+1)+i;ix.push(k,k+S+1,k+1,k+1,k+S+1,k+S+2);}
-    }
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
-    const m=new T.MeshStandardMaterial({vertexColors:true,map:look==='heritage'?woven:yarn,bumpMap:yarn,bumpScale:.00048,roughness:.91,side:T.DoubleSide});mats.push(m);
-    add(chest,g,m,'Stacked shoulder mantle');
-  }capelet();
+  // A thin stitched collar facing hugs the small neckline. It does not
+  // create a second rigid shoulder shell above the naturally draped cape.
+  if(heritage){
+    add(chest,shell(T,[[.438,.106,.099,.009,.009,.010],[.451,.106,.101,.009,.006,.010],
+      [.470,.093,.087,.010,.005,.008],[.487,.088,.083,.010,.006,.007]],54),dark,'Bound neckline facing');
+  }
   const stone=material(region==='tokyo'?'#8b4b4f':region==='shanghai'?'#2d6e60':'#4b6889',.32,.12);
   for(const side of [-1,1]){
-    const fitting=add(chest,new T.SphereGeometry(1,18,10),brass,'Hammered shoulder clasp');fitting.position.set(side*.157,.404,-.079);fitting.scale.set(.018,.025,.008);fitting.rotation.y=side*.32;
-    const jewel=add(chest,new T.SphereGeometry(1,13,8),stone,'Inset enamel medallion');jewel.position.set(side*.157,.405,-.086);jewel.scale.set(.009,.015,.004);jewel.rotation.y=side*.32;
+    const fitting=add(chest,new T.SphereGeometry(1,18,10),brass,'Hammered shoulder clasp');fitting.position.set(side*.108,.425,-.098);fitting.scale.set(.018,.025,.008);fitting.rotation.y=side*.32;
+    const jewel=add(chest,new T.SphereGeometry(1,13,8),stone,'Inset enamel medallion');jewel.position.set(side*.108,.426,-.105);jewel.scale.set(.009,.015,.004);jewel.rotation.y=side*.32;
   }
-  const cord=[[-.154,.429,-.060],[-.111,.381,-.119],[-.041,.352,-.143],[.032,.357,-.142],[.120,.398,-.110],[.154,.430,-.066]];
+  const cord=[[-.107,.424,-.103],[-.075,.385,-.128],[-.028,.367,-.144],[.029,.370,-.145],[.084,.390,-.125],[.107,.425,-.103]];
   add(chest,tube(T,cord,.0037),brass,'Mantle retaining chain');
   const cords=new T.Group();chest.add(cords);
   if(!street){
@@ -216,10 +218,22 @@ export function atelierDetails(T,{hip,chest,head,arms,legs,region,look,ink,coat,
     }
     add(head,tube(T,[[-.048,.192,.128],[-.009,.184,.13],[.035,.180,.131]],.0028),brass,'Brass hair slip');
   }
+  if(!street){
+    const earring=add(head,new T.TorusGeometry(.0084,.00165,8,24),brass,'Fine metal ear hoop');
+    earring.position.set(region==='shanghai'?-.095:.095,.073,.003);earring.rotation.y=Math.PI*.43;
+    if(region==='shanghai'&&look==='signature'){
+      for(let i=0;i<2;i++){
+        const pin=add(head,tube(T,[[.095,.132,.025+i*.009],[.115,.145,.052+i*.01],[.106,.154,.091+i*.006]],.0028,12),brass,'Engraved hair clip');
+        pin.castShadow=false;
+      }
+    }else if(region==='seoul'&&look==='signature'){
+      const band=add(head,new T.SphereGeometry(1,18,10),stone,'Silk hair barrette');band.position.set(-.069,.099,.117);band.scale.set(.024,.009,.007);band.rotation.z=.20;
+    }
+  }
   if(heritage){
     // A cut-and-sewn overgown conceals modern closures: cross collar and long
     // waist tie distinguish the scholar, retainer and traveler silhouettes.
-    add(chest,shell(T,[[-.117,.227,.193,.015,.036,0],[-.09,.221,.192,.01,.031,0],[.018,.217,.183,.013,.022,0],[.111,.214,.181,.008,.015,0],[.20,.211,.182,.01,.014,0],[.305,.211,.178,.008,.018,-.003],[.383,.223,.146,.008,.012,.008],[.419,.207,.132,.006,.013,.012],[.444,.131,.117,.005,.010,0],[.491,.091,.088,.008,.012,.004]]),cloth,'Cross-front outer robe');
+    add(chest,shell(T,[[-.117,.227,.193,.015,.036,0],[-.09,.221,.192,.01,.031,0],[.018,.217,.183,.013,.022,0],[.111,.214,.181,.008,.015,0],[.20,.211,.182,.01,.014,0],[.305,.211,.178,.008,.018,-.003],[.383,.223,.146,.008,.012,.008],[.419,.207,.132,.006,.013,.012],[.444,.131,.117,.005,.010,0],[.491,.097,.093,.008,.012,.004]]),cloth,'Cross-front outer robe');
     const left=region==='seoul'?-1:1;
     const ribbon=(pts,width,mat,name)=>{
       const v=[],ix=[];for(let j=0;j<pts.length;j++){const [x,y,z]=pts[j];v.push(x-width/2,y,z,x+width/2,y,z+.0008);
@@ -231,17 +245,30 @@ export function atelierDetails(T,{hip,chest,head,arms,legs,region,look,ink,coat,
     ribbon([[.112*left,.086,-.15],[.132*left,.025,-.149],[.127*left,-.045,-.164],[.152*left,-.13,-.156]],.043,trim,'Woven sash tail');
   }
   if(street){
-    // Compact curved courier pouch with strap, gusset and zipper pull.
-    // Sits ahead of the hip, outside the long mantle and arm corridor.
+    // Cut-and-sewn gusseted field satchel, with soft corner radii and a
+    // separate flap, piping and clasp. It remains forward of the hip.
     const side=region==='shanghai'?-1:1;
-    const pouch=add(hip,new T.SphereGeometry(1,28,16),leather,'Curved courier pouch');pouch.position.set(.156*side,.054,-.125);pouch.scale.set(.066,.165,.108);pouch.rotation.z=-side*.12;
-    const face=add(hip,new T.SphereGeometry(1,24,14),cloth,'Pouch stitched flap');face.position.set(.165*side,.081,-.181);face.scale.set(.061,.100,.060);face.rotation.z=-side*.12;
-    add(hip,tube(T,[[.11*side,.12,-.19],[.156*side,.15,-.211],[.211*side,.10,-.194]],.0035),brass,'Courier pouch fastening');
+    function rounded(w,h,d,r){
+      const g=new T.BoxGeometry(w,h,d,6,6,4),p=g.attributes.position,n=g.attributes.normal,v=new T.Vector3();
+      for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=T.MathUtils.clamp(x,-w/2+r,w/2-r),b=T.MathUtils.clamp(y,-h/2+r,h/2-r),c=T.MathUtils.clamp(z,-d/2+r,d/2-r);
+        v.set(x-a,y-b,z-c).normalize();p.setXYZ(i,a+r*v.x,b+r*v.y,c+r*v.z);n.setXYZ(i,v.x,v.y,v.z);}
+      return g;
+    }
+    const satchel=new T.Group();hip.add(satchel);satchel.position.set(.154*side,.081,-.175);satchel.rotation.z=-side*.14;satchel.rotation.y=-side*.24;
+    add(satchel,rounded(.169,.168,.090,.022),leather,'Gusseted leather and textile satchel');
+    const flap=add(satchel,rounded(.160,.111,.027,.014),cloth,'Folded courier flap');flap.position.set(0,.036,-.052);
+    add(satchel,tube(T,[[-.073,.029,-.067],[-.073,-.052,-.047],[-.066,-.077,-.037],[.066,-.077,-.037],[.073,-.052,-.047],[.073,.029,-.067]],.0028,22),dark,'Bound satchel piping');
+    add(satchel,tube(T,[[-.066,-.016,-.068],[.0,-.025,-.068],[.066,-.016,-.068]],.0029,12),trim,'Double-stitched flap edge');
+    const clasp=add(satchel,rounded(.034,.024,.009,.003),brass,'Satchel tab clasp');clasp.position.set(0,-.018,-.070);
+    const tab=add(satchel,rounded(.020,.038,.007,.0025),leather,'Leather closure tab');tab.position.set(0,.008,-.071);
     add(chest,tube(T,[[-.135*side,.421,-.06],[-.093*side,.343,-.133],[.018*side,.222,-.180],[.106*side,.110,-.162],[.151*side,.015,-.126]],.013),leather,'Broad cross-body strap');
     add(chest,tube(T,[[.074*side,.145,-.172],[.097*side,.167,-.171],[.119*side,.138,-.163],[.096*side,.116,-.168],[.074*side,.145,-.172]],.003),brass,'Strap buckle');
   }
   if(heritage&&region==='seoul'){
     const hat=add(head,shell(T,[[.221,.193,.182,.015,0,.005],[.229,.192,.18,.015,0,.007],[.237,.084,.078,.015,0,.007],[.308,.075,.071,.013,0,.006],[.312,.066,.064,.013,0,.003]]),dark,'Gat-inspired woven brim');hat.scale.setScalar(1.04);
+    for(const side of [-1,1]){
+      const tie=add(head,tube(T,[[side*.132,.230,.016],[side*.094,.163,-.003],[side*.082,.085,-.029],[side*.051,.025,-.068]],.0017,14),dark,'Gat securing cord');tie.castShadow=false;
+    }
   }else if(street){
     if(region==='seoul'){
       add(head,shell(T,[[.150,.129,.144,.004,.004,.008],[.175,.131,.145,.004,.004,.009],[.205,.126,.140,.004,.008,.005],[.236,.114,.125,.006,.010,.004],[.264,.093,.100,.006,.012,.004],[.282,.061,.067,.006,.011,.002],[.294,.020,.022,.006,.008,.001],[.296,.001,.001,.006,0,0]]),dark,'Rib-knit watch cap');

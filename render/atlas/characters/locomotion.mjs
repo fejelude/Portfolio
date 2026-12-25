@@ -18,7 +18,7 @@ export function createLocomotion(){
   const qYaw=new T.Quaternion(),qHip=new T.Quaternion(),qChest=new T.Quaternion(),qArm=new T.Quaternion(),qSolve=new T.Quaternion(),qShoe=new T.Quaternion(),qTurn=new T.Quaternion(),qGround=new T.Quaternion(),rot=new T.Euler();
   let phase=.13,walk=0,run=0,initialized=false,wasGround=true,restClock=0,lastSpeed=0,turnLean=0,stepStride=1.08,stance=.55;
   let contacts=0,lockMiss=0,measuredSlip=0,footfallSerial=0;
-  function reset(){phase=.13;initialized=false;wasGround=true;walk=run=turnLean=lastSpeed=restClock=0;for(const f of foot)f.valid=f.plant=false;contacts=measuredSlip=lockMiss=0;}
+  function reset(){phase=.13;initialized=false;wasGround=true;walk=run=turnLean=lastSpeed=restClock=0;for(const f of foot){f.valid=f.plant=false;f.settle=0;}contacts=measuredSlip=lockMiss=0;}
   function safe(world,actor,point){
     // A toe may pass beyond the capsule; shorten its excursion against a wall.
     // Never plant inside a facade or over an unwalkably high step.
@@ -103,22 +103,33 @@ export function createLocomotion(){
         f.pitch=.05+clamp(-vertical*.015,-.10,.12);f.yaw=y;continue;
       }
       if(!wasGround||!f.valid){ideal(world,actor,i,0,f.point);f.anchor.copy(f.point);f.from.copy(f.point);f.to.copy(f.point);f.yaw=y;f.plant=isPlant;f.valid=true;}
-      if(restClock>.16||actual<.035&&walk<.04){
-        // Ease a settled player into a relaxed stagger, one foot at a time
-        // with a small clearance; retained stance anchors remain stationary.
-        ideal(world,actor,i,-.04*(i===0?1:-1),target);
-        const settlePhase=clamp((restClock-.16-i*.14)*3.5,0,1);
-        const gap=target.distanceTo(f.point);
-        if(settlePhase>0&&gap>.005){const t1=1-Math.exp(-dt*11);f.point.lerp(target,t1);const gy=world.groundHeight(f.point.x,f.point.z);
-          f.point.y=gy+.022*Math.sin(Math.PI*settlePhase);f.anchor.copy(f.point);}
-        else{f.point.y=world.groundHeight(f.point.x,f.point.z);}
-        f.pitch=damp(f.pitch,0,16,dt);f.yaw+=angle(f.yaw,y+((i===0?1:-1)*.065))*Math.min(1,dt*8);f.plant=true;f.valid=true;continue;
+      if(restClock>.14||actual<.035&&walk<.04){
+        // Finish a locomotion stop with actual short placement arcs. A foot
+        // that is already planted does not creep across the paving while the
+        // other recovers. Sequential timing protects the weight transfer.
+        const settlePhase=clamp((restClock-.14-i*.22)/.24,0,1);
+        if(f.settle===0&&settlePhase>0){
+          f.from.copy(f.point);ideal(world,actor,i,-.028*(i===0?1:-1),f.to);f.prevYaw=f.yaw;f.settle=1;
+        }
+        if(f.settle){
+          const u=smooth(settlePhase,0,1);f.point.copy(f.from).lerp(f.to,u);
+          f.point.y=world.groundHeight(f.point.x,f.point.z)+.031*Math.sin(Math.PI*settlePhase)*Math.min(1,f.from.distanceTo(f.to)*11);
+          f.yaw=f.prevYaw+angle(f.prevYaw,y+(i===0?.055:-.055))*u;
+          if(settlePhase>=1){f.anchor.copy(f.point);f.settle=2;}
+          f.plant=settlePhase<=.02||settlePhase>=.99;
+        }else{f.point.y=world.groundHeight(f.point.x,f.point.z);f.plant=true;}
+        f.pitch=damp(f.pitch,0,16,dt);f.valid=true;continue;
       }
+      f.settle=0;
       if(isPlant){
         if(!f.plant){f.anchor.copy(f.to);f.yaw=y;safe(world,actor,f.anchor);if(actual>.20)footfallSerial++;}
         f.point.copy(f.anchor);f.point.y=world.groundHeight(f.point.x,f.point.z);f.plant=true;
         // Heel-first loading, full-sole support and a late toe-off.
-        const u=s/Math.max(.01,stance);f.pitch=(.135*(1-smooth(u,0,.22))-.225*smooth(u,.70,1))*moving;
+        const u=s/Math.max(.01,stance),pivot=angle(f.yaw,y);
+        // Preserve the world-space contact center, but turn about the sole
+        // during late toe loading to avoid winding a planted ankle backward.
+        if(Math.abs(pivot)>.44&&u>.48)f.yaw+=clamp(pivot,-2.5*dt,2.5*dt)*smooth(u,.48,.84);
+        f.pitch=(.135*(1-smooth(u,0,.22))-.225*smooth(u,.70,1))*moving;
       }else{
         const u=clamp((s-stance)/(1-stance),0,1);
         const ahead=(1-u)*(1-stance)*stepStride+stance*stepStride*.47;
