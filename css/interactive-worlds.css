@@ -137,3 +137,244 @@ progress{appearance:none;width:100%;height:6px;margin:14px 0;background:#352840;
 @keyframes iw-world-enter{from{opacity:.72}to{opacity:1}}
 .iw-fullscreen-fallback{overflow:hidden}
 .iw-fullscreen-fallback .iw-main{z-index:3}
+
+/* Explorer refinements: the six original experiences keep their artwork and
+   palettes, with a collection state that does not depend on color alone. */
+.iw-skip-link {
+  position: fixed;
+  inset-block-start: max(6px, env(safe-area-inset-top));
+  inset-inline-start: max(12px, env(safe-area-inset-left));
+  z-index: 100;
+  transform: translateY(-160%);
+  padding: 13px 18px;
+  border-radius: 6px;
+  color: #171020;
+  background: var(--iw-accent, #c7a9ff);
+  font-weight: 750;
+}
+.iw-skip-link:focus { transform: none; }
+.iw-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.iw-card-status {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 650 .64rem/1.4 ui-monospace, SFMono-Regular, monospace;
+  color: #d7c9df;
+  border: 1px solid #655474;
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+.iw-card-status::before {
+  content: "";
+  inline-size: 7px;
+  block-size: 7px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+.iw-card[data-earned] .iw-card-status {
+  color: var(--iw-accent);
+  border-color: var(--iw-accent);
+  background: color-mix(in srgb, var(--iw-accent) 11%, transparent);
+}
+.iw-card[data-earned] .iw-card-status::before {
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  border-radius: 0;
+  inline-size: 5px;
+  block-size: 9px;
+  transform: rotate(45deg);
+}
+.iw-badges [data-earned]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 5px;
+  inline-size: 5px;
+  block-size: 9px;
+  border: solid var(--iw-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.iw-hub .iw-card p { font-size: .875rem; }
+.iw-hub .iw-card:focus-visible { outline: 3px solid var(--iw-accent); outline-offset: 3px; }
+@media (max-width: 440px) {
+  .iw-hub .iw-grid { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+  .iw-hub .iw-card { padding: 14px; gap: 9px; }
+  .iw-hub .iw-card-art { height: clamp(112px, 35vw, 140px); }
+  .iw-hub .iw-art-stage { min-height: 112px; }
+  .iw-hub .iw-card h2 { font-size: 1.25rem; }
+  .iw-hub .iw-card-foot { font-size: .83rem; }
+  /* Keep the compact badge strip separate from the larger card previews. */
+  .iw-hub .iw-badges .iw-card-art { height: clamp(25px, 8vw, 50px); }
+}
+
+/* Interaction console: a concise, real gesture guide precedes every scene.
+   The jump provides a direct alternative to tabbing through artwork/canvases. */
+.iw-console-guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #392e47;
+  background: color-mix(in srgb, var(--iw-tint) 66%, #100e19);
+}
+.iw-console-guide p {
+  flex: 1 1 28rem;
+  margin: 4px 0;
+  min-inline-size: 0;
+  color: #ded3e8;
+  font-size: .82rem;
+  line-height: 1.55;
+}
+.iw-console-guide strong {
+  display: inline-block;
+  margin-inline-end: 5px;
+  color: var(--iw-accent);
+  font: 700 .73rem/1.55 ui-monospace, SFMono-Regular, monospace;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.iw-controls-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  color: var(--iw-accent);
+  font-size: .79rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.iw-touch-note { display: none; }
+@media (any-pointer: coarse) { .iw-touch-note { display: inline; } }
+.iw-world .iw-stage { min-height: 0; }
+.iw-world .iw-stage > canvas:focus-visible {
+  outline: 3px solid var(--iw-accent);
+  outline-offset: -4px;
+}
+.iw-world[data-world=lab] .iw-stage > canvas,
+.iw-world[data-world=universe] .iw-stage > canvas,
+.iw-world[data-world=tokyo] .iw-stage > canvas { cursor: grab; }
+.iw-world[data-world=lab] .iw-stage > canvas:active,
+.iw-world[data-world=universe] .iw-stage > canvas:active,
+.iw-world[data-world=tokyo] .iw-stage > canvas:active { cursor: grabbing; }
+.iw-world[data-world=particles] .iw-stage > canvas { cursor: crosshair; }
+.iw-world[data-world=room] .iw-stage > canvas,
+.iw-world[data-world=tokyo] .iw-stage > canvas { touch-action: pan-y pinch-zoom; }
+.iw-controls-label {
+  padding: 11px 14px 0;
+  color: var(--iw-accent);
+  font: 700 .72rem/1.35 ui-monospace, SFMono-Regular, monospace;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.iw-control-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  align-items: stretch;
+  gap: 8px;
+  padding-block-start: 9px;
+}
+.iw-control-panel > :is(button, label, select) { min-inline-size: 0; }
+.iw-control-panel > button { align-self: end; min-block-size: 44px; text-wrap: balance; }
+.iw-control-panel > .iw-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(44px, auto);
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 9px;
+  border: 1px solid #392e47;
+  border-radius: 6px;
+  background: #17121d;
+}
+.iw-control-panel > .iw-range select {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.iw-control-panel > .iw-range input[type=range] {
+  grid-column: 1;
+  grid-row: 2;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  margin: 0;
+  cursor: pointer;
+}
+.iw-control-panel > .iw-range output {
+  grid-column: 2;
+  grid-row: 2;
+  min-inline-size: 4ch;
+  color: var(--iw-accent);
+  text-align: end;
+}
+.iw-console #iw-controls:focus-visible { outline-offset: -3px; }
+.iw-world :is(#iw-console, #iw-controls, button, input, select, a[href]) { scroll-margin-block: 12px; }
+.iw-settings > select { min-inline-size: 0; }
+@media (max-width: 500px) {
+  .iw-console-guide { padding-inline: 10px; }
+  .iw-console-guide p { font-size: .8rem; }
+  .iw-controls-label { padding-inline: 10px; }
+  .iw-control-panel { grid-template-columns: minmax(0, 1fr); }
+  .iw-control-panel > .iw-range {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-block-size: 68px;
+  }
+  .iw-settings {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .iw-settings > :is(button, select) { inline-size: 100%; }
+  .iw-toolbar-actions { flex-wrap: wrap; }
+}
+/* Native form controls remain operable at maximum text zoom. Avoid iOS's
+   automatic viewport zoom on small select/input labels. */
+@media (any-pointer: coarse) {
+  .iw-world .iw-control-panel :is(select, input),
+  .iw-world .iw-settings select { font-size: 1rem; }
+}
+.iw-paint-surface { position: relative; inline-size: 100%; }
+.iw-paint-surface canvas { display: block; inline-size: 100%; height: auto; cursor: crosshair; }
+.iw-paint-surface canvas:focus-visible { outline: 3px solid var(--iw-accent); outline-offset: -3px; }
+.iw-paint-cursor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  inline-size: 16px;
+  block-size: 16px;
+  border: 2px solid #171020;
+  outline: 1px solid #fff;
+  box-shadow: inset 0 0 0 2px var(--iw-paint-brush, #7952bc);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+}
+.iw-paint-cursor[hidden] { display: none !important; }
+@media (forced-colors: active) {
+  .iw-world :focus-visible, .iw-hub :focus-visible { outline-color: Highlight; }
+  .iw-card[data-earned] .iw-card-status, .iw-badges [data-earned]::after { border-color: Highlight; }
+}
+
+/* On phones adjacent quick-action buttons share a row; labeled inputs retain
+   their full width and DOM/focus order. */
+@media (max-width: 500px) {
+  .iw-control-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .iw-control-panel > .iw-range,
+  .iw-control-panel > button { grid-column: 1 / -1; }
+  .iw-control-panel > button:is(:has(+ button), button + button) {
+    grid-column: auto;
+    align-self: stretch;
+  }
+  .iw-control-panel > button { font-size: .85rem; }
+}

@@ -3,6 +3,9 @@
 (function(global) {
   "use strict"; // Enforce strict mode for better performance and error catching
 
+  // The optional Three.js CDN may be blocked or offline. Browsing still works.
+  if (!global.THREE) return;
+
   // --- SHADERS ---
   const face_vert = `
     attribute vec3 position;

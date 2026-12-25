@@ -1,4 +1,4 @@
-import { COLLECTION, collectibleAt } from './home-collectibles.mjs';
+import { COLLECTION, collectibleAt } from './home-world-catalogue.mjs';
 /* Progressive enhancement: native navigation never depends on graphics. */
 const stage=document.querySelector('#world-stage');
 if(stage){
@@ -7,7 +7,7 @@ if(stage){
   const motionQuery=matchMedia('(prefers-reduced-motion: reduce)'), coarse=matchMedia('(pointer: coarse)');
   const exhibitVisibility=matchMedia('(any-pointer: coarse), (width > 900px) and (any-hover: hover) and (any-pointer: fine)');
   const deferLoading=coarse.matches||innerWidth<=900||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||navigator.connection?.saveData;
-  let sceneEvents=null,markerNodes=[],renderer=null,canvas=null,api=null,loading=false,visible=true,paused=motionQuery.matches,lights=true,frame=0,last=0,time=0,goal,current,drag,active='arrival',sizeObserver;
+  let sceneEvents=null,markerNodes=[],renderer=null,canvas=null,api=null,loading=false,visible=!('IntersectionObserver' in window),paused=motionQuery.matches,lights=true,frame=0,last=0,time=0,goal,current,drag,active='arrival',sizeObserver;
   const cleanup=new AbortController(),signal=cleanup.signal;
   let selected=0,queued=0,switchTimer=0,showcase=false;
   const collection=$('world-collection'),choiceButtons=[...collection.querySelectorAll('[data-collectible-choice]')],poster=stage.querySelector('.world-poster');
@@ -23,9 +23,16 @@ if(stage){
   function updateMarkers(){
     for(const m of markerNodes){
       const p=renderer.project(m.v.marker);
-      const show=p&&p[0]>38&&p[0]<canvas.clientWidth-38&&p[1]>64&&p[1]<canvas.clientHeight-48&&m.key!==active;
-      m.node.hidden=!show;
-      if(show){const x=Math.round(p[0]),y=Math.round(p[1]);if(x!==m.x||y!==m.y){m.node.style.left=x+'px';m.node.style.top=y+'px';m.x=x;m.y=y;}}
+      const show=p&&p[0]>38&&p[0]<renderer.viewWidth-38&&p[1]>64&&p[1]<renderer.viewHeight-48&&m.key!==active;
+      const hidden=!show;
+      if(m.node.hidden!==hidden)m.node.hidden=hidden;
+      if(hidden)continue;
+      const x=Math.round(p[0]),y=Math.round(p[1]);
+      if(x!==m.x||y!==m.y){
+        // Keep the label centered above the projected point without relayout.
+        m.node.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;
+        m.x=x;m.y=y;
+      }
     }
   }
   const showLaunch=(label='Explore my collectibles XD ↗')=>{launch.textContent=label;launch.hidden=false;};
@@ -93,9 +100,22 @@ if(stage){
     canvas?.remove();canvas=null;stage.dataset.state='fallback';controls.hidden=true;instructions.hidden=true;
     showLaunch(message);loading=false;
   }
+  // Deep links can land many chapters below the garage. Keep the original
+  // idle desktop launch, but don't compile shaders for an unseen exhibit.
+  let autoPending=!deferLoading&&!motionQuery.matches, idleQueued=false;
+  function warm(){
+    if(!autoPending||idleQueued||!visible||document.hidden||motionQuery.matches||signal.aborted)return;
+    idleQueued=true;
+    const run=()=>{
+      idleQueued=false;
+      if(autoPending&&visible&&!document.hidden&&!motionQuery.matches&&!signal.aborted)start();
+    };
+    if('requestIdleCallback' in window)requestIdleCallback(run,{timeout:1200});
+    else setTimeout(run,250);
+  }
   async function start(){
     if(loading||renderer||signal.aborted)return;
-    loading=true;launch.hidden=false;launch.disabled=true;launch.textContent='Loading my collectibles…';
+    autoPending=false;loading=true;launch.hidden=false;launch.disabled=true;launch.textContent='Loading my collectibles…';
     try{
       api=await import('./home-world-renderer.mjs');
       if(signal.aborted)return;
@@ -147,8 +167,8 @@ if(stage){
   listen($('world-motion'),'click',()=>{paused=!paused;if(paused)setShowcase(false);updateMotion();request();});
   listen(launch,'click',start);
   listen(window,'resize',request);
-  listen(document,'visibilitychange',()=>{if(document.hidden)stop();else request();});
-  listen(motionQuery,'change',e=>{paused=e.matches;if(paused)setShowcase(false);$('world-showcase').disabled=e.matches;updateMotion();request();});
+  listen(document,'visibilitychange',()=>{if(document.hidden)stop();else{warm();request();}});
+  listen(motionQuery,'change',e=>{paused=e.matches;if(paused)setShowcase(false);$('world-showcase').disabled=e.matches;updateMotion();warm();request();});
   // The legacy smooth-scroll handler doesn't focus its destination; keep the
   // skip link useful for keyboard users without touching shared main.js.
   listen(document.querySelector('.skip-link'),'click',e=>{
@@ -165,7 +185,7 @@ if(stage){
   if('IntersectionObserver' in window){
     observer=new IntersectionObserver(([entry])=>{
       visible=entry.isIntersecting;
-      if(visible)request();else stop();
+      if(visible){warm();request();}else stop();
     });
     // The directory and controls can remain visible well after the
     // exhibit leaves the screen. Stop submitting frames at the exhibit edge.
@@ -177,8 +197,8 @@ if(stage){
     listen(exhibitVisibility,'change',observeExhibit);
   }
   listen(window,'pagehide',e=>{stop();if(!e.persisted){endSwitch();observer?.disconnect();sizeObserver?.disconnect();sceneEvents?.abort();renderer?.dispose();cleanup.abort();}});
-  listen(window,'pageshow',()=>request());
+  listen(window,'pageshow',()=>{warm();request();});
   showLaunch();
   // On touch, data saver, lower-end devices and reduced motion, users opt in.
-  if(!deferLoading&&!motionQuery.matches){if('requestIdleCallback' in window)requestIdleCallback(start,{timeout:1200});else setTimeout(start,250);}
+  warm();
 }

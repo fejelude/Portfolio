@@ -1,7 +1,7 @@
 /* -- Core startup logic: lighter effects, cleaner navigation, and safe interactions. -- */
 
 (() => {
-  const isHome = location.pathname === '/' || /\/index\.html$/i.test(location.pathname);
+  const isHome = location.pathname === '/' || /\/index(?:\.html)?\/?$/i.test(location.pathname);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
   const saveData = Boolean(navigator.connection?.saveData);
@@ -66,20 +66,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const navLinks = document.querySelector('.nav-links');
 
-  function simplifyDesktopNavigation(nav) {
+  function enhanceLegacyNavigation(nav) {
     if (!nav) return;
 
-    // Learning and Goals remain full sections on the homepage, but they do not
-    // need permanent top-level navigation. This keeps the desktop header from
-    // looking like a row of unrelated buttons.
-    [...nav.children].forEach((item) => {
-      if (!(item instanceof HTMLAnchorElement)) return;
-      const href = item.getAttribute('href') || '';
-      if (href === '#learning' || href === '#goals' || href.endsWith('#learning') || href.endsWith('#goals')) {
-        item.remove();
-      }
-    });
-
+    // This is the compact menu on modern pages; its Workshop and Goals
+    // links must stay accessible even though desktop puts them under More.
     // Retire the old game entry even when another page has cached navigation.
     nav.querySelectorAll('a[href*="Arcade"], a[href="/arcade"]').forEach((link) => {
       link.href = '/#surprise';
@@ -99,7 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  simplifyDesktopNavigation(navLinks);
+  enhanceLegacyNavigation(navLinks);
 
   const navStyle = document.createElement('style');
   navStyle.id = 'feje-clean-nav-style';
@@ -245,62 +236,101 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const mobileBtn = document.querySelector('.mobile-toggle');
 
-  const toggleMobileMenu = (forceClose = false) => {
-    if (!mobileBtn || !navLinks) return;
-    const isOpen = navLinks.classList.contains('active');
-    if (isOpen || forceClose) {
-      navLinks.classList.remove('active');
-      mobileBtn.classList.remove('open');
-      mobileBtn.setAttribute('aria-expanded', 'false');
-      return;
-    }
-    navLinks.classList.add('active');
-    mobileBtn.classList.add('open');
-    mobileBtn.setAttribute('aria-expanded', 'true');
-  };
+  if (mobileBtn && navLinks) {
+    const compact = window.matchMedia('(max-width: 900px)');
+    if (!navLinks.id) navLinks.id = 'mobile-navigation';
+    mobileBtn.setAttribute('aria-controls', navLinks.id);
 
-  mobileBtn?.addEventListener('click', () => toggleMobileMenu(false));
+    const setExpanded = (open, { returnFocus = false } = {}) => {
+      // Move focus *before* a closing panel becomes inert, not after.
+      if (returnFocus) mobileBtn.focus({ preventScroll: true });
+      navLinks.classList.toggle('active', open);
+      mobileBtn.classList.toggle('open', open);
+      mobileBtn.setAttribute('aria-expanded', String(open));
+      navLinks.inert = compact.matches && !open;
+    };
+    const expanded = () => mobileBtn.getAttribute('aria-expanded') === 'true';
+    const inMenu = (node) => navLinks.contains(node) || mobileBtn.contains(node);
+
+    setExpanded(false);
+    mobileBtn.addEventListener('click', () => setExpanded(!expanded()));
+    navLinks.addEventListener('click', (event) => {
+      const link = event.target.closest('a[href]');
+      if (!link || !expanded() || event.defaultPrevented ||
+          event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      const href = link.getAttribute('href');
+      // Make native fragment navigation focus the destination, even when it
+      // is a plain section. The browser still handles the URL and Back button.
+      const destination = href.startsWith('#') && document.getElementById(href.slice(1));
+      if (destination && !destination.hasAttribute('tabindex') && destination.tabIndex === -1) {
+        destination.setAttribute('tabindex', '-1');
+      }
+      setExpanded(false, { returnFocus: !destination && navLinks.contains(document.activeElement) });
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && expanded() && !event.defaultPrevented) {
+        event.preventDefault();
+        setExpanded(false, { returnFocus: true });
+      }
+    });
+    document.addEventListener('focusin', (event) => {
+      if (expanded() && !inMenu(event.target)) setExpanded(false);
+    });
+    document.addEventListener('click', (event) => {
+      if (expanded() && !inMenu(event.target)) {
+        setExpanded(false, { returnFocus: navLinks.contains(document.activeElement) });
+      }
+    });
+    compact.addEventListener('change', () => setExpanded(false));
+    window.addEventListener('pageshow', () => setExpanded(false));
+  }
 
   const yearSpan = document.getElementById('year');
   if (yearSpan) yearSpan.textContent = String(new Date().getFullYear());
 
-  document.querySelectorAll('a[href^="#"]').forEach((link) => {
-    link.addEventListener('click', (event) => {
-      const href = link.getAttribute('href');
-      toggleMobileMenu(true);
-
-      if (!href || href === '#') {
-        event.preventDefault();
-        window.scrollTo({ top: 0, behavior: profile.reducedMotion ? 'auto' : 'smooth' });
-        return;
-      }
-      if (href.length <= 1) return;
-
-      const section = document.getElementById(href.slice(1));
-      if (!section) return;
-      event.preventDefault();
-      section.scrollIntoView({ behavior: profile.reducedMotion ? 'auto' : 'smooth' });
-    });
-  });
-
+  // Keep fragment navigation native: shareable URLs, back/forward, modified
+  // clicks and sequential keyboard navigation all follow the browser defaults.
   const copyDiscord = document.getElementById('copy-discord');
   const discordVal = document.getElementById('discord-val');
   if (copyDiscord && discordVal) {
-    copyDiscord.addEventListener('click', () => {
-      const textToCopy = discordVal.textContent.replace('@ ', '').trim();
-      navigator.clipboard.writeText(textToCopy).then(() => {
-        const originalText = discordVal.textContent;
+    const original = discordVal.textContent;
+    const username = original.replace(/^\s*@\s*/, '').trim();
+    const label = copyDiscord.querySelector('.label');
+    const originalLabel = label?.textContent;
+    const status = document.getElementById('discord-copy-status');
+    let copying = false;
+    let resetFeedback = 0;
+
+    copyDiscord.addEventListener('click', async () => {
+      if (copying) return;
+      copying = true;
+      clearTimeout(resetFeedback);
+      try {
+        await navigator.clipboard.writeText(username);
         discordVal.textContent = 'Copied!';
+        if (label) label.textContent = originalLabel;
         copyDiscord.classList.add('copied');
-        copyDiscord.style.pointerEvents = 'none';
-        setTimeout(() => {
-          discordVal.textContent = originalText;
+        if (status) status.textContent = 'Discord username copied.';
+        resetFeedback = setTimeout(() => {
+          discordVal.textContent = original;
           copyDiscord.classList.remove('copied');
-          copyDiscord.style.pointerEvents = 'auto';
+          if (status) status.textContent = '';
         }, 2000);
-      }).catch((error) => {
-        console.error('Failed to copy text:', error);
-      });
+      } catch {
+        // Clipboard permissions vary by browser/context. Leave the actual
+        // username selected for a manual copy; never report false success.
+        discordVal.textContent = username;
+        copyDiscord.classList.remove('copied');
+        if (label) label.textContent = 'Copy manually';
+        if (status) status.textContent = 'Automatic copy unavailable. Copy the Discord username manually: ' + username;
+        const range = document.createRange();
+        range.selectNodeContents(discordVal);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      } finally {
+        copying = false;
+      }
     });
   }
 });

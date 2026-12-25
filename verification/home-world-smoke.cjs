@@ -130,6 +130,12 @@ const server=createServer(async(req,res)=>{
           continue;
         }
         await page.locator('#world-collection').waitFor({state:'visible'});
+        if(mobile||mode==='reduced'){
+          // The ten poster choices work before either heavy module is fetched.
+          const names=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname));
+          assert.ok(names.includes('/js/home-world-catalogue.mjs'));
+          assert.ok(!names.includes('/js/home-collectibles.mjs')&&!names.includes('/js/home-world-renderer.mjs'));
+        }
         assert.equal(await page.locator('[data-collectible-choice]').count(),10);
         assert.equal(await page.locator('#collection-name').textContent(),'Aspark Owl');
         if(mobile){
@@ -214,8 +220,11 @@ const server=createServer(async(req,res)=>{
               const c=document.createElement('canvas');c.style.cssText='position:fixed;left:-2000px;top:0;width:320px;height:260px';document.body.append(c);
               let renderer;
               try{
-                renderer=new TerminalRenderer(c,low);renderer.draw(copyView(STATIONS.arrival),true,0);
-                const gl=renderer.gl,scene=renderer.sceneTarget,reflection=renderer.reflectionTarget;
+                renderer=new TerminalRenderer(c,low);
+                const gl=renderer.gl,lookup=gl.getAttribLocation;
+                gl.getAttribLocation=()=>{throw Error('Attribute lookup in the render loop');};
+                try{renderer.draw(copyView(STATIONS.arrival),true,0);}finally{gl.getAttribLocation=lookup;}
+                const scene=renderer.sceneTarget,reflection=renderer.reflectionTarget;
                 if(!scene||!reflection)return {targets:false,error:gl.getError()};
                 const sample=target=>{
                   gl.bindFramebuffer(gl.FRAMEBUFFER,target?target.frame:null);

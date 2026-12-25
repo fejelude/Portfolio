@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="portfolio-home">
 <head>
   <meta charset="utf-8" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Itsmefeje | Developer Journey</title>
   <meta name="description" content="Explore itsmefeje Studios: games, creative experiments, and Sofra, a friendly Discord community bot with moderation, tickets, and a shared dashboard." />
@@ -31,6 +32,9 @@
   <link rel="stylesheet" href="css/digital-workshop.css">
   <link rel="stylesheet" href="css/about-tokyo.css">
   <link rel="stylesheet" href="css/about-philosophy.css">
+  <link rel="stylesheet" href="css/portfolio-refinement.css">
+  <link rel="stylesheet" href="css/portfolio-motion.css">
+  <link rel="stylesheet" href="css/portfolio-accessibility.css">
 </head>
 <body class="feje-world-home">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -44,11 +48,11 @@
         </a>
       </div>
       
-      <button class="mobile-toggle" aria-label="Toggle Menu" aria-expanded="false">
+      <button class="mobile-toggle" type="button" aria-label="Toggle Menu" aria-expanded="false" aria-controls="mobile-navigation">
         <span></span><span></span><span></span>
       </button>
 
-      <nav class="nav-links">
+      <nav class="nav-links" id="mobile-navigation" aria-label="Mobile navigation">
         <a href="#about">About</a>
         <a href="/sofra/about">Sofra</a>
         <a href="#learning">Workshop</a>
@@ -90,7 +94,7 @@
   </header>
 
   <main id="main-content" tabindex="-1">
-    <section id="home" class="hero-section">
+    <section id="home" class="hero-section" aria-labelledby="home-title">
       <div class="hero-content reveal scroll-reveal">
         <p class="world-kicker">
           <button type="button" id="hero-terminal" class="hero-terminal" aria-label="Pause homepage terminal animation" aria-pressed="false" disabled>
@@ -99,7 +103,7 @@
           </button>
         </p>
         <div class="feje-title-row">
-          <h1 class="world-title"><span class="blur-text">Fejelude</span> <span class="mobile-break"></span> <span class="blur-text">Laxamana</span></h1>
+          <h1 class="world-title" id="home-title"><span class="blur-text">Fejelude</span> <span class="mobile-break"></span> <span class="blur-text">Laxamana</span></h1>
           <button type="button" class="feje-pixel-companion" id="feje-pixel-companion" aria-label="Pause pixel art animation" aria-pressed="false" disabled>
           <svg class="feje-pixel-art" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
             <g class="feje-pixel-scene feje-pixel-developer" data-pixel-scene="developer"><rect x="12" y="57" width="40" height="2" fill="#372a4e"/><rect x="19" y="59" width="26" height="1" fill="#56416f"/><g class="feje-pixel-bob"><path d="M19 12h5V8h15v3h5v4h4v19H15V19h4Z" fill="#241d38"/><path d="M21 15h5v-4h12v3h5v4h2v15H17V21h4Z" fill="#8765d3"/><path d="M23 16h17v3h3v13H20V21h3Z" fill="#47395f"/><path d="M24 20h15v4h3v10H21V25h3Z" fill="#fbede9"/><rect x="24" y="29" width="3" height="2" fill="#ef90be"/><rect x="36" y="29" width="3" height="2" fill="#ef90be"/><rect x="26" y="25" width="2" height="3" fill="#241d38"/><rect x="36" y="25" width="2" height="3" fill="#241d38"/><rect x="30" y="32" width="5" height="1" fill="#aa4f86"/><path d="M18 33h9v3h12v-3h7v5h3v13H14V38h4Z" fill="#241d38"/><path d="M20 35h6v3h12v-3h6v4h3v10H16V40h4Z" fill="#8765d3"/><rect x="20" y="40" width="3" height="8" fill="#caa9ff"/><rect x="41" y="40" width="3" height="8" fill="#47395f"/><rect x="29" y="39" width="2" height="5" fill="#e8d9ff"/><rect x="35" y="39" width="2" height="5" fill="#e8d9ff"/></g><path d="M23 38h28v2h2v14H21V40h2Z" fill="#241d38"/><rect x="25" y="40" width="24" height="12" fill="#333552"/><rect x="27" y="42" width="20" height="8" fill="#201e34"/><rect x="23" y="53" width="30" height="2" fill="#b599c6"/><rect x="18" y="55" width="37" height="2" fill="#241d38"/><rect x="20" y="55" width="33" height="1" fill="#caa9ff"/><g class="feje-pixel-type"><rect x="29" y="44" width="6" height="1" fill="#a2e4d1"/><rect x="29" y="46" width="11" height="1" fill="#caa9ff"/><rect x="31" y="48" width="8" height="1" fill="#8bb9f2"/><rect x="42" y="48" width="2" height="1" fill="#fbede9"/></g><g class="feje-pixel-wave"><path d="M15 42h-4v-4H8v-5h2v-4h3v2h3v5h4v7h-5Z" fill="#241d38"/><path d="M13 39h-2v-3H10v-3h2v-2h2v5h4v5h-5Z" fill="#fbede9"/><rect x="15" y="40" width="4" height="2" fill="#8765d3"/></g><g class="feje-pixel-error"><path d="M43 6h14v2h2v12h-2v2h-5l-4 3v-3h-5v-2h-2V8h2Z" fill="#241d38"/><rect x="44" y="9" width="12" height="10" fill="#47395f"/><path d="M48 11h4v5h-4Zm0 6h4v1h-4Z" fill="#ec809a"/></g><g class="feje-pixel-fixed"><path d="M43 6h14v2h2v12h-2v2h-5l-4 3v-3h-5v-2h-2V8h2Z" fill="#241d38"/><rect x="44" y="9" width="12" height="10" fill="#47395f"/><path d="M46 14h2v2h2v-2h2v-2h2v2h-2v4h-4v-2h-2Z" fill="#a2e4d1"/></g><path d="M8 18h2v2h2v2h-2v2h-2v-2h-2v-2h2Z" fill="#caa9ff"/><path d="M55 36h2v2h2v2h-2v2h-2v-2h-2v-2h2Z" fill="#ef90be"/></g>
@@ -144,7 +148,7 @@
             </a>
           </div>
 
-          <div class="profile-action-cluster" aria-label="Profile and admin links">
+          <div class="profile-action-cluster" role="group" aria-label="Profile and admin links">
             <a href="https://www.roblox.com/users/5512860740/profile" target="_blank" class="magnet-btn roblox-icon-btn pixel-shortcut pixel-shortcut--profile" aria-label="Roblox Profile" rel="noopener noreferrer">
               <svg class="pixel-shortcut-art" viewBox="0 0 36 36" width="36" height="36" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><defs><g id="pixel-shortcut-profile"><path d="M7 7H29V29H7Z M14 14H22V22H14Z" fill-rule="evenodd" fill="currentColor"/><path d="M7 27H14V29H7Z M22 27H29V29H22Z" fill="#a48bbc"/></g></defs><g class="pixel-shortcut-frame" data-shortcut-frame="0" style="--frame-delay:0s"><g transform="rotate(14 18 18)" color="#eee8f7"><use href="#pixel-shortcut-profile"/></g></g><g class="pixel-shortcut-frame" data-shortcut-frame="1" style="--frame-delay:-3.3s"><g transform="rotate(24 18 18)" color="#dac2fa"><use href="#pixel-shortcut-profile"/></g><path d="M31 2h2v3h3v2h-3v3h-2v-3h-3v-2h3z" fill="#d6adff"/><rect x="3" y="30" width="2" height="2" fill="#c9a0f0"/></g><g class="pixel-shortcut-frame" data-shortcut-frame="2" style="--frame-delay:-2.2s"><g transform="rotate(14 18 18)" color="#f0e9fa"><use href="#pixel-shortcut-profile"/></g><path d="M30 2h2v3h3v2h-3v3h-2v-3h-3v-2h3z" fill="#d6adff"/><rect x="3" y="30" width="2" height="2" fill="#d9b5f8"/></g><g class="pixel-shortcut-frame" data-shortcut-frame="3" style="--frame-delay:-1.1s"><g transform="rotate(5 18 18)" color="#eee8f7"><use href="#pixel-shortcut-profile"/></g></g></svg>
             </a>
@@ -170,7 +174,7 @@
           </div>
         </div>
       </div>
-      <div class="world-stage" id="world-stage" aria-label="Feje’s Collectibles, interactive hypercar collection" data-collectible="0">
+      <div class="world-stage" id="world-stage" role="group" aria-label="Feje’s Collectibles, interactive hypercar collection" data-collectible="0">
         <div class="world-viewport" id="world-viewport">
           <div class="world-poster" role="img" aria-label="A violet concept car on a futuristic rooftop at dusk"></div>
           <div class="world-canvas-host" id="world-canvas-host"></div>
@@ -180,7 +184,7 @@
           <button class="world-launch" id="world-launch" type="button" hidden>Explore my collectibles XD <span aria-hidden="true">↗</span></button>
           <span class="world-instructions" id="world-instructions" hidden>Drag to look around, or use arrow keys. Click the places below!</span>
         </div>
-        <div class="world-collection" id="world-collection" hidden aria-label="Choose a collectible">
+        <div class="world-collection" id="world-collection" hidden role="group" aria-label="Choose a collectible">
           <div class="collection-header">
             <button class="collection-arrow" id="collection-prev" type="button" aria-label="Previous hypercar"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="m15 5-7 7 7 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <div class="collection-title" role="status" aria-live="polite" aria-atomic="true">
@@ -208,7 +212,7 @@
           <div class="world-caption"><span id="world-status" role="status">01 / MY CAR</span><p id="world-description">hehe, look at my car XD</p></div>
           <a id="world-destination" href="#about">Get to know me XD ↗</a>
         </div>
-        <div class="world-controls" id="world-controls" hidden aria-label="Scene controls">
+        <div class="world-controls" id="world-controls" hidden role="group" aria-label="Scene controls">
           <div class="world-stations" role="group" aria-label="Camera destinations">
             <button type="button" data-world-view="arrival" aria-pressed="true">01 My car</button>
             <button type="button" data-world-view="sofra" aria-pressed="false">02 Sofra</button>
@@ -288,9 +292,9 @@
               <p>A wristwatch I built in 3D. It keeps Philippine time.</p>
             </div>
             <div class="ft-almanac">
-              <div class="ft-timeblock" aria-label="Live Philippine time">
+              <div class="ft-timeblock" role="group" aria-label="Live Philippine time">
                 <span class="ft-pht"><i aria-hidden="true"></i> PHILIPPINE TIME</span>
-                <time id="ft-time" aria-label="Current time in the Philippines">--:--:--</time>
+                <time id="ft-time">--:--:--</time>
                 <span class="ft-zone">ASIA/MANILA · UTC+08</span>
               </div>
               <figure class="ft-astrolabe" aria-label="Pixel astrolabe on Manila time">
@@ -465,7 +469,7 @@
       </div>
     </section>
 
-    <section id="about" class="section-padding scroll-reveal">
+    <section id="about" class="section-padding scroll-reveal" aria-labelledby="about-title">
       <div class="about-tokyo" data-about-tokyo aria-hidden="true">
         <div class="about-tokyo-window">
           <div class="about-tokyo-scene">
@@ -490,7 +494,7 @@
       <div class="container narrow">
         <div class="glass-panel profile-panel reveal spotlight-card">
           <div class="profile-header">
-            <h2 class="about-title">
+            <h2 class="about-title" id="about-title">
               About My Journey & Myself
             </h2>
             <p class="about-motto">
@@ -1037,10 +1041,10 @@ void main() {
       </div>
     </section>
 
-    <section id="goals" class="section-padding scroll-reveal">
+    <section id="goals" class="section-padding scroll-reveal" aria-labelledby="goals-title">
       <div class="container">
         <div class="section-header reveal">
-          <h2>The Roadmap</h2>
+          <h2 id="goals-title">The Roadmap</h2>
           <p>My Goals that I've already accomplished hehe.</p>
         </div>
 
@@ -1078,16 +1082,16 @@ void main() {
       </div>
     </section>
 
-    <section id="contact" class="section-padding footer-section scroll-reveal">
+    <section id="contact" class="section-padding footer-section scroll-reveal" aria-labelledby="contact-title">
       <div class="container">
         <div class="contact-box reveal spotlight-card">
-          <h2>Contact and Connect with me</h2>
+          <h2 id="contact-title">Contact and Connect with me</h2>
           <p>If you want to talk to me go ahead, it is okay. I am always open to make some cool developer friends too. hehe</p>
           
           <div class="contact-methods">
             <a href="mailto:itsmefeje@gmail.com" class="method-card">
               <div class="icon-circle">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
               </div>
               <div>
                 <span class="label">Email</span>
@@ -1095,15 +1099,16 @@ void main() {
               </div>
             </a>
             
-            <button class="method-card" id="copy-discord" aria-label="Copy Discord username">
+            <button class="method-card" id="copy-discord" type="button" aria-label="Copy Discord username">
               <div class="icon-circle">
-                <img src="https://cdn.simpleicons.org/discord/white" width="24" height="24" alt="Discord">
+                <img src="/assets/discord-contact.svg" width="24" height="24" alt="">
               </div>
               <div>
                 <span class="label">Discord</span>
                 <span class="value" id="discord-val">@ itsmefeje</span>
               </div>
             </button>
+            <span class="portfolio-sr-only" id="discord-copy-status" role="status"></span>
           </div>
 
           <div id="surprise" class="surprise-card">
@@ -1119,7 +1124,7 @@ void main() {
           <div class="footer-bottom">
             <p>&copy; <span id="year"></span> Fejelude Von O. Laxamana. Personal Website.</p>
             <div class="footer-links">
-              <a href=" https://www.fejelude.xyz/ " target="_blank">Website Updated Recently on <time data-site-last-updated datetime="2026-12-05">December 5, 2026</time></a>
+              <a href="/" target="_blank" rel="noopener">Website Updated Recently on <time data-site-last-updated datetime="2026-12-25">December 25, 2026</time></a>
             </div>
           </div>
         
@@ -1153,6 +1158,7 @@ void main() {
   <script type="module" src="/js/interactives-entry.mjs"></script>
   <script type="module" src="/js/living-desktop-entry.mjs"></script>
   <script type="module" src="/js/living-mobile-entry.mjs"></script>
+  <script type="module" src="js/portfolio-motion.mjs"></script>
   <link rel="stylesheet" href="css/home-entrance.css">
   <script type="module" async src="/js/entrance/home.mjs"></script>
 </body>

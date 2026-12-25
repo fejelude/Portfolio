@@ -58,6 +58,10 @@ export class CityRenderer{
    this.su=Object.fromEntries(['uTime','uDay','uSunVisible','uMoonVisible','uAspect','uTanFov','uHorizon','uZenith','uCloud','uDisk','uSun','uMoon','uRight','uUp','uForward','uWeatherCloud','uWeatherRain','uPost'].map(s=>[s,gl.getUniformLocation(this.sky,s)]));
    this.sa=gl.getAttribLocation(this.sky,'aPosition');
    this.skyBuffer=gl.createBuffer();this.buffers.push(this.skyBuffer);gl.bindBuffer(gl.ARRAY_BUFFER,this.skyBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+   // Stable buffer layouts can be recorded once; WebGL 1 drivers without the
+   // extension still use the same interleaved mesh and draw order.
+   this.vao=gl.getExtension('OES_vertex_array_object');
+   this.meshLayouts=new Map();
    this.static=this.upload(buildCity(tier,prototype));
    this.models={train:this.upload(trainMesh()),shuttle:this.upload(shuttleMesh()),liner:this.upload(shuttleMesh(true)),rotor:this.upload(rotorMesh()),innerRotor:this.upload(innerRotorMesh()),car:this.upload(groundCarMesh())};
    this.pipeline=null;
@@ -75,13 +79,39 @@ export class CityRenderer{
   const gl=this.gl,b=gl.createBuffer();this.buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
   return {b,count:data.length/10,bytes:data.byteLength};
  }
+ bindMesh(mesh,attributes){
+  const gl=this.gl;
+  if(this.vao){
+   let byProgram=this.meshLayouts.get(mesh.b);
+   if(!byProgram){byProgram=new Map();this.meshLayouts.set(mesh.b,byProgram);}
+   if(byProgram.has(attributes)){
+    const cached=byProgram.get(attributes);
+    this.vao.bindVertexArrayOES(cached);
+    if(cached)return;
+   }else{
+    const vao=this.vao.createVertexArrayOES();
+    byProgram.set(attributes,vao);this.vao.bindVertexArrayOES(vao);
+   }
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER,mesh.b);
+  for(let i=0;i<attributes.length;i++){
+   const a=attributes[i];if(a<0)continue;
+   gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,i===3?1:3,gl.FLOAT,false,40,i*12);
+  }
+ }
+ releaseLayouts(buffer){
+  const byProgram=this.meshLayouts?.get(buffer);
+  if(!byProgram)return;
+  for(const vao of byProgram.values())if(vao)this.vao.deleteVertexArrayOES(vao);
+  this.meshLayouts.delete(buffer);
+ }
  setTier(tier){
   if(tier===this.tier)return;const old=this.static;
   this.static=this.upload(buildCity(tier,this.prototype));this.tier=tier;
-  this.gl.deleteBuffer(old.b);this.buffers=this.buffers.filter(b=>b!==old.b);
+  this.releaseLayouts(old.b);this.gl.deleteBuffer(old.b);this.buffers=this.buffers.filter(b=>b!==old.b);
   this.clearWire();
  }
- clearWire(){if(this.wireBatch){this.gl.deleteBuffer(this.wireBatch.b);this.buffers=this.buffers.filter(b=>b!==this.wireBatch.b);this.wireBatch=null;}}
+ clearWire(){if(this.wireBatch){this.releaseLayouts(this.wireBatch.b);this.gl.deleteBuffer(this.wireBatch.b);this.buffers=this.buffers.filter(b=>b!==this.wireBatch.b);this.wireBatch=null;}}
  wireGeometry(){
   if(this.wireBatch)return this.wireBatch;
   const src=buildCity(this.tier,this.prototype),lines=new Float32Array(src.length*2);
@@ -101,12 +131,13 @@ export class CityRenderer{
   const targets=this.pipeline?.prepare(w,h,config,weather.wetness)||{};
   const {reflection,scene,glow}=targets;
   const ground=groundTrafficAt(time,this.tier),traffic=[...trafficAt(time,this.tier),...ground];
+  // Reflections reuse the exact same vehicle poses as the main camera.
+  const trafficTransforms=traffic.map(v=>modelMatrix(v.p,v.dir));
   this.timer?.begin();
   const haze=light.fog.map((v,i)=>v*(1-weather.cloud*.13)+[.11,.15,.22][i]*weather.cloud*.13);
-  let calls=0,triangles=0,rainLines=0,meshAttr=this.attr,meshU=this.u;
+  let calls=0,triangles=0,rainLines=0,meshAttr=this.attr,meshU=this.u,boundMesh=null;
   const draw=(mesh,model=ID,mode=gl.TRIANGLES)=>{
-   gl.bindBuffer(gl.ARRAY_BUFFER,mesh.b);
-   for(let i=0;i<meshAttr.length;i++){const a=meshAttr[i];gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,i===3?1:3,gl.FLOAT,false,40,i*12);}
+   if(boundMesh!==mesh){this.bindMesh(mesh,meshAttr);boundMesh=mesh;}
    gl.uniformMatrix4fv(meshU.uModel,false,model);gl.drawArrays(mode,0,mesh.count);
    calls++;if(mode===gl.TRIANGLES)triangles+=mesh.count/3;
   };
@@ -115,6 +146,7 @@ export class CityRenderer{
    gl.bindFramebuffer(gl.FRAMEBUFFER,target?.fbo||null);gl.viewport(0,0,pw,ph);
    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);
+   boundMesh=null;
    meshAttr=mirrored?this.reflectAttr:this.attr;meshU=mirrored?this.reflectU:this.u;
    gl.useProgram(mirrored?this.reflectionMesh:this.mesh);gl.uniformMatrix4fv(meshU.uVP,false,passVP);gl.uniform3fv(meshU.uEye,eye);
    const scalars={uTime:time,uChapter:chapter,uWire:this.wire?1:0,uDay:light.day,uNeon:light.neon,uPixelAngle:2*Math.tan(cam.fov*Math.PI/360)/ph,uRain:weather.rain,uWet:weather.wetness,uCloud:weather.cloud,uReflect:reflection&&!mirrored?1:0,uReflectionPass:mirrored?1:0,uPost:target?1:0,uInterior:light.interior,uTransit:light.transit,uSigns:light.signage,uStreet:light.street,uExterior:light.exterior,uDetail:mirrored?0:[0,.58,1][this.tier]};
@@ -125,13 +157,16 @@ export class CityRenderer{
    gl.bindTexture(gl.TEXTURE_2D,reflection&&!mirrored?reflection.tex:this.pipeline?.black||null);
    gl.uniform1i(meshU.uReflection,0);
    if(this.wire)draw(this.wireGeometry(),ID,gl.LINES);else draw(this.static);
-   for(const v of traffic)draw(this.models[v.mesh],modelMatrix(v.p,v.dir));
+   for(let i=0;i<traffic.length;i++)draw(this.models[traffic[i].mesh],trafficTransforms[i]);
    if(this.prototype!=='metropolis'){
     const a=time*.042,c=Math.cos(a),s=Math.sin(a);
     draw(this.models.rotor,new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,9,108,-124.3,1]));
     if(this.tier>0){const a2=-time*.026,c2=Math.cos(a2),s2=Math.sin(a2);draw(this.models.innerRotor,new Float32Array([c2,s2,0,0,-s2,c2,0,0,0,0,1,0,9,108,-123,1]));}
    }
-   for(const a of meshAttr)gl.disableVertexAttribArray(a);
+   // Use the default layout for the sky, rain and post-processing. This
+   // also leaves its attribute arrays clean on the no-VAO fallback path.
+   this.vao?.bindVertexArrayOES(null);
+   for(const a of meshAttr)if(a>=0)gl.disableVertexAttribArray(a);
    gl.bindTexture(gl.TEXTURE_2D,null);
    gl.depthMask(false);gl.useProgram(this.sky);gl.bindBuffer(gl.ARRAY_BUFFER,this.skyBuffer);
    gl.enableVertexAttribArray(this.sa);gl.vertexAttribPointer(this.sa,2,gl.FLOAT,false,0,0);
@@ -165,7 +200,8 @@ export class CityRenderer{
   this.pendingCapture?.(null);this.pendingCapture=null;delete this.canvas.cityCapture;
   this.timer?.dispose();this.timer=null;
   this.pipeline?.dispose();this.pipeline=null;
-  for(const b of this.buffers)this.gl.deleteBuffer(b);for(const p of this.programs)this.gl.deleteProgram(p);
+  for(const b of this.buffers){this.releaseLayouts(b);this.gl.deleteBuffer(b);}
+  for(const p of this.programs)this.gl.deleteProgram(p);
   this.buffers=[];this.programs=[];
  }
 }

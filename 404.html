@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Page Not Found | Itsmefeje</title>
   
@@ -10,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   
@@ -59,15 +60,16 @@
   </main>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="liquid-ether.js"></script>
-  <script src="shiny-text.js"></script>
-  <script src="js/activity-logger.js"></script>
-  <script src="main.js"></script>
+  <script src="/liquid-ether.js"></script>
+  <script src="/shiny-text.js"></script>
+  <script src="/js/activity-logger.js"></script>
+  <script src="/main.js"></script>
   
   <script>
     // Initialize background with slightly red/somber tones for the "error" vibe
     document.addEventListener('DOMContentLoaded', () => {
-      new LiquidEther(document.getElementById('liquid-ether-bg'), {
+      if (typeof window.LiquidEther !== 'function') return;
+      new window.LiquidEther(document.getElementById('liquid-ether-bg'), {
         colors: ['#000000', '#1a0505', '#450a0a', '#7f1d1d'], // Red/Dark Palette
         mouseForce: 25,
         cursorSize: 80,

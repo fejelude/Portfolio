@@ -27,7 +27,8 @@ export function mount(api){
  api.select('Neon theme',[['0','Rose'],['1','Sunset'],['2','Mint']],v=>neon=+v);
  api.button('Traffic on',b=>{traffic=!traffic;b.textContent=traffic?'Traffic on':'Traffic off';b.setAttribute('aria-pressed',String(traffic))},true);
  api.range('Motion',.25,2,1,.25,v=>speed=v);
- api.drag(c,(dx)=>{offset=clamp(offset+dx,-80,80)});
+ const pan=api.range('View pan',-80,80,offset,1,v=>offset=v);
+ api.drag(c,(dx)=>{offset=clamp(offset+dx,-80,80);pan.updateValue(Math.round(offset))});
  function drawBuildings(target,shift){
   for(const [i,b] of buildings.entries()){
    const x=Math.round(b.x+shift),y=208-b.h,w=b.w;

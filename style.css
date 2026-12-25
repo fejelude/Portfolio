@@ -999,6 +999,26 @@ button.method-card {
   visibility: hidden;
 }
 
+/* Static gallery content is the default, including when JS or a CDN is
+   unavailable. GSAP applies inline reveal states only when it can animate. */
+.feje-gallery-home :is(.gallery-item, .section-header.reveal) {
+  opacity: 1;
+  visibility: visible;
+}
+.feje-gallery-home .gallery-item:focus-visible {
+  outline: 2px solid var(--primary, #a78bfa);
+  outline-offset: 3px;
+}
+.feje-gallery-home .gallery-item:focus-visible .gallery-caption {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .feje-gallery-home :is(.gallery-item, .gallery-img, .gallery-caption, .lightbox.active) {
+    transition: none;
+  }
+}
+
 .highlight-name {
   color: #22d3ee; /* Vibrant Cyan */
   font-weight: 600;

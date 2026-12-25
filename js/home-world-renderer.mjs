@@ -287,7 +287,7 @@ function program(gl,vs,fs){
   const shader=(kind,source)=>{const s=gl.createShader(kind);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const message=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(message);}return s;};
   const v=shader(gl.VERTEX_SHADER,vs),f=shader(gl.FRAGMENT_SHADER,fs),p=gl.createProgram();gl.attachShader(p,v);gl.attachShader(p,f);gl.linkProgram(p);gl.deleteShader(v);gl.deleteShader(f);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){const message=gl.getProgramInfoLog(p);gl.deleteProgram(p);throw Error(message);}return p;
 }
-const attr=(gl,p,name,size,stride,offset)=>{const a=gl.getAttribLocation(p,name);if(a>=0){gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,size,gl.FLOAT,false,stride,offset);}return a;};
+const attr=(gl,a,size,stride,offset)=>{if(a>=0){gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,size,gl.FLOAT,false,stride,offset);}return a;};
 const uniforms=(gl,p,names)=>Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));
 export class TerminalRenderer{
   constructor(canvas,lightScenery=false,index=0){
@@ -304,6 +304,12 @@ export class TerminalRenderer{
     const compile=(vs,fs)=>gl2?program(gl,asWebGL2(vs,true),asWebGL2(fs,false)):program(gl,vs,fs);
     this.mesh=compile(VERT,!gl2&&derivatives?'#extension GL_OES_standard_derivatives : enable\n'+frag:frag);
     this.sky=compile(SKYV,SKYF);this.post=gl2?compile(SKYV,POSTF):null;
+    // Linked attribute locations and context attributes stay constant for the
+    // lifetime of this renderer. Never ask the driver for them inside a frame.
+    this.meshAttrs=['aPosition','aNormal','aColor','aMaterial'].map(name=>gl.getAttribLocation(this.mesh,name));
+    this.skyPosition=gl.getAttribLocation(this.sky,'aPosition');
+    this.postPosition=this.post?gl.getAttribLocation(this.post,'aPosition'):-1;
+    this.defaultSamples=gl.getContextAttributes()?.antialias?'default':0;
     this.m=uniforms(gl,this.mesh,['uVP','uOffset','uEye','uLights','uReflectPass','uReflectionEnabled','uViewport','uReflection','uHaze','uGround','uAccent','uWet','uWorld','uTime']);this.s=uniforms(gl,this.sky,['uForward','uRight','uUp','uAspect','uSkyTop','uHorizon','uSkyAccent','uWorld','uTime']);
     const buffer=arr=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);return {b,count:arr.length/10};};
     this.upload=buffer;this.batches=[];this.selected=collectibleAt(index);this.screen=buffer(new Float32Array([-1,-1,3,-1,-1,3]));
@@ -338,7 +344,9 @@ export class TerminalRenderer{
   }
   resize(){
     const c=this.canvas;
-    const [w,h]=worldBufferSize(c.clientWidth,c.clientHeight,window.devicePixelRatio||1,this.maxSide,this.scale);
+    // One CSS-space measurement, shared by every marker projected this frame.
+    this.viewWidth=c.clientWidth;this.viewHeight=c.clientHeight;
+    const [w,h]=worldBufferSize(this.viewWidth,this.viewHeight,window.devicePixelRatio||1,this.maxSide,this.scale);
     if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
   }
   ensureTargets(){
@@ -369,7 +377,7 @@ export class TerminalRenderer{
     const forward=unit(sub(target,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward),aspect=c.width/c.height;
     const vp=matrix(eye,target,aspect);if(!reflection)this.lastMatrix=vp;
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
-    gl.useProgram(this.sky);gl.bindBuffer(gl.ARRAY_BUFFER,this.screen.b);const a=attr(gl,this.sky,'aPosition',2,0,0);
+    gl.useProgram(this.sky);gl.bindBuffer(gl.ARRAY_BUFFER,this.screen.b);const a=attr(gl,this.skyPosition,2,0,0);
     gl.uniform3fv(this.s.uForward,forward);gl.uniform3fv(this.s.uRight,right);gl.uniform3fv(this.s.uUp,up);gl.uniform1f(this.s.uAspect,aspect);
     const {skyTop,horizon,haze,ground,accent}=this.palette,index=this.selected.index,clock=time%120;
     gl.uniform3fv(this.s.uSkyTop,skyTop);gl.uniform3fv(this.s.uHorizon,horizon);gl.uniform3fv(this.s.uSkyAccent,accent);gl.uniform1f(this.s.uWorld,index);gl.uniform1f(this.s.uTime,clock);
@@ -381,11 +389,11 @@ export class TerminalRenderer{
     for(let i=0;i<this.batches.length;i++){
       const {b,count}=this.batches[i];if(!count)continue;
       this.stats.drawCalls++;this.stats.triangles+=count/3;gl.bindBuffer(gl.ARRAY_BUFFER,b);
-      attr(gl,this.mesh,'aPosition',3,40,0);attr(gl,this.mesh,'aNormal',3,40,12);attr(gl,this.mesh,'aColor',3,40,24);attr(gl,this.mesh,'aMaterial',1,40,36);
+      attr(gl,this.meshAttrs[0],3,40,0);attr(gl,this.meshAttrs[1],3,40,12);attr(gl,this.meshAttrs[2],3,40,24);attr(gl,this.meshAttrs[3],1,40,36);
       gl.uniform3fv(this.m.uOffset,i===2?ambientOffset(index,time):[0,0,0]);
       gl.drawArrays(gl.TRIANGLES,0,count);
     }
-    for(const n of ['aPosition','aNormal','aColor','aMaterial'])gl.disableVertexAttribArray(gl.getAttribLocation(this.mesh,n));
+    for(const a of this.meshAttrs)if(a>=0)gl.disableVertexAttribArray(a);
     gl.bindTexture(gl.TEXTURE_2D,null);
   }
   draw(view,lights,time){
@@ -396,7 +404,7 @@ export class TerminalRenderer{
     this.eye=eye;
     const msaa=this.multisample,reflection=this.reflectionTarget;
     Object.assign(this.stats,{canvas:[c.width,c.height],scene:[c.width,c.height],reflection:reflection?[reflection.w,reflection.h]:null,
-      samples:msaa?.samples??(gl.getContextAttributes()?.antialias?'default':0),drawCalls:0,triangles:0});
+      samples:msaa?.samples??this.defaultSamples,drawCalls:0,triangles:0});
     const previous=this.reflectedView;
     if(reflection&&(!previous||lights!==previous.lights||Math.hypot(...sub(previous.eye,eye))>.008
       ||Math.hypot(...sub(previous.target,target))>.005||Math.abs(previous.time-time)>.045*(1+this.reflectionTier))){
@@ -408,7 +416,7 @@ export class TerminalRenderer{
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER,msaa.frame);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,this.sceneTarget.frame);
       gl.blitFramebuffer(0,0,c.width,c.height,0,0,c.width,c.height,gl.COLOR_BUFFER_BIT,gl.NEAREST);
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);
-      gl.useProgram(this.post);gl.bindBuffer(gl.ARRAY_BUFFER,this.screen.b);const a=attr(gl,this.post,'aPosition',2,0,0);
+      gl.useProgram(this.post);gl.bindBuffer(gl.ARRAY_BUFFER,this.screen.b);const a=attr(gl,this.postPosition,2,0,0);
       gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.sceneTarget.texture);gl.uniform1i(this.p.uScene,0);
       gl.drawArrays(gl.TRIANGLES,0,3);gl.disableVertexAttribArray(a);gl.bindTexture(gl.TEXTURE_2D,null);
       this.stats.drawCalls++;this.stats.triangles++;
@@ -419,7 +427,7 @@ export class TerminalRenderer{
     const [x,y,z]=p,w=m[3]*x+m[7]*y+m[11]*z+m[15];if(w<.1)return null;
     const u=(m[0]*x+m[4]*y+m[8]*z+m[12])/w,v=(m[1]*x+m[5]*y+m[9]*z+m[13])/w;
     if(Math.abs(u)>1||Math.abs(v)>1)return null;
-    return [(u*.5+.5)*this.canvas.clientWidth,(.5-v*.5)*this.canvas.clientHeight];
+    return [(u*.5+.5)*this.viewWidth,(.5-v*.5)*this.viewHeight];
   }
   dispose(){
     if(this.destroyed)return;this.destroyed=true;const gl=this.gl;

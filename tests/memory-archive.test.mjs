@@ -9,7 +9,7 @@ const config=JSON.parse(read('vercel.json'));
 test('approved archival announcement, metadata and direct home link',()=>{
  const copy=[...html.matchAll(/<p>([^<]+)<\/p>/g)].map(m=>m[1]);
  assert.deepEqual(copy,["This website was originally created as a personal birthday surprise, filled with little details, music, artwork, and things I made specifically for that occasion.","Its purpose has been fulfilled, and I’ve decided to preserve it privately out of respect for the person it was made for.","It hasn’t been erased. It’s simply been archived."]);
- for(const part of ['21 October 2026','A Grade 11 Memory.','Privately preserved · 2026','href="https://fejelude.xyz/">Return to Home','name="robots" content="noindex, nofollow"'])assert.ok(html.includes(part),part);
+ for(const part of ['21 October 2026','A Grade 11 Memory.','Privately preserved · 2026','href="/">Return to Home','name="robots" content="noindex, nofollow"'])assert.ok(html.includes(part),part);
  assert.equal((html.match(/<audio\b/g)||[]).length,1);
  assert.ok(!/<form\b|type="password"|og:url/.test(html));
 });

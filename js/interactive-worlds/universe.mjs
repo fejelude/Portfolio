@@ -87,13 +87,22 @@ export function mount(api){
  api.range('Lensing',.3,1.6,strength,.1,v=>strength=v);
  api.range('Speed',0,2,speed,.1,v=>speed=v);
  const changeZoom=factor=>{zoom=clamp(zoom*factor,.65,2.3);zoomControl.updateValue(zoom)};
+ const degrees=180/Math.PI;
+ const horizontal=api.range('Orbit horizontal',-180,180,Math.round(yaw*degrees),1,v=>{yaw=v/degrees});
+ const vertical=api.range('Orbit vertical',-68,68,Math.round(pitch*degrees),1,v=>{pitch=v/degrees});
+ function syncOrbit(){horizontal.updateValue(Math.round(((yaw*degrees+180)%360+360)%360-180));vertical.updateValue(Math.round(pitch*degrees))}
+ api.button('Reset view',()=>{yaw=.12;pitch=0;zoom=1;zoomControl.updateValue(zoom);syncOrbit()});
  function bindCamera(surface){
   api.drag(surface,(dx,dy)=>{
    yaw+=dx/surface.width*2;
-   pitch=clamp(pitch+dy/surface.height*2,-1.2,1.2);
+   pitch=clamp(pitch+dy/surface.height*2,-1.2,1.2);syncOrbit();
   },changeZoom);
   surface.addEventListener('wheel',e=>{
-   e.preventDefault();changeZoom(Math.exp(-clamp(e.deltaY,-200,200)*.001));api.invalidate();
+   if(document.activeElement!==surface||e.metaKey||e.ctrlKey)return;
+   const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?surface.clientHeight:1);
+   const factor=Math.exp(-clamp(delta,-200,200)*.001);
+   if(clamp(zoom*factor,.65,2.3)===zoom)return;
+   e.preventDefault();changeZoom(factor);api.invalidate();
   },{passive:false});
  }
  bindCamera(c);
@@ -103,15 +112,15 @@ export function mount(api){
    e.preventDefault();
    if(disposed)return;
    lost=true;gl=null;resources=[];program=null;buffer=null;
-   resetCanvas();bindCamera(c);resize();api.invalidate();
+   const focused=document.activeElement===surface;resetCanvas();bindCamera(c);if(focused)c.focus({preventScroll:true});resize();api.invalidate();
    api.say('Using Canvas while WebGL recovers.');
   });
   surface.addEventListener('webglcontextrestored',()=>{
    if(disposed)return;
-   lost=false;ctx=null;c=surface;api.stage.replaceChildren(surface);
+   const focused=document.activeElement===c;lost=false;ctx=null;c=surface;api.stage.replaceChildren(surface);
    setup();
    if(!gl)bindCamera(c);
-   resize();api.invalidate();
+   if(focused)c.focus({preventScroll:true});resize();api.invalidate();
    api.say(gl?'WebGL restored.':'Using the Canvas renderer.');
   });
  }
