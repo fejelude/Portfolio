@@ -1,6 +1,7 @@
 // ATLAS — orchestration only. Do not load WebGL and generation modules until entry.
 import { createUI } from './ui.mjs';
 import {createFieldGuide,nearestObservation} from './field-guide.mjs';
+import {acousticObstruction} from './ambience-control.mjs';
 
 const REGIONS = ['tokyo', 'shanghai', 'seoul'];
 const CHARACTERS = ['signature', 'heritage', 'street'];
@@ -14,7 +15,7 @@ let captureURL='',capturePending=false,captureSerial=0,economyShown=false;
 let region = 'tokyo', character = 'signature', seed = 20261225;
 let qualitySelected=false, weatherSelected=false, timeSelected=false;
 const ARRIVALS={tokyo:{hour:17,weather:'clear'},shanghai:{hour:18,weather:'rain'},seoul:{hour:16.25,weather:'clear'}};
-let quality = 'high', weather = 'clear', hour = 17, mode = 'third', audio = false;
+let quality = 'high', weather = 'clear', hour = 17, mode = 'third', audio = false, volume = .75, audioRevision = 0;
 let dye = 'default', cycle = false, discovered = new Set(), nearest = null, waypoint = null, message = '', noticeUntil = 0;
 let lastFrame = 0, lastHUD = 0, lastClock = 0, fps = 0, frameMean = 0, elapsed = 0;
 const clamp = (n,a,b) => Math.min(b, Math.max(a,n));
@@ -35,7 +36,7 @@ function snapshot() {
   const direction=graphics?.camera?.matrixWorld?.elements;
   const cameraHeading=direction ? Math.atan2(-direction[8],direction[10]) : 0;
   return {active,loading,region,character,seed,quality,qualityAuto:!qualitySelected,qualityPending,weather,hour,mode,paused,fps:Math.round(fps),position:pos(player?.position),streamPosition:pos(player?.streamPosition),
-    landmarks:world?.landmarks || [], discovered:[...discovered], nearest, waypoint:waypoint?.id || null, waypointTarget:waypoint?{...waypoint}:null, cameraHeading, message, audio, cycle, dye,
+    landmarks:world?.landmarks || [], discovered:[...discovered], nearest, waypoint:waypoint?.id || null, waypointTarget:waypoint?{...waypoint}:null, cameraHeading, message, audio, volume, cycle, dye,
     graphics:graphics?.stats(), world:world?.stats(), player:player?.stats(),
     district:activity?.district || null,activity:activity?{...activity}:null, observation, fieldGuide:guide?.snapshot() || {notes:[],trail:[],travelled:0}};
 }
@@ -154,10 +155,15 @@ function refreshFieldGuide(force=false){
     activity=world.getActivity?.(focus)||null;activityAt=now;activityPosition={x:focus.x,z:focus.z};
     if(activity&&audio&&world.streetState){
       const actors=world.streetState().actors||[],sources={};
+      const listener={x:focus.x,y:world.groundHeight(focus.x,focus.z)+1.65,z:focus.z};
+      const boxes=world.lightOccluders?.(focus.x,focus.z,35)||[];
       for(const kind of ['vehicle','pedestrian']){
-        let best=null,distance=Infinity;
-        for(const a of actors){if(a.kind!==kind||!Number.isFinite(a.x+a.z))continue;const d=Math.hypot(a.x-focus.x,a.z-focus.z);if(d<distance){best=a;distance=d;}}
-        if(best&&distance<42)sources[kind]={x:best.x,z:best.z,y:world.groundHeight(best.x,best.z),speed:best.speed};
+        const closest=actors.filter(a=>a.kind===kind&&Number.isFinite(a.x+a.z)).map(a=>({a,d:Math.hypot(a.x-focus.x,a.z-focus.z)})).filter(v=>v.d<42).sort((x,y)=>x.d-y.d).slice(0,kind==='vehicle'?2:1);
+        for(let i=0;i<closest.length;i++){
+          const a=closest[i].a,source={x:a.x,z:a.z,y:world.groundHeight(a.x,a.z),speed:a.speed};
+          source.obstruction=acousticObstruction(listener,{...source,y:source.y+1},boxes);
+          sources[kind+(i?'Second':'')]=source;
+        }
       }
       activity={...activity,soundSources:sources};
     }
@@ -217,28 +223,28 @@ function frame(stamp) {
   } catch(error) { fail(error); return; }
   wakeLoop();
 }
-// When preset changes while parked at the field desk, assemble replacement
-// chunks on short animation turns and redraw after the new texture tier settles.
+// When presets change, wait for replacement chunks and texture tiers even
+// when the user resumes immediately. The frame loop owns active streaming;
 // A stale promise cannot redraw a different city or a newer preset.
-function refreshPausedQuality(){
+function refreshQuality(){
   const revision=++qualityRevision,token=generation,preset=quality;
-  if(!active||!paused||!world||!graphics||!player){qualityPending=false;return;}
+  if(!active||!world||!graphics||!player){qualityPending=false;return;}
   qualityPending=true;hud();const deadline=performance.now()+2500;
-  const valid=()=>active&&paused&&revision===qualityRevision&&token===generation&&preset===quality&&world&&graphics&&player;
+  const valid=()=>active&&revision===qualityRevision&&token===generation&&preset===quality&&world&&graphics&&player;
   function complete(){
     if(revision!==qualityRevision||token!==generation)return;
-    qualityPending=false;if(valid())drawStill();hud();
+    qualityPending=false;if(valid()&&paused)drawStill();hud();
   }
   function pump(){
     if(!valid()){if(revision===qualityRevision){qualityPending=false;hud();}return;}
     try{
-      world.update(player.streamPosition||player.position,quality,0);
+      if(paused)world.update(player.streamPosition||player.position,quality,0);
       if(world.stats().pendingChunks>0&&performance.now()<deadline){requestAnimationFrame(pump);return;}
       let timer,timedOut=false;
       const waits=Promise.all([graphics.ready,world.ready]);
       Promise.race([waits,new Promise(resolve=>{timer=setTimeout(()=>{timedOut=true;resolve();},6500);})]).then(complete,complete).finally(()=>clearTimeout(timer));
       // Optional texture fallback may settle even after the soft deadline.
-      waits.then(()=>{if(timedOut&&valid())drawStill();},()=>{});
+      waits.then(()=>{if(timedOut&&valid()&&paused)drawStill();},()=>{});
     }catch(error){if(valid())fail(error);}
   }
   requestAnimationFrame(pump);
@@ -274,20 +280,22 @@ function capture() {
   }));
 }
 async function setAudio(enabled) {
+  const revision=++audioRevision;
   audio=!!enabled;
   if (audio && engineModules) {
     if(!sound) sound=engineModules[3].createAmbience();
     if(sound){
-      sound.setRegion(region);
-      try { await sound.enable(true); sound.pause(paused||document.hidden); }
-      catch { audio=false;notify('Audio is unavailable on this device.'); }
+      sound.setRegion(region);sound.setVolume?.(volume);
+      try { await sound.enable(true); if(revision===audioRevision){sound.pause(paused||document.hidden);refreshFieldGuide(true);} }
+      catch { if(revision===audioRevision){audio=false;notify('Audio is unavailable on this device.');} }
     } else {audio=false;notify('Audio is unavailable on this device.');}
   } else if (sound) await sound.enable(false);
   hud();return audio;
 }
+
 const ui=createUI({
   onStart:enter,onRegion:enter,
-  onQuality(preset){qualitySelected=preset!=='auto';quality=qualitySelected?oneOf(preset,QUALITIES,quality):(graphics?initialQuality(graphics):'high');graphics?.setQuality(quality);world?.setEconomy?.(false);economyShown=false;if(active&&paused){world.update(player.streamPosition||player.position,quality,0);drawStill();refreshPausedQuality();}else{qualityRevision++;qualityPending=false;}hud(); },
+  onQuality(preset){qualitySelected=preset!=='auto';quality=qualitySelected?oneOf(preset,QUALITIES,quality):(graphics?initialQuality(graphics):'high');graphics?.setQuality(quality);world?.setEconomy?.(false);economyShown=false;if(active){if(paused){world.update(player.streamPosition||player.position,quality,0);drawStill();}refreshQuality();}else{qualityRevision++;qualityPending=false;}hud(); },
   onWeather(value){weatherSelected=true;weather=oneOf(value,WEATHERS,weather);graphics?.setWeather(weather,{immediate:paused});world?.setConditions?.(hour,weather);if(active&&paused){world.update(player.streamPosition||player.position,quality,0);refreshFieldGuide(true);drawStill();}hud();},
   onTime(value){if(Number.isFinite(Number(value))) {timeSelected=true; hour=clamp(Number(value),0,24)%24;graphics?.setTime(hour);world?.setConditions?.(hour,weather);if(active&&paused){world.update(player.streamPosition||player.position,quality,0);refreshFieldGuide(true);drawStill();}hud();}},
   onCycle(value){cycle=!!value;if(cycle)timeSelected=true;hud();},
@@ -303,7 +311,7 @@ const ui=createUI({
     }else waypoint=world?.landmarks.find(l=>l.id===id)||null;
     if(active)updateDiscovery();hud();
   },
-  onCapture:capture,onAudio:setAudio,onObserve:observeField
+  onCapture:capture,onAudio:setAudio,onVolume(value){volume=clamp(Number(value)||0,0,1);sound?.setVolume?.(volume);hud();},onObserve:observeField
 });
 function resize(){if(active)drawStill();}
 const resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(active&&paused)resize();else graphics?.resize();}):null;
