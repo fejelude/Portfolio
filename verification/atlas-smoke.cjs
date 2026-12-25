@@ -71,6 +71,8 @@ async function captureWorld(page,name){
   // can starve compositor screenshots on CI's software GPU. The application's
   // own PNG feature captures exactly the current uncropped GL framebuffer.
   await menu(page);
+  await wait(page,()=>{const s=window.__atlasSnapshot();return !s.qualityPending&&s.world.pendingChunks===0;},undefined,90000);
+  assert.ok(await page.locator('#capture').isEnabled());
   const pending=page.waitForEvent('download',{timeout:90000});
   await page.locator('#capture').click();
   const photo=await pending;
@@ -225,18 +227,28 @@ async function expedition(browser,origin){
   };
   async function walk(page,target){
     const start=(await snap(page)).position;
-    const heading=Math.atan2(target.x-start.x,start.z-target.z);
-    await turn(page,heading);
-    await page.keyboard.down('Shift');await page.keyboard.down('w');
-    try{
-      await wait(page,({origin,target,h})=>{
-        const s=window.__atlasSnapshot(),p=s.position;
-        const travel=(p.x-origin.x)*Math.sin(h)-(p.z-origin.z)*Math.cos(h);
-        return travel>Math.hypot(target.x-origin.x,target.z-origin.z)-.16;
-      },{origin:start,target,h:heading},90000);
-    }finally{await page.keyboard.up('w');await page.keyboard.up('Shift');}
-    await wait(page,()=>window.__atlasSnapshot().player.speed<.13,undefined,30000);
-    const end=(await snap(page)).position;
+    let end=start;
+    // A long held sprint is not an exact coordinate assignment: braking,
+    // camera drag settling and cross-slope motion accumulate small drift.
+    // Correct the route with real input, retaining the same target tolerance.
+    for(let leg=0;leg<3&&(leg===0||distance(end,target)>=1.5);leg++){
+      const origin=end,remaining=distance(origin,target);
+      if(remaining<.5)break;
+      const heading=Math.atan2(target.x-origin.x,origin.z-target.z);
+      await turn(page,heading);
+      const sprint=remaining>5;
+      if(sprint)await page.keyboard.down('Shift');
+      await page.keyboard.down('w');
+      try{
+        await wait(page,({origin,target,h})=>{
+          const s=window.__atlasSnapshot(),p=s.position;
+          const travel=(p.x-origin.x)*Math.sin(h)-(p.z-origin.z)*Math.cos(h);
+          return travel>Math.hypot(target.x-origin.x,target.z-origin.z)-.16;
+        },{origin,target,h:heading},90000);
+      }finally{await page.keyboard.up('w');if(sprint)await page.keyboard.up('Shift');}
+      await wait(page,()=>window.__atlasSnapshot().player.speed<.13,undefined,30000);
+      end=(await snap(page)).position;
+    }
     assert.ok(distance(end,target)<1.5, 'missed navigation target: '+JSON.stringify({start,target,end}));
     return {start,target,end,meters:distance(start,end)};
   }
@@ -259,6 +271,7 @@ async function expedition(browser,origin){
       await wait(page,()=>!window.__atlasSnapshot().paused&&document.activeElement===document.querySelector('#view'));
       const a=await walk(page,{x:26,z:54});
       const b=await walk(page,{x:40,z:54});
+      const extendedPath=[];
       await turn(page,process.env.ATLAS_EXPEDITION_HEADING!==undefined?Number(process.env.ATLAS_EXPEDITION_HEADING):Math.PI); // ordinary neighboring streetscape
       await wait(page,()=>!window.__atlasSnapshot().world.pendingChunks,undefined,90000);
       const walked=await snap(page);
@@ -323,7 +336,7 @@ async function expedition(browser,origin){
         transfer.resourceByteMetricsAvailable=transfer.encodedBytes>0||transfer.transferBytes>0;
         transfer.localServerBodies=bodyRows.length;
         transfer.localServerBodyBytes=bodyRows.reduce((sum,r)=>sum+r.bytes,0);
-        const report={city,preset,seed:s.seed,mode:s.mode,weather:s.weather,hour:s.hour,position:s.position,heading:s.cameraHeading,gpu,viewport,graphics:s.graphics,world:s.world,framebuffer:[png.readUInt32BE(16),png.readUInt32BE(20)],start:start.position,path:[a,b],uniqueNetworkPaths:requests.size,transfer,fieldTrail:s.fieldGuide?{meters:s.fieldGuide.travelled,points:s.fieldGuide.trail.length}:null};
+        const report={city,preset,seed:s.seed,mode:s.mode,weather:s.weather,hour:s.hour,position:s.position,heading:s.cameraHeading,gpu,viewport,graphics:s.graphics,world:s.world,framebuffer:[png.readUInt32BE(16),png.readUInt32BE(20)],start:start.position,path:[a,b,...extendedPath],uniqueNetworkPaths:requests.size,transfer,fieldTrail:s.fieldGuide?{meters:s.fieldGuide.travelled,points:s.fieldGuide.trail.length}:null};
         await writeFile(path.join(out,name+'.json'),JSON.stringify(report,null,2)+'\n');
         assert.deepEqual(errors,[]);
         log('Beyond-court genuine framebuffer',report);
@@ -335,6 +348,32 @@ async function expedition(browser,origin){
         assert.ok(distance(facePose,(await snap(page)).position)<.35,'side-angle inspection takes no shortcut');
         await menu(page);await wait(page,()=>!window.__atlasSnapshot().qualityPending,undefined,30000);
         await saveDistrict('-east');
+      }
+      if(process.env.ATLAS_EXPEDITION_LONG==='1'){
+        // Walk beyond a second parcel boundary from the real current pose,
+        // at Low while moving, then inspect the ordinary avenue looking back
+        // toward the city. No free-camera teleport or fixture substitution.
+        await page.locator('#quality').selectOption('low');await resume(page);
+        await wait(page,()=>{const s=window.__atlasSnapshot();return !s.qualityPending&&s.world.pendingChunks===0;},undefined,90000);
+        extendedPath.push(await walk(page,{x:52,z:52}));
+        extendedPath.push(await walk(page,{x:52,z:78}));
+        extendedPath.push(await walk(page,{x:52,z:106}));
+        await turn(page,0);
+        await wait(page,()=>!window.__atlasSnapshot().world.pendingChunks,undefined,90000);
+        const far=await snap(page);
+        assert.ok(far.position.z>104.5&&distance(start.position,far.position)>58);
+        assert.ok(far.world.loadedChunks<=9,'Low remains streamed beyond two tile boundaries');
+        if(far.fieldGuide)assert.ok(far.fieldGuide.travelled>65,'actual extended path contributes to field trail');
+        // Use complementary conditions rather than three identical sunsets.
+        const light={tokyo:{weather:'overcast',hour:13},shanghai:{weather:'rain',hour:21},seoul:{weather:'snow',hour:9.25}}[city];
+        await menu(page);
+        await page.locator('#weather').selectOption(light.weather);
+        await page.locator('#hour').evaluate((el,h)=>{el.value=String(h);el.dispatchEvent(new Event('input',{bubbles:true}));},light.hour);
+        await page.locator('#quality').selectOption(preset);await resume(page);
+        await wait(page,p=>{const s=window.__atlasSnapshot();return s.quality===p&&!s.qualityPending&&s.world.pendingChunks===0;},preset,180000);
+        await menu(page);
+        assert.equal((await snap(page)).weather,light.weather);assert.equal((await snap(page)).hour,light.hour);
+        await saveDistrict('-far');
       }
 
     }catch(e){console.error('Expedition failed',city,await snap(page).catch(()=>null),errors);throw e;}finally{await ctx.close();}
@@ -418,6 +457,7 @@ async function nativePhoto(browser,origin){
       await page.goto(origin+'/render/atlas/');
       await page.locator('#arrival-quality').selectOption(preset);
       await launch(page,city);await menu(page);
+      await wait(page,()=>{const s=window.__atlasSnapshot();return !s.qualityPending&&s.world.pendingChunks===0;},undefined,90000);
       const s=await snap(page);assert.equal(s.quality,preset);
       let automatic=null;page.on('download',d=>{automatic=d;});
       await page.locator('#capture').click();
@@ -633,6 +673,28 @@ async function play(browser,origin,touch){
         assert.equal(reset.graphics.economyActive,false);assert.equal(reset.world.economyActive,false);
         log('Explicit Low retry restores full profile');
       }
+      if(await page.locator('#quality option[value="auto"]').count()){
+        await page.locator('#quality').selectOption('auto');
+        const auto=await snap(page);
+        assert.equal(auto.qualityAuto,true);
+        assert.ok(['low','medium','high','ultra'].includes(auto.quality));
+        assert.equal(await page.locator('#quality').inputValue(),'auto');
+        // Explicit selection immediately followed by resume may leave a new
+        // asset tier in flight; it must settle instead of hiding the state
+        // or allowing an incomplete photo just because the dialog closed.
+        await page.locator('#quality').selectOption('medium');
+        const changing=await snap(page);
+        assert.equal(changing.qualityAuto,false);
+        if(changing.qualityPending)assert.ok(await page.locator('#capture').isDisabled());
+        await resume(page);
+        await wait(page,()=>{const s=window.__atlasSnapshot();return s.quality==='medium'&&!s.qualityPending&&s.world.pendingChunks===0;},undefined,90000);
+        const settled=await snap(page);
+        if(settled.graphics.assetKit)assert.equal(settled.graphics.assetKit.quality,'medium');
+        await menu(page);await page.locator('#quality').selectOption('low');await resume(page);
+        await wait(page,()=>{const s=window.__atlasSnapshot();return s.quality==='low'&&!s.qualityPending&&s.world.pendingChunks===0;},undefined,90000);
+        await menu(page);
+        log('Auto preset and immediate-resume tier transitions',{automatic:auto.quality,settled:settled.graphics.assetKit});
+      }
       if(await page.locator('#street-places button[data-place]').count()){
         const button=page.locator('#street-places button[data-place]').first(),id=await button.getAttribute('data-place');
         await button.click();
@@ -656,7 +718,15 @@ async function play(browser,origin,touch){
       await page.locator('#cycle').selectOption('on');await wait(page,()=>window.__atlasSnapshot().cycle===true);
       await page.locator('#cycle').selectOption('off');assert.equal((await snap(page)).cycle,false);
       assert.equal((await snap(page)).audio,false);
+      if(await page.locator('#ambience-volume').count()){
+        const slider=page.locator('#ambience-volume');
+        await slider.focus();await page.keyboard.press('Home');for(let i=0;i<7;i++)await page.keyboard.press('ArrowRight');
+        await wait(page,()=>Math.abs(window.__atlasSnapshot().volume-.35)<.001);
+        assert.equal(await page.locator('#volume-value').textContent(),'35%');
+        assert.equal((await snap(page)).audio,false,'volume is not consent to activate audio');
+      }
       await page.locator('#audio').click();await wait(page,()=>window.__atlasSnapshot().audio===true);
+      if(await page.locator('#ambience-volume').count())assert.ok(Math.abs((await snap(page)).volume-.35)<.001);
       await page.locator('#audio').click();await wait(page,()=>window.__atlasSnapshot().audio===false);
       log('Waypoint, look customization, daylight cycle and sound opt-in');
       await page.locator('#weather').selectOption('rain');await page.locator('#hour').focus();await page.keyboard.press('End');for(let k=0;k<15;k++)await page.keyboard.press('ArrowLeft');
@@ -670,7 +740,8 @@ async function play(browser,origin,touch){
             assert.ok(!await page.locator('#field-chart').isVisible(),'chart absent from photography');
             assert.ok(!await page.locator('#observe').isVisible(),'observations hidden in photography');
           }
-          const downloaded=page.waitForEvent('download');
+          await wait(page,()=>{const s=window.__atlasSnapshot();return !s.qualityPending&&s.world.pendingChunks===0;},undefined,90000);
+          const downloaded=page.waitForEvent('download',{timeout:90000});
           await page.locator('#photo-save').click();
           const photo=await downloaded;
           assert.ok(/^atlas-tokyo-.+\.png$/.test(photo.suggestedFilename()));
@@ -692,6 +763,48 @@ async function play(browser,origin,touch){
         await resume(page);
         await captureWorld(page,name+'-'+city);log('Switched destination',{city,look,stats:s.world});
       }
+    }
+    if(touch&&await page.locator('#photo-compose').count()){
+      await menu(page);await page.locator('#mode').selectOption('photo');await resume(page);
+      await wait(page,()=>window.__atlasSnapshot().mode==='photo'&&!window.__atlasSnapshot().paused);
+      assert.ok(await page.locator('#photo-compose').isVisible());
+      assert.equal(await page.locator('#photo-compose').getAttribute('aria-pressed'),'false');
+      assert.ok(!await page.locator('#touch-controls').isVisible(),'clean photo controls hidden by default');
+      const photoStart=await snap(page);
+      await page.locator('#photo-compose').click();
+      assert.equal(await page.locator('#photo-compose').getAttribute('aria-pressed'),'true');
+      const pad=page.locator('#stick');assert.ok(await pad.isVisible());
+      const box=await pad.boundingBox();assert.ok(box&&box.width>=44);
+      const id=34,x=box.x+box.width/2,y=box.y+box.height/2;
+      const cdp=engine==='chromium'?await context.newCDPSession(page):null;
+      const dispatch=async(type,cy)=>{
+        if(cdp){const action={pointerdown:'touchStart',pointermove:'touchMove',pointerup:'touchEnd'}[type];
+          await cdp.send('Input.dispatchTouchEvent',{type:action,touchPoints:type==='pointerup'?[]:[{x,y:cy,id}]});
+        }else await pad.dispatchEvent(type,{bubbles:true,pointerId:id,pointerType:'touch',isPrimary:true,buttons:type==='pointerup'?0:1,button:0,clientX:x,clientY:cy});
+      };
+      await dispatch('pointerdown',y);await dispatch('pointermove',y+box.height*.39);
+      try{await wait(page,old=>{const p=window.__atlasSnapshot().position;return Math.hypot(p.x-old.x,p.z-old.z)>.35;},photoStart.position,30000);}
+      finally{await dispatch('pointerup',y);await cdp?.detach();}
+      await page.locator('#photo-compose').click();
+      assert.equal(await page.locator('#photo-compose').getAttribute('aria-pressed'),'false');
+      assert.ok(!await page.locator('#touch-controls').isVisible());
+      const after=await snap(page);
+      assert.equal(after.fieldGuide?.travelled,photoStart.fieldGuide?.travelled,'photo adjustments do not add expedition distance');
+      await wait(page,()=>{const s=window.__atlasSnapshot();return !s.qualityPending&&s.world.pendingChunks===0;},undefined,90000);
+      const beforeSave=await snap(page);
+      const downloading=page.waitForEvent('download',{timeout:90000});
+      await page.locator('#photo-save').click();
+      const photo=await downloading,png=await readFile(await photo.path());
+      assert.ok(/^atlas-tokyo-.+\.png$/.test(photo.suggestedFilename()));
+      assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);assert.ok(png.length>4000);
+      const dimensions=[png.readUInt32BE(16),png.readUInt32BE(20)],current=(await snap(page)).graphics;
+      // While photo mode is active the resolution controller can change the
+      // next frame's size. The native PNG must be from a real canvas extent
+      // observed adjacent to the capture, never a screenshot of the UI.
+      const observed=[beforeSave.graphics,current].some(g=>g.bufferWidth===dimensions[0]&&g.bufferHeight===dimensions[1]);
+      assert.ok(observed||Math.abs(dimensions[0]/dimensions[1]-beforeSave.graphics.bufferWidth/beforeSave.graphics.bufferHeight)<.02,'native canvas aspect');
+      await page.locator('#photo-exit').click();await wait(page,()=>window.__atlasSnapshot().mode==='third');
+      log('Touch photo Reposition moved on the actual terrain then hid controls and saved canvas PNG',{distance:distance(photoStart.position,after.position),bytes:png.length});
     }
     log('Input + live rendered surface',{engine,name,travelled});
     if(!touch){

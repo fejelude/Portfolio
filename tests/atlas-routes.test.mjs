@@ -150,3 +150,49 @@ test('ordinary streamed street traffic follows unobstructed local paths without 
     }finally{f.dispose();}
   }
 });
+
+test('survey waypoints behind the authored court connect continuously across two streamed road boundaries',()=>{
+  for(const city of cities){
+    const f=fixture(city,20261225),w=f.world;
+    try{
+      const route=[w.spawn,{x:26,z:54},{x:40,z:54},{x:52,z:52},{x:52,z:78},{x:52,z:106}];
+      for(let i=1;i<route.length;i++){
+        const a=route[i-1],b=route[i],segments=Math.max(1,Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.25));
+        let y=w.groundHeight(a.x,a.z);
+        for(let j=0;j<=segments;j++){
+          const t=j/segments,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,h=w.groundHeight(x,z);
+          assert.ok(Number.isFinite(h),city+' actual ground');
+          assert.ok(h-y<.39,city+' sudden step across route '+JSON.stringify({x,z,h,y}));
+          assert.equal(w.collides(x,z,.40),false,city+' road collision '+JSON.stringify({x,z}));y=h;
+        }
+      }
+    }finally{f.dispose();}
+  }
+});
+
+test('paused real weather refresh changes umbrellas without displacing the same street actors or advancing world time',()=>{
+  for(const city of cities){
+    const f=fixture(city,20261225),w=f.world;
+    try{
+      const at={x:36,z:70,y:w.groundHeight(36,70)};
+      for(let i=0;i<240;i++)w.update(at,'high',.05);
+      const before=w.streetState().actors,elapsed=w.stats().elapsed;
+      assert.ok(before.length>8);
+      assert.ok(before.every(v=>v.activity!=='umbrella'));
+      w.setConditions(18,'rain');w.update(at,'high',0);
+      const rain=w.streetState().actors;
+      assert.equal(w.stats().elapsed,elapsed,'paused condition changes are instantaneous not a simulation step');
+      const umbrellas=rain.filter(v=>v.activity==='umbrella');
+      assert.ok(umbrellas.length>=1,city+' rain has an actual umbrella role in this seeded district');
+      let shared=0;
+      for(const actor of rain){
+        const old=before.find(v=>v.id===actor.id);if(!old)continue;shared++;
+        assert.ok(Math.hypot(old.x-actor.x,old.z-actor.z)<.03,city+' paused weather teleported actor '+actor.id);
+      }
+      assert.ok(shared>6,'not just a respawned set of pedestrians');
+      w.setConditions(18,'snow');w.update(at,'high',0);
+      assert.equal(w.stats().elapsed,elapsed);
+      assert.ok(w.streetState().actors.every(v=>v.activity!=='umbrella'),'rain-only umbrella prop absent in snow');
+    }finally{f.dispose();}
+  }
+});
