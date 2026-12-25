@@ -9,6 +9,15 @@
   },
   "files": [
     {
+      "path": "foliage/azalea.webp",
+      "bytes": 53126,
+      "sha256": "31aa8a1274a920bd443dcf081c3e88b0e84c25eacd6eb1af5a8b485d61381706",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
       "path": "foliage/blossom.webp",
       "bytes": 124418,
       "sha256": "2c3e9ec2fc1e14de36edd072fb15dfa7ff42237ca14ab25a6f6a5cfd1b1e5e93",
@@ -25,6 +34,74 @@
         512,
         512
       ]
+    },
+    {
+      "path": "foliage/fern.webp",
+      "bytes": 86832,
+      "sha256": "04974f76d4648e18e82619732ab322e2595095f3c5ff12ae755e2faa02e8521e",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "foliage/grassTuft.webp",
+      "bytes": 54464,
+      "sha256": "e2421bd6e6ed2240a42046f8972d2637379d3ecfc8c3c75375ef0726809810ab",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "foliage/maple.webp",
+      "bytes": 52912,
+      "sha256": "4d7ca9ec6400d46a664f4734bc822aa89b3bd027763f1a3e49ad7e0da288fc6f",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "foliage/willow.webp",
+      "bytes": 89354,
+      "sha256": "331181813683389f3255e3e26ad1661c0c9b6271326d045f9a638f3d80e8467a",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/bench-arm.webp",
+      "bytes": 27032,
+      "sha256": "fd716ffb8cd06eae481422d7e4e5e4957136909b5a54e7350755a304c2f4246c",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "props/bench-color.webp",
+      "bytes": 23286,
+      "sha256": "82392f2bf92ac97816bb6fce3e57d17fe2c1d57895f8230bf42fb1ecfc6ed94e",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/bench-normal.jpg",
+      "bytes": 79892,
+      "sha256": "22f72444df6a887d3424ba91f6ffc135419efc18fcce34e4fa78e24c0dd3c996",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/bench.mesh",
+      "bytes": 25456,
+      "sha256": "ec068ee7b5a7339840fe80dc5afff91c22dbbbdb5a4674468525fd9f0929b7a2"
     },
     {
       "path": "props/cabinet-arm.webp",
@@ -57,6 +134,70 @@
       "path": "props/cabinet.mesh",
       "bytes": 142564,
       "sha256": "f683bf9462a5409a428ba3c45fe29b7aa63a7462c7984f9eeee7024e0967491f"
+    },
+    {
+      "path": "props/cabinetWide-arm.webp",
+      "bytes": 53940,
+      "sha256": "17b7baccdf17b786350021a6edd68356690c4427eb8ed350fd1500cda527aaa6",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "props/cabinetWide-color.webp",
+      "bytes": 28916,
+      "sha256": "1e640347ddc4aae6d6b5a3ceb373952fdb3af489f98a0e57e467b830d66bf39d",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/cabinetWide-normal.jpg",
+      "bytes": 54667,
+      "sha256": "c8bef47fc99040366337e6a4d06276daabb3968eacbeb9c103396fdee296bf0f",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/cabinetWide.mesh",
+      "bytes": 199796,
+      "sha256": "c0cbbc32e9158f866941f292f444ba776cf9f548ea22b3317f9d2e5632b9e403"
+    },
+    {
+      "path": "props/crate-arm.webp",
+      "bytes": 42786,
+      "sha256": "a64b7ff75f0964156f6534aa28aef96e161eeb282e1f4e3071b1318531735fcc",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "props/crate-color.webp",
+      "bytes": 52104,
+      "sha256": "6b9d07cf7fc4938ba7e27c3d351f9986239b8d7f0792871a88da04c71d0a1853",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/crate-normal.jpg",
+      "bytes": 116901,
+      "sha256": "46460ac40eb558af419a22df67dd83d07b45c1589f4d8ea5f4fe2ab39eb74e51",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "props/crate.mesh",
+      "bytes": 186860,
+      "sha256": "fbc150c2f1d63732b78dd4e5bd184236773e29443a487924d04bddcc676e2e4a"
     },
     {
       "path": "props/planter-arm.webp",
@@ -388,6 +529,60 @@
       ]
     },
     {
+      "path": "surfaces/bronzePatina-arm.webp",
+      "bytes": 80172,
+      "sha256": "d26aeb53f655f9ba32f83c4f5e66d33209f83000de16fef56491b9cf2d7535eb",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "surfaces/bronzePatina-color.webp",
+      "bytes": 32904,
+      "sha256": "6f3e1f4d3026c62aa5f43019f9955687e808c0295ea0e102d1f789d76335cde1",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/bronzePatina-normal.jpg",
+      "bytes": 42827,
+      "sha256": "d8e18fdbf085c43d8d4496e9f465395774d85f2acd8c97b8d458e2d289be04c3",
+      "sizePx": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "surfaces/ceramicMicro-arm.webp",
+      "bytes": 25926,
+      "sha256": "c1ef2cc831d353b2eff59d717343a738f320cbf4fdb6f53da408d2ab33769f5e",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "surfaces/ceramicMicro-color.webp",
+      "bytes": 7774,
+      "sha256": "9b1c707d28e4cdb107e55dca5c79f9a2a487ee5aa99cdca8208f7753b245b08e",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "surfaces/ceramicMicro-normal.jpg",
+      "bytes": 10305,
+      "sha256": "d21eedb3268f9efc7a6bd834bfddfedd3306067b560aaebd547f7980edccba12",
+      "sizePx": [
+        256,
+        256
+      ]
+    },
+    {
       "path": "surfaces/darkBrick-arm.webp",
       "bytes": 164836,
       "sha256": "d2d4f6681021c23887fd651d59871e3e51fad968d0a8cfec973db09ebd41c7f4",
@@ -631,6 +826,17 @@
       ]
     },
     {
+      "path": "levels/256/props/bench-normal.jpg",
+      "bytes": 25665,
+      "sha256": "4bcd3f3ab038311c4484b335e6705f8fe75f77ff47b290abd93ef3cb151ab6a6",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "props/bench-normal.jpg",
+      "sourceSHA256": "22f72444df6a887d3424ba91f6ffc135419efc18fcce34e4fa78e24c0dd3c996"
+    },
+    {
       "path": "levels/256/props/cabinet-normal.jpg",
       "bytes": 19653,
       "sha256": "d081985fa36847bd41a0add8570cd388e770a557fd294279f377d99a3f10567c",
@@ -640,6 +846,28 @@
       ],
       "source": "props/cabinet-normal.jpg",
       "sourceSHA256": "198422b9909fb2a66255b195cb2ba79215ba884dfa57db90a2d273f9811f6732"
+    },
+    {
+      "path": "levels/256/props/cabinetWide-normal.jpg",
+      "bytes": 20310,
+      "sha256": "322da78bfbf648592994ac6d5b5f187c02506e3fd662c6a2f7d25c0a53da0f32",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "props/cabinetWide-normal.jpg",
+      "sourceSHA256": "c8bef47fc99040366337e6a4d06276daabb3968eacbeb9c103396fdee296bf0f"
+    },
+    {
+      "path": "levels/256/props/crate-normal.jpg",
+      "bytes": 37879,
+      "sha256": "45ead8d5a89b101df85aee070e87937252b3f49815fdff00f518e9fdb2eceada",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "props/crate-normal.jpg",
+      "sourceSHA256": "46460ac40eb558af419a22df67dd83d07b45c1589f4d8ea5f4fe2ab39eb74e51"
     },
     {
       "path": "levels/256/props/planter-normal.jpg",
@@ -1003,6 +1231,17 @@
       ],
       "source": "surfaces/brick-normal.jpg",
       "sourceSHA256": "a74f200d6cde9b0073debd600de4800a4d7b1bcd4e693bb53a5f92516f8ecc47"
+    },
+    {
+      "path": "levels/256/surfaces/bronzePatina-normal.jpg",
+      "bytes": 7753,
+      "sha256": "0bed587edee704ba0e50196e45b2c9e902332f2cf3f6b467d9fe11222b94e507",
+      "sizePx": [
+        256,
+        256
+      ],
+      "source": "surfaces/bronzePatina-normal.jpg",
+      "sourceSHA256": "d8e18fdbf085c43d8d4496e9f465395774d85f2acd8c97b8d458e2d289be04c3"
     },
     {
       "path": "levels/256/surfaces/darkBrick-arm.webp",

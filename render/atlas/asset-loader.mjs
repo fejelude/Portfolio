@@ -12,13 +12,35 @@ export const SURFACE_LIBRARY = Object.freeze({
   wood: {span: 1.5, base: '#46443f'}, roof: {span: 3, base: '#615c4b'},
   facade: {span: 2.09, base: '#36383c'}, bark: {span: 1.8, base: '#9a846e'},
   iron: {span: 1.12, base: '#aab3ae'}, stone: {span: .528, base: '#726d63'},
-  settPavers: {span: 2.4, base:'#858072'}, darkBrick: {span: 1.05, base:'#665852'}
+  settPavers: {span: 2.4, base:'#858072'}, darkBrick: {span: 1.05, base:'#665852'},
+  bronzePatina:{span:.6,base:'#777061'}, ceramicMicro:{span:.258,base:'#65655f'}
 });
 
 const SHOP_IDS = new Set(['tokyo-izakaya','tokyo-market','shanghai-shikumen','seoul-hanok-cafe',
   'tokyo-upper','shanghai-upper','seoul-upper','curtainwall-upper',
   'tokyo-electronics','shanghai-artcafe','seoul-ceramics','service-kiosk']);
-const LEAF_IDS = new Set(['broadleaf','blossom']);
+const LEAF_IDS = new Set(['broadleaf','blossom','fern','willow','grassTuft','azalea','maple']);
+const PROP_LIBRARY=Object.freeze({
+  planter:{w:1.206,d:1.19,color:0xa36c4e,metal:0,pot:true},
+  cabinet:{w:.466,d:.39,color:0x7e837a,metal:.50},
+  bench:{w:1.31,d:.56,color:0x695044,metal:0},
+  cabinetWide:{w:.821,d:.386,color:0x858b84,metal:.50},
+  crate:{w:1.99,d:1.596,color:0x777c61,metal:0,alpha:.45}
+});
+// Small seat fallback with real leg/shelf openings, not a monolithic block,
+// in case the optional seat mesh is unavailable. Same normalized extents as
+// the shipped model; never enters collision or streaming decisions.
+function fallbackBench(T){
+  const pos=[],norm=[],uv=[],idx=[];
+  for(const [x,y,z,w,h,d] of [[0,.49,0,1.29,.10,.56],[0,.77,-.25,1.28,.46,.06],
+    [-.61,.25,0,.09,.50,.56],[.61,.25,0,.09,.50,.56],[0,.13,0,1.26,.06,.53]]){
+    const g=new T.BoxGeometry(w,h,d).translate(x,y,z),offset=pos.length/3;
+    pos.push(...g.attributes.position.array);norm.push(...g.attributes.normal.array);uv.push(...g.attributes.uv.array);
+    for(const n of g.index.array)idx.push(offset+n);g.dispose();
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  g.setAttribute('normal',new T.Float32BufferAttribute(norm,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);return g;
+}
 
 const fallbackCanvas = (color, leaf = false) => {
   if (typeof document === 'undefined') return null;
@@ -182,7 +204,7 @@ export function createAtlasAssetKit(THREE, options = {}) {
     if (disposed) throw new Error('ATLAS material kit disposed.');
     if (!Object.hasOwn(SURFACE_LIBRARY,key)) throw new Error('Unknown ATLAS material: ' + key);
     if (!cache.has(key)) {
-      const {span,base} = SURFACE_LIBRARY[key], metal = key === 'iron';
+      const {span,base} = SURFACE_LIBRARY[key], metal = key === 'iron'||key==='bronzePatina';
       const entry = {color:start(key,'color.webp',base,true), normal:start(key,'normal.jpg','#8080ff',false),
         roughness:start(key,'arm.webp',metal?'#ff9bff':'#ffbc00',false), span:[span,span]};
       // The aliases refer to one packed texture, not three downloads.
@@ -209,21 +231,21 @@ export function createAtlasAssetKit(THREE, options = {}) {
     return cache.get(key);
   }
   function prop(id) {
-    if (disposed || (id !== 'planter' && id !== 'cabinet')) throw new Error('Unavailable ATLAS prop: ' + id);
+    if (disposed || !Object.hasOwn(PROP_LIBRARY,id)) throw new Error('Unavailable ATLAS prop: ' + id);
     const key = 'prop:' + id;
     if (cache.has(key)) return cache.get(key);
-    const pot = id === 'planter', dir = './assets/props/' + id;
+    const spec=PROP_LIBRARY[id], pot=spec.pot, dir='./assets/props/'+id;
     // Conservative fallback extents keep instanced bounding boxes valid even
     // when the world gathers bounding volumes before the mesh fetch completes.
-    const geometry = pot ? new THREE.CylinderGeometry(.603,.44,1,14) : new THREE.BoxGeometry(.466,1,.39);
-    geometry.translate(0,.5,0); geometry.computeBoundingBox(); geometry.computeBoundingSphere();
-    const material = new THREE.MeshStandardMaterial({color:pot?0xa36c4e:0x7e837a,roughness:.83,metalness:pot?0:.50});
+    const geometry = id==='bench'?fallbackBench(THREE):pot?new THREE.CylinderGeometry(.603,.44,1,14):new THREE.BoxGeometry(spec.w,1,spec.d);
+    if(id!=='bench')geometry.translate(0,.5,0);geometry.computeBoundingBox();geometry.computeBoundingSphere();
+    const material=new THREE.MeshStandardMaterial({color:spec.color,roughness:.83,metalness:spec.metal});
     geometry.name = material.name = 'ATLAS / ' + id;ownedMaterials.add(material);ownedGeometries.add(geometry);
     const result = {geometry,material}; cache.set(key,result);
     if (typeof document === 'undefined' || typeof fetch === 'undefined') return result;
     const color = start(id,'color','#a58b75',true,{file:dir+'-color.webp',clamp:true});
     const normal = start(id,'normal','#8080ff',false,{file:dir+'-normal.jpg',clamp:true});
-    const arm = start(id,'arm',pot?'#ffbc00':'#ffaa96',false,{file:dir+'-arm.webp',clamp:true});
+    const arm = start(id,'arm',spec.metal?'#ffaa96':'#ffbc00',false,{file:dir+'-arm.webp',clamp:true});
     const url = new URL(dir+'.mesh',import.meta.url);
     const propAbort=new AbortController();propControllers.add(propAbort);
     const propTimer=setTimeout(()=>propAbort.abort(),timeout);
@@ -247,6 +269,7 @@ export function createAtlasAssetKit(THREE, options = {}) {
         geometry.computeBoundingBox(); geometry.computeBoundingSphere();
         material.color.setHex(0xffffff);material.map=color;material.normalMap=normal;material.roughnessMap=arm;
         material.aoMap=arm;material.aoMapIntensity=.67;material.metalnessMap=arm;material.metalness=1;material.roughness=1;
+        if(spec.alpha){material.alphaTest=spec.alpha;material.side=THREE.DoubleSide;}
         material.needsUpdate=true; return true;
       } catch (_) {if(!disposed)try{options.onError?.(url);}catch{}return false;}
       finally {clearTimeout(propTimer);propControllers.delete(propAbort);}

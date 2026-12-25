@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "mapConvention": "sRGB albedo; OpenGL tangent-space normal; linear ARM (occlusion, perceptual roughness, metalness). Each span is measured in metres.",
+  "mapConvention": "sRGB albedo; OpenGL tangent-space normal; linear ARM (occlusion, perceptual roughness, metalness). Spans in metres from source data where available; any artist-assigned repeat explicitly marked.",
   "materials": {
     "asphalt": {
       "name": "Asphalt 04",
@@ -508,6 +508,101 @@
           "originURL": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/dark_brick_wall/dark_brick_wall_arm_1k.png",
           "originMD5": "a07668aa034a0672286b258cc863624c",
           "originSHA256": "f3b88a6876d7a0e67b52ae7dd1a87f7d8b4bd9ec8aa0b30fcf2e545dd8d14a03"
+        }
+      }
+    },
+    "bronzePatina": {
+      "name": "Metal 015 \u2014 dark eroded bronze",
+      "source": "https://ambientcg.com/a/Metal015",
+      "authors": {
+        "ambientCG / Lennart Demes": "PBR procedural material library"
+      },
+      "license": "CC0-1.0",
+      "licenseURL": "https://docs.ambientcg.com/license/",
+      "spanMeters": [
+        0.6,
+        0.6
+      ],
+      "scaleNote": "Artist-assigned 0.6 m repeat; the catalog has no physical dimensions for this procedural surface. Not a scan.",
+      "creationMethod": "PBRProcedural",
+      "archive": {
+        "url": "https://ambientcg.com/get?file=Metal015_1K-PNG.zip",
+        "bytes": 15905518,
+        "sha256": "65f5ccc5b4ba9fb6d366291b043f2202bdff7d1b21f443767b91747a04fe2cc5"
+      },
+      "maps": {
+        "color": {
+          "file": "bronzePatina-color.webp",
+          "pixels": 512,
+          "bytes": 32904,
+          "sha256": "6f3e1f4d3026c62aa5f43019f9955687e808c0295ea0e102d1f789d76335cde1",
+          "originURL": "https://ambientcg.com/get?file=Metal015_1K-PNG.zip",
+          "archiveEntry": "Metal015_1K-PNG_Color.png",
+          "originSHA256": "4aba151a607cf303526eaf82a514f33a7b7b0ef82b87291ac29bff343fd46ef0"
+        },
+        "normal": {
+          "file": "bronzePatina-normal.jpg",
+          "pixels": 512,
+          "bytes": 42827,
+          "sha256": "d8e18fdbf085c43d8d4496e9f465395774d85f2acd8c97b8d458e2d289be04c3",
+          "originURL": "https://ambientcg.com/get?file=Metal015_1K-PNG.zip",
+          "archiveEntry": "Metal015_1K-PNG_NormalGL.png",
+          "originSHA256": "fa981ffab5db030069382cfc1ee5ba68531e23cf6b3d09770e087d533101b5fd"
+        },
+        "arm": {
+          "file": "bronzePatina-arm.webp",
+          "pixels": 256,
+          "bytes": 80172,
+          "sha256": "d26aeb53f655f9ba32f83c4f5e66d33209f83000de16fef56491b9cf2d7535eb",
+          "originURL": "https://ambientcg.com/get?file=Metal015_1K-PNG.zip",
+          "archiveEntries": {
+            "Metal015_1K-PNG_Roughness.png": "b8f4cce8771c49653da5f3905440172e005581746e72e8fbdf102f2fbd07429c",
+            "Metal015_1K-PNG_Metalness.png": "5a41a43b28f72afd0ef58ffcdcf32fbf54de01cd040c4bef02fffd9be7c5a52e"
+          },
+          "occlusionNote": "Constant unoccluded R=255; source has no AO, no invented shadow."
+        }
+      }
+    },
+    "ceramicMicro": {
+      "name": "Gray roof-tile surface microtexture (interior face crop)",
+      "source": "https://polyhaven.com/a/grey_roof_tiles",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/license",
+      "spanMeters": [
+        0.258,
+        0.258
+      ],
+      "processing": "2K scan crop within one ceramic tile (1080,588,1168,676), doubly mirrored for seamless repeat; subtle desaturation removes colored lichen dominance to make a neutral ceramic micro-detail; low-frequency tile curvature removed from tangent-space XY to preserve microtexture on actual roof geometry, tangent normals reflected with signs and edge slopes softened; scan roughness retained, AO contrast reduced to avoid baking duplicate concavity. Not an entire tile pattern or a ceramic glaze measurement.",
+      "maps": {
+        "color": {
+          "file": "ceramicMicro-color.webp",
+          "pixels": 256,
+          "bytes": 7774,
+          "sha256": "9b1c707d28e4cdb107e55dca5c79f9a2a487ee5aa99cdca8208f7753b245b08e",
+          "originURL": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_roof_tiles/grey_roof_tiles_diff_2k.jpg",
+          "originMD5": "304912638959851b052610a992e05274",
+          "originSHA256": "f0ccddb07c8b21cd7825fd2c4cdf04cff23ec9fc52a92578122036ccf22a8a90"
+        },
+        "normal": {
+          "file": "ceramicMicro-normal.jpg",
+          "pixels": 256,
+          "bytes": 10305,
+          "sha256": "d21eedb3268f9efc7a6bd834bfddfedd3306067b560aaebd547f7980edccba12",
+          "originURL": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/grey_roof_tiles/grey_roof_tiles_nor_gl_2k.png",
+          "originMD5": "b696b40f356ee2ad4d0e9a3612e0687f",
+          "originSHA256": "f3f5fc42a6e3d8224634fa87e120ac57dae475f6323ce0360ba7c96147449db7"
+        },
+        "arm": {
+          "file": "ceramicMicro-arm.webp",
+          "pixels": 256,
+          "bytes": 25926,
+          "sha256": "c1ef2cc831d353b2eff59d717343a738f320cbf4fdb6f53da408d2ab33769f5e",
+          "originURL": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/grey_roof_tiles/grey_roof_tiles_arm_2k.png",
+          "originMD5": "936a455a5bea823e62a04cd13d9611eb",
+          "originSHA256": "6d6e71de298a67f6614d2876aded8d9a8f12ee75e654d2e23cbe34421fad3a10"
         }
       }
     }

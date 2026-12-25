@@ -39,6 +39,9 @@ for(const [key,s] of Object.entries((await json('./props/manifest.json')).props)
 }
 const broadleaf=await json('./foliage/broadleaf-source.json');await verify('./foliage/'+broadleaf.asset,broadleaf);
 await verify('./foliage/blossom.webp',{sha256:'2c3e9ec2fc1e14de36edd072fb15dfa7ff42237ca14ab25a6f6a5cfd1b1e5e93'});
+const fern=await json('./foliage/fern-source.json');assert.equal(fern.license,'CC0-1.0');await verify('./foliage/'+fern.asset,fern);
+const garden=await json('./foliage/garden-cards-provenance.json');
+for(const f of Object.values(garden.outputs)){await verify('./foliage/'+f.path,f);assert.ok(f.coverageAlphaTest036>.04&&f.coverageAlphaTest036<.85,'porous shrub card');}
 // Elevations are original project art; see storefronts/PROVENANCE.md.
 const elevations=(await readdir(new URL('./storefronts/',import.meta.url))).filter(n=>n.endsWith('.jpg'));
 for(const n of elevations){const jpg=await file('./storefronts/'+n),mask=await file('./storefronts/'+n.replace('.jpg','-orm.png'));
@@ -63,4 +66,4 @@ for(const level of ['low','medium','high']){
   const total=chosen.reduce((sum,m)=>sum+m.bytes,0),est=chosen.reduce((sum,m)=>sum+(m.sizePx?Math.ceil(m.sizePx[0]*m.sizePx[1]*4*4/3):0),0);
   console.log(level+': all-assets encoded '+total.toLocaleString('en-US')+' bytes; estimated RGBA mip chain '+(est/2**20).toFixed(2)+' MiB');
 }
-console.log('ATLAS: verified '+count+' local runtime files ('+bytes.toLocaleString('en-US')+' bytes); '+Object.keys(materials).length+' PBR sets, 2 props, 2 branchlets, '+elevations.length+' elevation/inset artworks, '+variants.length+' offline mip-source variants.');
+console.log('ATLAS: verified '+count+' local runtime files ('+bytes.toLocaleString('en-US')+' bytes); '+Object.keys(materials).length+ ' PBR sets, '+Object.keys((await json('./props/manifest.json')).props).length+' props, '+(3+Object.keys(garden.outputs).length)+' foliage cards, '+elevations.length+' elevation/inset artworks, '+variants.length+' offline mip-source variants.');

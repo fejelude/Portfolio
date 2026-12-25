@@ -52,7 +52,7 @@ function wakeLoop() { if (!animation && active && !disposed && !document.hidden)
 function setPaused(value) {
   paused = !!value; lastFrame = 0;
   sound?.pause(paused || document.hidden);
-  if (active && !document.hidden) { if (paused) {stopLoop(); drawStill();} else wakeLoop(); }
+  if (active && !document.hidden) { if (paused) {stopLoop();drawStill();if(!qualityPending&&world?.stats().pendingChunks>0)refreshQuality();} else wakeLoop(); }
   hud();
 }
 function drawStill() {
@@ -155,7 +155,8 @@ function refreshFieldGuide(force=false){
     activity=world.getActivity?.(focus)||null;activityAt=now;activityPosition={x:focus.x,z:focus.z};
     if(activity&&audio&&world.streetState){
       const actors=world.streetState().actors||[],sources={};
-      const listener={x:focus.x,y:world.groundHeight(focus.x,focus.z)+1.65,z:focus.z};
+      const cameraPos=graphics?.camera?.position;
+      const listener=cameraPos&&Number.isFinite(cameraPos.x+cameraPos.y+cameraPos.z)?pos(cameraPos):{x:focus.x,y:world.groundHeight(focus.x,focus.z)+1.65,z:focus.z};
       const boxes=world.lightOccluders?.(focus.x,focus.z,35)||[];
       for(const kind of ['vehicle','pedestrian']){
         const closest=actors.filter(a=>a.kind===kind&&Number.isFinite(a.x+a.z)).map(a=>({a,d:Math.hypot(a.x-focus.x,a.z-focus.z)})).filter(v=>v.d<42).sort((x,y)=>x.d-y.d).slice(0,kind==='vehicle'?2:1);
@@ -229,7 +230,7 @@ function frame(stamp) {
 function refreshQuality(){
   const revision=++qualityRevision,token=generation,preset=quality;
   if(!active||!world||!graphics||!player){qualityPending=false;return;}
-  qualityPending=true;hud();const deadline=performance.now()+2500;
+  qualityPending=true;hud();
   const valid=()=>active&&revision===qualityRevision&&token===generation&&preset===quality&&world&&graphics&&player;
   function complete(){
     if(revision!==qualityRevision||token!==generation)return;
@@ -239,7 +240,10 @@ function refreshQuality(){
     if(!valid()){if(revision===qualityRevision){qualityPending=false;hud();}return;}
     try{
       if(paused)world.update(player.streamPosition||player.position,quality,0);
-      if(world.stats().pendingChunks>0&&performance.now()<deadline){requestAnimationFrame(pump);return;}
+      // Do not unlock a capture on a timer while the world still has incomplete
+      // replacement chunks. An active player streams normally; the paused desk
+      // processes a bounded chunk per animation turn until scenery settles.
+      if(world.stats().pendingChunks>0){requestAnimationFrame(pump);return;}
       let timer,timedOut=false;
       const waits=Promise.all([graphics.ready,world.ready]);
       Promise.race([waits,new Promise(resolve=>{timer=setTimeout(()=>{timedOut=true;resolve();},6500);})]).then(complete,complete).finally(()=>clearTimeout(timer));
@@ -251,7 +255,7 @@ function refreshQuality(){
 }
 function capture() {
   if (!active || !graphics || capturePending) return;
-  if(qualityPending){notify('Wait for the new detail tier before saving a frame');return;}
+  if(qualityPending||world?.stats().pendingChunks>0){if(!qualityPending)refreshQuality();notify('Wait for the surrounding detail before saving a frame');return;}
   clearCapture();capturePending=true;
   const serial=captureSerial,token=generation,city=region;
   ui.setCaptureState?.('saving');
