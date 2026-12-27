@@ -211,3 +211,77 @@
 .feje-world-home[data-mobile-touch] #contact a.method-card {
   color: #eee5fa;
 }
+
+/* Rooftop driving and inspection share the gallery's one WebGL viewport. */
+.feje-world-home .world-viewport{container-type:inline-size}
+.feje-world-home .garage-tours,.garage-telemetry,.garage-pad{
+  position:absolute;display:flex;align-items:center;gap:6px;z-index:4;inset:auto 16px 16px;
+}
+.feje-world-home .world-viewport button:is(.garage-tours *, .garage-inspect *, .garage-hud *){
+  color:white;background:#100c1bec;border:1px solid #d7c6fb50;border-radius:9px;
+  min-height:44px;padding:0 14px;font:600 13px/1.15 'Space Grotesk',system-ui;cursor:pointer;
+  touch-action:manipulation;box-shadow:0 2px 12px #10062150;
+}
+.feje-world-home .world-viewport button:is(.garage-tours *, .garage-inspect *, .garage-hud *):is(:hover,:focus-visible,[aria-pressed=true],.held){
+  border-color:var(--collection-accent);color:var(--collection-accent);background:#251a39;
+}
+.feje-world-home #garage-start{background:var(--collection-accent);color:#171120}
+.feje-world-home #garage-expand{margin-left:auto;font-size:22px;min-width:44px}
+.garage-inspect{position:absolute;z-index:3;bottom:72px;left:16px;right:16px;display:flex;align-items:center;gap:14px}
+.garage-inspect>div{display:flex;gap:4px}
+.feje-world-home #garage-note,.feje-world-home #garage-hint{
+  padding:9px 12px;font:500 13px/1.35 system-ui;color:#fff;background:#100c1bec;border-radius:9px;margin:0;
+}
+.feje-world-home .world-stage:is([data-driving],[data-inspecting]) .world-markers,
+.feje-world-home .world-stage[data-driving] .world-view-label{display:none}
+.feje-world-home .world-stage[data-driving] canvas{cursor:default}
+.garage-telemetry{top:12px;bottom:auto;justify-content:space-between;gap:4px;font:700 13px monospace}
+.garage-telemetry span{background:#100c1bd9;color:white;border-radius:8px;padding:10px 12px}
+#garage-stamp{color:var(--collection-accent)}
+.garage-pad{gap:7px;user-select:none;-webkit-user-select:none}
+.feje-world-home .garage-pad button[data-pedal]{touch-action:none;font-size:24px;width:clamp(48px,10cqw,65px);height:clamp(48px,10cqw,65px)}
+.garage-pad button:nth-child(3){margin-left:auto}
+#garage-hint{position:absolute;z-index:2;bottom:91px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;text-align:center}
+#garage-compass,.garage-beacon{
+  position:absolute;z-index:2;pointer-events:none;display:grid;place-items:center;
+  width:39px;height:39px;border-radius:50%;border:1px solid currentColor;
+  background:#120b22cd;color:var(--collection-accent);box-shadow:0 0 18px currentColor;
+  font:700 23px system-ui;
+}
+#garage-compass{right:20px;top:75px;color:white;box-shadow:none}
+.garage-beacon{left:0;top:0}
+.feje-world-home .world-stage[data-expanded] .world-viewport{
+  position:fixed!important;inset:0;z-index:3500;width:100%;height:100dvh!important;max-height:none!important;
+  min-height:0;clip-path:none;border:none;
+}
+body:has(.world-stage[data-expanded]){overflow:hidden}
+@container (width < 660px){
+  .feje-world-home .garage-tours,.garage-telemetry,.garage-pad{left:9px;right:9px}
+  .feje-world-home .world-viewport button:is(.garage-tours *, .garage-inspect *, .garage-hud *){padding:0 9px;font-size:12px}
+  .feje-world-home .world-viewport .garage-pad button[data-pedal]{font-size:20px}
+  .garage-telemetry{font-size:11px}
+  .garage-telemetry span{padding:9px 6px}
+  .garage-inspect{left:9px;right:9px;flex-direction:column-reverse;align-items:start;gap:4px}
+  .feje-world-home #garage-note{font-size:12px;padding:6px 10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .feje-world-home .world-collection-transition{background:linear-gradient(112deg,#110f19 0 35%,var(--collection-accent) 51%,#100d18 64%);background-size:400% 100%;background-position:100% 0;transition:opacity .18s ease,background-position .5s ease}
+ .feje-world-home .world-stage[data-switching=true] .world-collection-transition{background-position:0 0}
+ .garage-beacon{animation:garage-glow 1.2s infinite alternate}
+ @keyframes garage-glow{to{box-shadow:0 0 32px currentColor,0 0 0 9px #ffffff17}}
+}
+.garage-switch{display:flex;position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:30px;gap:12px;align-items:center;padding:3px 6px;background:#100b1cdd;border-radius:14px;color:white;font-size:14px;text-align:center;width:max-content;max-width:96%}
+.garage-switch button{background:transparent;color:var(--collection-accent);font:24px/1 system-ui;width:44px;height:44px;border:none;cursor:pointer}
+.feje-world-home .world-stage[data-driving] .garage-switch{display:none}
+@container (width < 660px){
+ .feje-world-home #garage-hint{top:63px;bottom:auto;max-width:calc(100% - 111px);left:12px;transform:none;font-size:12px}
+ .feje-world-home .garage-inspect{flex-direction:column;top:40px;bottom:70px;justify-content:space-between;pointer-events:none}
+ .garage-inspect>div{pointer-events:auto}
+ .feje-world-home .world-stage[data-expanded] .garage-inspect{top:98px}
+ .feje-world-home .garage-inspect button[data-lens]{min-height:38px}
+}
+body:has(.world-stage[data-expanded]) :is(.premium-nav,.home-entrance){visibility:hidden}
+.feje-world-home .world-viewport button#garage-sound{position:absolute;right:10px;bottom:94px;font-size:11px;padding:0 9px;min-height:38px}
+.feje-world-home .collection-slots button[data-completed]{position:relative}
+.feje-world-home .collection-slots button[data-completed]::after{content:'◆';position:absolute;top:2px;right:4px;color:var(--collection-accent);font-size:9px}
+@container (width < 660px){.feje-world-home .world-viewport button#garage-sound{bottom:74px;right:9px}}

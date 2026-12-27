@@ -177,6 +177,16 @@ const server=createServer(async(req,res)=>{
         if(name==='chromium'&&mode==='desktop')assert.equal(state,'live','Chromium must render the real scene');
         if(state==='live'){
           const canvas=page.locator('#world-canvas-host canvas');
+          if(name==='chromium'&&mode==='desktop'){
+            await page.locator('#garage-inspect').click();
+            await page.getByRole('button',{name:'Wheels',exact:true}).click();
+            await page.locator('#garage-start').click();
+            await page.keyboard.down('ArrowUp');
+            await page.waitForFunction(()=>parseFloat(document.getElementById('garage-time').textContent)>0);
+            await page.keyboard.up('ArrowUp');
+            await page.locator('#garage-exit').click();
+            assert.equal(await canvas.count(),1);
+          }
           await canvas.focus();await page.keyboard.press('ArrowLeft');
           assert.equal(await page.locator('#world-motion').count(),0);
           await page.locator('[data-world-view="workshop"]').click();

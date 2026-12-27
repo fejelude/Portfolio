@@ -1,3 +1,4 @@
+import { advance,createRun,inspection } from '../js/garage-run.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import { buildWorld, STATIONS, copyView, blendView, COLLECTION, collectibleAt, worldBufferSize, TerminalRenderer } from '../js/home-world-renderer.mjs';
@@ -30,7 +31,7 @@ test('direct destinations are defined and unique',()=>{
 test('both tiers have actual neon signage, facade material and detailed car surfaces',()=>{
   for(const low of [true,false]){
     const [solid,lamps,shuttle]=buildWorld(low),count=new Map();
-    for(let i=9;i<solid.length;i+=10)count.set(solid[i],(count.get(solid[i])||0)+1);
+    for(let i=9;i<solid.length;i+=10)count.set(solid[i]%32,(count.get(solid[i]%32)||0)+1);
     for(const id of [0,2,4,5,6,7,8])assert.ok(count.get(id)>0,'missing material '+id);
     assert.ok(count.get(5)>1000,'neon glyphs and trim missing');
     assert.ok(lamps.length>0&&shuttle.length>0);
@@ -94,4 +95,46 @@ test('projected markers use CSS pixels from the same draw, without querying layo
   assert.equal(renderer.project([1.1,0,0]),null);
   renderer.viewWidth=180;renderer.viewHeight=320;
   assert.deepEqual(renderer.project([.5,-.5,0]),[135,240]);
+});
+
+test('each car has a distinct inspection shot and a complete circuit back to the garage',()=>{
+  const circuits=new Set(),shots=new Set();
+  for(const index of COLLECTION.keys()){
+    const run=createRun(index);
+    const names=run.route.map(([name])=>name);
+    circuits.add(names.join('/'));
+    assert.equal(names.length,6);
+    assert.equal(new Set(names).size,6);
+    assert.equal(names.at(-1),'Garage');
+    for(const lens of ['detail','profile','wheels']){
+      const {yaw,pitch,radius,target}=inspection(index,lens);
+      assert.ok([yaw,pitch,radius,...target].every(Number.isFinite));
+      if(lens==='detail')shots.add(yaw);
+    }
+    advance(run,new Set(),.1);
+    assert.equal(run.elapsed,0);
+    for(const [gate,[,x,z]] of run.route.entries()){
+      Object.assign(run,{x,z});
+      advance(run,new Set(['up']),1/60);
+      assert.equal(run.gate,gate+1);
+    }
+    assert.ok(run.finished);
+    const finish={...run};
+    advance(run,new Set(['down']),.1);
+    assert.deepEqual(run,finish);
+  }
+  assert.equal(circuits.size,10);
+  assert.equal(shots.size,10);
+});
+
+test('a straight drive stamps My Goals once, stops at the arch and can reverse',()=>{
+  const run=createRun(0);
+  const drive=direction=>advance(run,new Set([direction]),.1);
+  for(let i=0;i<30;i++)drive('up');
+  assert.equal(run.gate,1);
+  assert.ok(run.z < -6.5 && run.z >= -6.67);
+  assert.equal(run.speed,0);
+  for(let i=0;i<12;i++)drive('down');
+  assert.ok(run.z > -4);
+  assert.equal(run.gate,1);
 });

@@ -176,7 +176,7 @@
         <div class="fj-garage-copy">
           <p class="fj-eyebrow">01 / The garage</p>
           <h2>My collectibles<span>.</span></h2>
-          <p>Ten cars, ten little worlds. Pick a favorite and look around.</p>
+          <p>Ten cars, ten worlds. Pick a favorite, check out the details or take it for a spin on the roof.</p>
           <div class="action-buttons">
           <div class="primary-action-stack">
             <a href="/sofra/about" class="star-border sofra-hero-cta">
@@ -217,6 +217,42 @@
           <div class="world-markers" id="world-markers" aria-hidden="true"></div>
           <div class="world-view-label" aria-hidden="true"><span id="world-collectible-index">FJ / 01</span><span>FEJE'S COLLECTIBLES</span></div>
           <button class="world-launch" id="world-launch" type="button" hidden>Explore my collectibles XD <span aria-hidden="true">↗</span></button>
+          <div class="garage-switch" hidden id="garage-switch">
+            <button type="button" id="garage-back" aria-label="Previous car">‹</button>
+            <span id="garage-model"></span>
+            <button type="button" id="garage-forward" aria-label="Next car">›</button>
+          </div>
+          <div class="garage-hud" id="garage-hud" hidden>
+            <div class="garage-telemetry">
+              <span id="garage-time">0.0s</span>
+              <span id="garage-stamp" role="status"></span>
+              <button type="button" id="garage-exit">Exit run</button>
+            </div>
+            <div class="garage-beacon" id="garage-beacon" aria-hidden="true">◆</div>
+            <button type="button" id="garage-sound" aria-pressed="false">Sound off</button>
+            <div id="garage-compass" aria-hidden="true">↑</div>
+            <p id="garage-hint">Drive through the diamonds · WASD or arrows</p>
+            <div class="garage-pad">
+              <button type="button" data-pedal="left" aria-label="Steer left">←</button>
+              <button type="button" data-pedal="right" aria-label="Steer right">→</button>
+              <button type="button" data-pedal="down" aria-label="Brake and reverse">↓</button>
+              <button type="button" data-pedal="up" aria-label="Accelerate">↑</button>
+            </div>
+          </div>
+          <div class="garage-tours" id="garage-tours" hidden>
+            <button type="button" id="garage-start">◆ Rooftop run</button>
+            <button type="button" id="garage-inspect" aria-expanded="false">Inspect</button>
+            <button type="button" id="garage-expand" aria-label="Expand garage" aria-pressed="false">⛶</button>
+          </div>
+          <div class="garage-inspect" id="garage-inspection" hidden>
+            <div role="group" aria-label="Inspect car">
+              <button type="button" data-lens="detail">Signature</button>
+              <button type="button" data-lens="wheels">Wheels</button>
+              <button type="button" data-lens="profile">Profile</button>
+            </div>
+            <p id="garage-note" aria-live="polite"></p>
+          </div>
+
           <span class="world-instructions" id="world-instructions" hidden>Use the arrow keys to look around.</span>
         </div>
         <div class="world-collection" id="world-collection" hidden role="group" aria-label="Choose a collectible">
@@ -241,7 +277,7 @@
             <button type="button" data-collectible-choice="8" aria-label="09 Rimac Nevera R — Storm Circuit" aria-pressed="false" title="Rimac Nevera R">09</button>
             <button type="button" data-collectible-choice="9" aria-label="10 Czinger 21C — Lunar Outpost" aria-pressed="false" title="Czinger 21C">10</button>
           </div>
-          <p class="collection-note">hehe, choose your car XD <span>·</span> stylized 3D collectibles</p>
+          <p class="collection-note"><span id="garage-signature">Blade nose</span> · stylized 3D collectibles</p>
         </div>
         <div class="world-console">
           <div class="world-caption"><span id="world-status" role="status">01 / MY CAR</span><p id="world-description">hehe, look at my car XD</p></div>

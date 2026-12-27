@@ -1,3 +1,6 @@
+export {garageMotor} from './garage-motor.mjs';
+export {advance,createRun,inspection,details} from './garage-run.mjs';
+import {concourse,skyline} from './garage-district.mjs';
 import { COLLECTION, collectibleAt, buildCar, buildEnvironment, ambientOffset } from './home-collectibles.mjs';
 export { COLLECTION, collectibleAt };
 /* Procedural scenes are packed by material pass, one collectible at a time. */
@@ -21,12 +24,12 @@ const matrix = (eye,target,aspect) => {
   return out;
 };
 export const STATIONS = Object.freeze({
-  arrival:{label:"01 / MY CAR",description:"hehe, look at my car XD",link:"#about",action:"Get to know me XD ↗",target:[0,.65,0],yaw:.66,pitch:.25,radius:10.6,marker:[0,1.8,0]},
-  sofra:{label:"02 / SOFRA",description:"Her name is Sofra, my Discord Bot :3",link:"#sofra-project",action:"Meet Sofra ↗",target:[-6,1.4,-3.4],yaw:.43,pitch:.17,radius:7.3,marker:[-6,3.1,-3.4]},
-  workshop:{label:"03 / WORKSHOP",description:"My game engines, development tools, and random experiments.",link:"#learning",action:"Visit my workshop ↗",target:[6,1.4,-3.4],yaw:-.43,pitch:.17,radius:7.3,marker:[6,3.1,-3.4]},
-  roadmap:{label:"04 / MY GOALS",description:"My Goals for the next upcoming Months / Years.",link:"#goals",action:"See my Goals ↗",target:[0,1.5,-8],yaw:.26,pitch:.16,radius:8,marker:[0,4,-8]},
-  relay:{label:"05 / CONTACT",description:"If you wanna talk to me go ahead hehe.",link:"#contact",action:"Contact me ↗",target:[7,1.4,4.5],yaw:.9,pitch:.24,radius:7.6,marker:[7,3,4.5]},
-  gallery:{label:"06 / GALLERY",description:"Here are some of the games and stuff I've made xD",link:"Gallery.html",action:"My game Gallery ↗",target:[-7,1.4,4.5],yaw:-.9,pitch:.24,radius:7.6,marker:[-7,3,4.5]}
+  arrival:{label:"01 / MY CAR",description:"hehe, look at my car XD",link:"#about",action:"Get to know me XD ↗",target:[0,.65,0],yaw:.56,pitch:.173,radius:8.8,marker:[0,1.8,0]},
+  sofra:{label:"02 / SOFRA",description:"Sofra runs this little night counter and both of my Discord servers :3",link:"#sofra-project",action:"Meet Sofra ↗",target:[-6,1.4,-3.4],yaw:.43,pitch:.17,radius:7.3,marker:[-6,3.65,-3.4]},
+  workshop:{label:"03 / WORKSHOP",description:"One floating chip, three boards. This is where I figure out how stuff works.",link:"#learning",action:"Visit my workshop ↗",target:[6,1.4,-3.4],yaw:-.43,pitch:.17,radius:7.3,marker:[6,3.52,-3.4]},
+  roadmap:{label:"04 / MY GOALS",description:"Still climbing. Here’s what I’m working towards.",link:"#goals",action:"See my Goals ↗",target:[0,1.5,-8],yaw:.26,pitch:.16,radius:8,marker:[0,4,-8]},
+  relay:{label:"05 / CONTACT",description:"The rooftop relay is open. Come say hi!",link:"#contact",action:"Contact me ↗",target:[7,1.4,4.5],yaw:.9,pitch:.24,radius:7.6,marker:[7,3,4.5]},
+  gallery:{label:"06 / GALLERY",description:"Three arcade cabinets and a whole lot of Roblox memories.",link:"Gallery.html",action:"My game Gallery ↗",target:[-7,1.4,4.5],yaw:-.9,pitch:.24,radius:7.6,marker:[-7,3,4.5]}
 });
 const makeBatch=()=>{
   const data=[];
@@ -79,6 +82,7 @@ export function buildWorld(low=false,index=0){
   box(0,.4,-11.7,22,.8,.35,concrete);box(0,.85,-11.7,22,.11,.45,metal);
   for(const x of [-3.4,3.4]){lamps.box(x,.014,1,.045,.025,14,hex(selected.neon),3);}
   for(let z=-8;z<8;z+=2)box(-3.8,.013,z,.12,.02,.48,silver);
+  let signage;
   if(index===0){
   // Late-night Japanese electronics district. Signs are hand-drawn stroke
   // geometry (actual short Japanese words), no fonts/texture requests.
@@ -101,7 +105,7 @@ export function buildWorld(low=false,index=0){
   const sign=(x,y,z,w,h,side,word,color,vertical=true)=>{
     // Front faces point inward, toward the roof. Geometry remains batched.
     const axis=side[0]!==0,sgn=axis?side[0]:side[1];
-    const point=(u,v,offset)=>axis?[x+sgn*offset,y+v,z+sgn*u]:[x-sgn*u,y+v,z+sgn*offset];
+    const point=(u,v,offset)=>axis?[x+sgn*offset,y+v,z-sgn*u]:[x+sgn*u,y+v,z+sgn*offset];
     const panel=(u0,v0,u1,v1,off,c,m)=>quad(point(u0,v0,off),point(u1,v0,off),point(u1,v1,off),point(u0,v1,off),c,m);
     box(x,y,z,axis?.20:w,h,axis?w:.20,hex(0x1c142b));
     panel(-w/2,-h/2,w/2,h/2,.111,mix(hex(0x160d25),color,.13),0);
@@ -119,13 +123,14 @@ export function buildWorld(low=false,index=0){
       for(const [a,b,c,d] of glyphs[ch]||[])line(cx+(a-4.5)*size,cy+(5.5-b)*size,cx+(c-4.5)*size,cy+(5.5-d)*size,size*.75,ink);
     });
   };
+  signage=sign;
   const rings=low?2:3;
   for(let ring=0;ring<rings;ring++){
-    const count=low?[24,29][ring]:[31,35,38][ring],distance=ring===0?19:30+ring*15;
+    const count=low?[20,21][ring]:[26,30,33][ring],distance=ring===0?19:30+ring*15;
     for(let i=0;i<count;i++){
       const a=(i+rng()*.38)/count*Math.PI*2,rad=distance+rng()*8;
       const x=Math.cos(a)*rad,z=Math.sin(a)*rad;
-      const h=ring===0?15+rng()*23:11+rng()*33,w=2.2+rng()*3.7,d=2.4+rng()*4.2,y=-10+h/2,top=y+h/2;
+      const h=ring===0?12+rng()*17:11+rng()*37,w=2.2+rng()*3.7,d=2.4+rng()*4.2,y=-10+h/2,top=y+h/2;
       const col=mix(hex(0x242137),hex(0x4a3559),ring/(rings+1));
       box(x,y,z,w,h,d,col,6);
       // Cornices, service cores, roof equipment, vertical ribs.
@@ -137,13 +142,13 @@ export function buildWorld(low=false,index=0){
           box(x+s*(w/2-.08),y,z+d/2+.045,.09,h,.10,hex(0x51425c));
           box(x+w/2+.045,y,z+s*(d/2-.08),.10,h,.09,hex(0x51425c));
           // Narrow horizontal floor breaks; windows are procedural in the shader.
-          for(let k=1;k<=2;k++){const yy=-10+h*k/3;box(x,yy,z,w+.11,.11,d+.11,hex(0x332d48));}
+          if(s===1)for(let k=1;k<=2;k++){const yy=-10+h*k/3;box(x,yy,z,w+.11,.11,d+.11,hex(0x332d48));}
         }
         const axis=Math.abs(x)>Math.abs(z),side=axis?[-Math.sign(x),0]:[0,-Math.sign(z)],col=neonColors[i%neonColors.length];
         if(i%3!==2){
           const fx=axis?x+side[0]*(w/2+.29):x+w*.18,fz=axis?z+d*.17:z+side[1]*(d/2+.29);
           const words=['ネオン','ゲーム','電気','夜','入口','光','店'];
-          const height=Math.min(8.6,h*.46),sy=Math.max(3,top-height*.56);
+          const height=Math.min(8.6,h*.46),sy=Math.max(3,Math.min(7.5,top-height*.56));
           sign(fx,sy,fz,Math.min(1.72,(axis?d:w)*.45),height,side,words[i%words.length],col,true);
         }
         if(i%5===0){
@@ -171,39 +176,54 @@ export function buildWorld(low=false,index=0){
     beam([side*10.35,.24,-10],[side*10.35,.24,10],.035,hex(0x786386));
   }
   for(let x=-8;x<=8;x+=4){box(x,.025,-10.9,2.1,.025,.12,hex(0x9a7aaf),5);}
-  // Two distinct exhibits. Their portal shapes and colours distinguish destinations.
-  for(const [x,z,c] of [[-6,-3.4,hex(0xe5aecb)],[6,-3.4,violet],[7,4.5,hex(0xb2c9d9)],[-7,4.5,hex(0xd4c3ab)]]){
-    box(x,.14,z,2.5,.28,2.2,dark);box(x,.32,z,2.35,.08,2.07,metal);
-    for(const sign of [-1,1]){
-      box(x+sign*1.02,1.53,z,.22,2.6,.42,concrete);
-      box(x+sign*.88,1.5,z+.25,.065,2.3,.065,c,1);
-      box(x+sign*.91,.57,z+.7,.14,.72,.14,metal);
-    }
-    box(x,2.86,z,2.38,.24,.5,concrete);
-    box(x,2.83,z+.27,1.7,.07,.055,c,1);
-    box(x,1.54,z-.18,1.53,1.54,.12,glass,4);
-    for(let i=0;i<5;i++)box(x,1.09+i*.21,z-.10,.97-(i%3)*.19,.028,.02,c,1);
-    box(x,.6,z+.46,1.10,.24,.35,dark);
-    // Recessed indicator, visible at a distance.
-    box(x,3.08,z,.32,.11,.21,c,1);
-  }
-  // Roadmap sculpture: stacked, offset monoliths and a single elevated strip.
-  for(let i=0;i<4;i++){
-    const x=(i-1.5)*.84,h=1.4+i*.64;
-    box(x,h/2,-8,.57,h,.72,concrete);box(x,h-.13,-7.62,.43,.09,.055,violet,1);
-  }
-  beam([-1.7,3.78,-8],[1.7,3.78,-8],.11,metal);
-  box(0,3.98,-8,.32,.15,.25,violet,1);
+  concourse(solid,selected,low);
+  skyline(solid,shuttle,selected,low,signage);
+  const start=solid.data.length,lightStart=lamps.data.length;
   buildCar(solid,lamps,index);
-  if(index===0){
-    shuttle.loft([[-.9,.25,-.12,.1],[-.53,.45,-.16,.27],[.38,.44,-.15,.23],[.95,.18,-.10,.05]],metal,4);
-    shuttle.box(0,-.10,-.84,.36,.06,.055,hex(0xf4b6da),1);
+  // Keep the existing three draws. Tag the chassis and wheel vertices for GPU transforms.
+  for(const [batch,offset] of [[solid,start],[lamps,lightStart]]){
+    for(let i=offset+9;i<batch.data.length;i+=10)batch.data[i]+=32;
   }
   return [solid.data,lamps.data,shuttle.data].map(a=>new Float32Array(a));
 }
-const VERT='attribute vec3 aPosition,aNormal,aColor;attribute float aMaterial;uniform mat4 uVP;uniform vec3 uOffset;varying vec3 vPosition,vNormal,vColor;varying float vMaterial;void main(){vPosition=aPosition+uOffset;vNormal=aNormal;vColor=aColor;vMaterial=aMaterial;gl_Position=uVP*vec4(vPosition,1.0);}';
+const VERT=`
+attribute vec3 aPosition,aNormal,aColor;
+attribute float aMaterial;
+uniform mat4 uVP;
+uniform vec3 uOffset;
+uniform vec4 uCar;
+uniform highp float uSpin;
+uniform mediump float uTime;
+varying vec3 vPosition,vNormal,vColor;
+varying float vMaterial;
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+void main(){
+  vec3 p=aPosition,n=aNormal;
+  float material=mod(aMaterial,32.);
+  if(aMaterial>31.5){
+    if(aMaterial>63.5 && abs(material-11.)>.5){
+      vec2 hub=vec2(.435,p.z<0.?-1.62:1.54);
+      p.yz=rot(uSpin)*(p.yz-hub)+hub;
+      n.yz=rot(uSpin)*n.yz;
+    }
+    p*=uCar.w;
+    p.xz=rot(-uCar.z)*p.xz+uCar.xy;
+    n.xz=rot(-uCar.z)*n.xz;
+  }else if(material>15.5){
+    float fall=mod(uTime*5.1+floor(abs(p.x)*8.+.1),10.);
+    p.y-=fall;p.z+=.13*fall;
+  }else if(material>14.5){
+    vec2 hub=vec2(floor(p.x/7.+.5)*7.,7.);
+    p.xy=rot(uTime*.72)*(p.xy-hub)+hub;
+  }else if(material>13.5 && abs(p.x-6.)<1. && abs(p.z+3.4)<1.){
+    p.xz=rot(uTime)*(p.xz-vec2(6.,-3.4))+vec2(6.,-3.4);
+    p.y+=.12*sin(uTime*1.8);
+  }
+  vPosition=p+uOffset;vNormal=n;vColor=aColor;vMaterial=material;
+  gl_Position=uVP*vec4(vPosition,1.);
+}`;
 const FRAG=[
-'precision mediump float;varying vec3 vPosition,vNormal,vColor;varying float vMaterial;uniform vec3 uEye,uHaze,uGround,uAccent;uniform float uLights,uReflectPass,uReflectionEnabled,uWet,uWorld,uTime;uniform vec2 uViewport;uniform sampler2D uReflection;',
+'precision mediump float;varying vec3 vPosition,vNormal,vColor;varying float vMaterial;uniform highp vec4 uCar;uniform vec2 uGate;uniform vec3 uEye,uHaze,uGround,uAccent;uniform float uLights,uReflectPass,uReflectionEnabled,uWet,uWorld;uniform mediump float uTime;uniform vec2 uViewport;uniform sampler2D uReflection;',
 'float hash(vec2 p){p=mod(p,64.);return fract(sin(dot(p,vec2(1.271,3.117)))*437.585);}',
 // Analytic environment lobe: soft studio panels and a world-colored horizon.
 'vec3 studio(vec3 r,float rough){float spread=.024+rough*.30;float panel=(1.-smoothstep(.045,.045+spread,abs(r.x+.29)))*smoothstep(.02,.48,r.y);float kicker=pow(max(dot(r,normalize(vec3(.63,.37,-.49))),0.),mix(54.,6.,rough));float sky=smoothstep(-.28,.68,r.y);return mix(vec3(.022,.018,.026),vec3(.26,.30,.38),sky)+vec3(1.,.94,.89)*panel*1.65+mix(vec3(.68,.77,1.),pow(uAccent,vec3(2.2)),.65)*kicker*1.28;}',
@@ -215,10 +235,10 @@ const FRAG=[
 'if(m>6.5&&m<7.5){vec3 r=reflect(-view,n);float line=pow(.5+.5*cos(r.x*13.+r.z*5.),22.);col=vColor*.18+vec3(.045,.055,.10)+vec3(.18,.12,.32)*line+rim*vec3(.17,.11,.25);}',
 // IDs 7–13 are glass, rubber, paint, polished alloy, brake/caliper,
 // brushed rotor and satin carbon. Paint adds a separate dielectric clearcoat.
-'if(m>6.5){vec3 base=pow(vColor,vec3(2.2));bool glazing=m<7.5;bool tire=m>7.5&&m<8.5;bool paint=m>8.5&&m<9.5;bool alloy=m>9.5&&m<10.5;bool rotor=m>11.5&&m<12.5;bool carbon=m>12.5;',
+'if(m>6.5&&m<13.5){vec3 base=pow(vColor,vec3(2.2));bool glazing=m<7.5;bool tire=m>7.5&&m<8.5;bool paint=m>8.5&&m<9.5;bool alloy=m>9.5&&m<10.5;bool rotor=m>11.5&&m<12.5;bool carbon=m>12.5;',
 'float rough=glazing?.19:tire?.80:paint?.31:alloy?.25:rotor?.48:carbon?.58:.45;float metal=paint?.39:alloy?.86:rotor?.72:0.;rough=sqrt(min(1.,rough*rough+min(.23,normalVariation*.9)));',
 'vec3 L=normalize(vec3(-.43,.73,.50)),H=normalize(L+view),R=reflect(-view,n);float nv=max(.04,dot(n,view)),nl=max(0.,dot(n,L)),nh=max(0.,dot(n,H));vec3 f0=mix(vec3(glazing?.065:.04),base,metal);vec3 f=schlick(f0,nv);',
-'vec3 diffuse=base*(1.-metal)*(1.-f)*(.24+.74*nl+max(n.y,0.)*.24);vec3 energy=diffuse+studio(R,rough)*f*.84+schlick(f0,dot(view,H))*min(1.1,ggx(nh,nv,nl,rough)*nl)*.35;',
+'vec3 diffuse=base*(1.-metal)*(1.-f)*(.24+.74*nl+max(n.y,0.)*.24);float strip=pow(.5+.5*cos(R.x*10.+R.z*6.+uTime*.16),22.);vec3 edge=mix(vec3(.09,.48,.91),vec3(.96,.12,.44),smoothstep(-.7,.7,R.x));vec3 energy=diffuse+strip*edge*(paint||glazing?.18:.02)+studio(R,rough)*f*.94+schlick(f0,dot(view,H))*min(1.1,ggx(nh,nv,nl,rough)*nl)*.35;',
 'if(paint){float coat=sqrt(.030+min(.22,normalVariation*.85));vec3 cf=schlick(vec3(.052),nv);vec3 floorBounce=pow(uAccent,vec3(2.2))*pow(max(-R.y,0.),2.)*.065;energy=energy*(1.-cf)+studio(R,coat)*cf*1.3+floorBounce;}if(glazing)energy=base*.32+studio(R,.16)*f*.53+vec3(.006,.008,.013)+pow(uAccent,vec3(2.2))*f*.064;',
 'if(tire)energy=base*(.22+.82*nl+.42*max(n.y,0.))+vec3(.0025)+studio(R,rough)*f*.034;',
 'if(carbon)energy=base*(.43+.68*nl)+studio(R,rough)*f*.20+vec3(.0013);',
@@ -226,10 +246,65 @@ const FRAG=[
 'if(m>.5&&m<1.5)col=vColor*.85;',
 'if(m>2.5&&m<3.5)col=mix(vColor*.15,vColor*1.28,uLights);',
 'if(m>4.5&&m<5.5)col=vColor*1.35;',
-'if(m>5.5&&m<6.5){float side=abs(n.x)>.5?vPosition.z:vPosition.x;vec2 f=vec2(side*1.30,vPosition.y*.83);vec2 cell=floor(f),uv=fract(f);float seed=hash(cell+floor(vPosition.xz*.17)*.31);float win=smoothstep(.15,.20,uv.x)*(1.-smoothstep(.73,.79,uv.x))*smoothstep(.20,.25,uv.y)*(1.-smoothstep(.69,.75,uv.y));float lit=step(.51,seed);vec3 glow=mix(vec3(.33,.12,.28),vec3(.12,.45,.54),step(.75,seed));glow=mix(glow,vec3(.65,.41,.22),step(.91,seed));float rib=smoothstep(.90,.97,uv.x);col=vColor*(.31+.36*sun)+rib*vec3(.022,.017,.035)+win*mix(vec3(.018,.022,.04),glow,lit);if(abs(n.y)>.5)col=vColor*.39;}',
-'if(m>1.5&&m<2.5){vec2 p=vPosition.xz;vec2 uv=abs(fract(p*.5+.5)-.5);float seam=smoothstep(.476,.496,max(uv.x,uv.y));float grain=hash(floor(p*15.));float contact=0.;for(int i=0;i<4;i++){vec2 anchor=vec2(i<2?-1.10:1.10,mod(float(i),2.)<.5?-1.62:1.54);vec2 tire=(p-anchor)*vec2(7.,5.);contact+=exp(-dot(tire,tire));}float shadow=exp(-dot(p*vec2(.53,.29),p*vec2(.53,.29))*2.8);float puddle=smoothstep(.28,.76,.5+.5*sin(p.x*.8+sin(p.y*.62)));float lamp=exp(-abs(abs(p.x)-3.4)*3.)*uLights*max(0.,1.-abs(p.y)/8.);col=uGround*.60+grain*.012+puddle*uAccent*.025;col*=1.-shadow*.68;col*=1.-contact*.51;col*=1.-seam*.36;col+=lamp*uAccent*.22;if(uWorld>5.5&&uWorld<6.5){float vein=pow(.5+.5*sin(p.x*1.8+p.y*.5+sin(p.y*2.)*1.8),18.);col+=vein*vec3(.10,.073,.04);}if(uWorld>3.5&&uWorld<4.5){float caustic=pow(.5+.5*sin(p.x*2.2+sin(p.y*1.9+uTime*.7)),7.);col+=uAccent*caustic*.06;}',
-'if(uReflectionEnabled>.5){vec2 rc=gl_FragCoord.xy/uViewport;rc.y=1.-rc.y;float ripple=sin(p.y*14.+p.x*6.)*.0013*uWet;rc.x+=ripple;vec3 reflectCol=texture2D(uReflection,clamp(rc,vec2(.002),vec2(.998))).rgb;float fresnel=pow(1.-max(dot(n,view),0.),1.8);float wet=uWet*(.17+.50*fresnel)*(.64+.36*puddle)*(1.-seam*.7)*(1.-shadow*.72);col=mix(col,reflectCol,wet);}}',
-'float d=length(uEye-vPosition);float fog=1.-exp(-max(0.,d-10.)*.018);col=mix(col,uHaze,fog*.77);gl_FragColor=vec4(clamp(col,0.,1.),1.);}'
+'if(m>5.5&&m<6.5){float side=abs(n.x)>.5?vPosition.z:vPosition.x;vec2 f=vec2(side*1.30,vPosition.y*.83);vec2 cell=floor(f),uv=fract(f);float seed=hash(cell+floor(vPosition.xz*.17)*.31);float win=smoothstep(.15,.20,uv.x)*(1.-smoothstep(.73,.79,uv.x))*smoothstep(.20,.25,uv.y)*(1.-smoothstep(.69,.75,uv.y));float lit=step(.60,seed);vec3 glow=mix(vec3(.33,.12,.28),vec3(.12,.45,.54),step(.75,seed));glow=mix(glow,vec3(.65,.41,.22),step(.91,seed));float rib=smoothstep(.90,.97,uv.x);col=vColor*(.31+.36*sun)+rib*vec3(.022,.017,.035)+win*mix(vec3(.018,.022,.04),glow,lit)*(.75+.22*cos(floor(f.y)*.4+vPosition.x*.63));if(abs(n.y)>.5)col=vColor*.39;}',
+`if(m>1.5&&m<2.5){
+  vec2 p=vPosition.xz;
+  float c=cos(uCar.z),s=sin(uCar.z);
+  vec2 local=mat2(c,s,-s,c)*(p-uCar.xy)/uCar.w;
+  vec2 uv=abs(fract(p*.5+.5)-.5);
+  float seam=smoothstep(.487,.497,max(uv.x,uv.y));
+  float grain=hash(floor(p*20.));
+  vec2 tire=(abs(local)-vec2(1.1,1.58))*vec2(6.,4.);
+  float contact=exp(-dot(tire,tire));
+  float shadow=1.-smoothstep(.81,1.43,length(local*vec2(.70,.36)));
+  float puddle=smoothstep(.22,.78,.5+.28*sin(p.x*1.5+sin(p.y*.9))+.24*sin(p.y*1.73+p.x));
+  float lamp=exp(-abs(abs(p.x)-3.4)*3.)*uLights*max(0.,1.-abs(p.y)/8.);
+  col=uGround*.68+grain*.023+puddle*uAccent*.025;
+  col*=1.-seam*.38;
+  col+=lamp*uAccent*.29;
+  vec2 spot=(abs(local)-vec2(.82,4.3))*vec2(1.1,.44);
+  col+=exp(-dot(spot,spot))*uLights*mix(vec3(.46,.027,.08),vec3(.45,.52,.64),step(0.,local.y));
+  vec2 led=(abs(p)-vec2(6.,3.4))*vec2(.44,.34);
+  col+=exp(-dot(led,led))*mix(vec3(.26,.043,.11),vec3(.025,.15,.21),step(0.,p.x));
+  col*=1.-shadow*.74;
+  col*=1.-contact*.68;
+  if(uGate.x<50.){
+    vec2 dir=normalize(uGate-uCar.xy),rel=p-uCar.xy;
+    float along=dot(rel,dir),across=abs(dot(rel,vec2(dir.y,-dir.x)));
+    float radius=length(p-uGate);
+    float ripple=1.-smoothstep(.025,.12,abs(radius-1.25));
+    float arrow=1.-smoothstep(.03,.065,abs(along+across*.85-1.93));
+    col+=uAccent*(ripple+.31*exp(-radius*radius)+arrow*(1.-smoothstep(.42,.48,across)));
+  }
+  if(uWorld>5.5&&uWorld<6.5){float vein=pow(.5+.5*sin(p.x*1.8+p.y*.5+sin(p.y*2.)*1.8),18.);col+=vein*vec3(.10,.073,.04);}
+  if(uWorld>3.5&&uWorld<4.5){float caustic=pow(.5+.5*sin(p.x*2.2+sin(p.y*1.9+uTime*.7)),7.);col+=uAccent*caustic*.06;}
+  if(uReflectionEnabled>.5){
+    vec2 rc=gl_FragCoord.xy/uViewport;
+    rc.y=1.-rc.y;
+    float wave=sin(p.y*12.+p.x*6.+uTime*.52)*.0013*uWet;
+    rc.x+=wave;
+    rc=clamp(rc,vec2(.002),vec2(.998));
+    vec2 spread=vec2(.0006,.004)*(1.-.82*puddle);
+    vec3 reflected=texture2D(uReflection,rc).rgb*.56+
+      .22*(texture2D(uReflection,rc-spread).rgb+texture2D(uReflection,rc+spread).rgb);
+    float fresnel=pow(1.-max(dot(n,view),0.),1.8);
+    float wet=uWet*(.26+.53*fresnel)*(.63+.37*puddle)*(1.-seam*.62)*(1.-shadow*.8);
+    col=mix(col,reflected,wet);
+  }
+}
+if(m>15.5)col=vColor*.54;else if(m>13.5)col=vColor*(.69+.36*sin(vPosition.y*21.-uTime*3.8))+.15*uAccent;
+if(uCar.w<.8&&vPosition.y>.84&&vPosition.y<4.5&&uReflectPass<.5){
+  vec2 sight=uEye.xz-uCar.xy;
+  vec2 here=vPosition.xz-uCar.xy;
+  float u=dot(here,sight)/max(.01,dot(sight,sight));
+  if(u>.08&&u<1.1&&length(here-u*sight)<1.34&&vPosition.y>u*uEye.y-.58)discard;
+}
+float d=length(uEye-vPosition);
+float mist=exp(-abs(vPosition.y-1.6)*.19);
+float fog=1.-exp(-max(0.,d-8.)*(.017+.019*mist));
+col=mix(col,uHaze+uAccent*mist*.19,fog*.81);
+gl_FragColor=vec4(clamp(col,0.,1.),1.);}
+`
 ].join('\n');
 const SKYV='attribute vec2 aPosition;varying vec2 vUv;void main(){vUv=aPosition;gl_Position=vec4(aPosition,0.,1.);}';
 const SKYF=[
@@ -240,8 +315,27 @@ const SKYF=[
 'vec3 sun=normalize(vec3(-.5,.12,-.8));float s=max(dot(r,sun),0.);col+=pow(s,20.)*uSkyAccent*.15+pow(s,250.)*uSkyAccent*.18;',
 'vec2 p=vec2(atan(r.z,r.x)*7.+uTime*.012,r.y*28.);float cloud=noise(p)*.6+noise(p*2.2)*.27+noise(p*4.8)*.13;cloud=smoothstep(.49,.78,cloud)*smoothstep(-.05,.14,r.y)*(1.-smoothstep(.33,.75,r.y));col=mix(col,mix(uSkyTop,uHorizon,.40)+pow(s,12.)*.07,cloud*.64);if(uWorld>.5&&uWorld<1.5){float aurora=exp(-abs(r.y-.32-.075*sin(p.x*.8+uTime*.12))*25.);col+=aurora*(.42+.25*sin(p.x*2.))*vec3(.14,.50,.39);}if(uWorld>1.5&&uWorld<2.5){col+=pow(s,100.)*vec3(.42,.24,.10)+smoothstep(.998,.9995,s)*vec3(.55,.25,.06);}if(uWorld>3.5&&uWorld<4.5){float shaft=pow(.5+.5*sin(p.x*3.+r.y*12.+uTime*.2),12.);col+=shaft*max(r.y+.25,0.)*vec3(.08,.36,.42);}if(uWorld>6.5&&uWorld<7.5){float bank=noise(vec2(p.x*.43,r.y*14.));col=mix(col,vec3(.72,.42,.51),smoothstep(.40,.73,bank)*(1.-smoothstep(.02,.35,abs(r.y+.09)))*.62);}if(uWorld>7.5&&uWorld<8.5){float flick=.5+.5*sin(uTime*.45);col+=pow(s,18.)*flick*vec3(.11,.19,.13);}if(uWorld>8.5){vec3 planet=normalize(vec3(-.55,.32,-.76));float dp=dot(r,planet);float disc=smoothstep(.965,.966,dp);vec3 pc=mix(vec3(.16,.25,.48),vec3(.46,.66,.75),noise(p*2.));col=mix(col,pc,disc);col+=exp(-abs(dp-.965)*260.)*vec3(.13,.20,.32);float spark=step(.996,hash(floor(p*32.)));col+=spark*(1.-disc)*.50;}gl_FragColor=vec4(clamp(col,0.,1.),1.);}'
 ].join('\n');
-// One exact-pixel sample from the resolved scene. Keep emissive details local.
-const POSTF='precision mediump float;varying vec2 vUv;uniform sampler2D uScene;void main(){vec3 color=texture2D(uScene,vUv*.5+.5).rgb;gl_FragColor=vec4(color*(1.-.045*dot(vUv,vUv)),1.);}';
+// Extract the bright shoulder only. Keep the full-resolution car and UI sharp.
+const POSTF=`precision mediump float;
+varying vec2 vUv;
+uniform sampler2D uScene;
+vec3 highlight(vec2 p){
+  vec3 c=texture2D(uScene,p).rgb;
+  return c*smoothstep(.66,1.,max(c.r,max(c.g,c.b)));
+}
+void main(){
+  vec2 uv=vUv*.5+.5;
+  vec2 stepUV=1./vec2(textureSize(uScene,0));
+  vec3 color=texture2D(uScene,uv).rgb;
+  vec3 light=vec3(0.);
+  for(int i=0;i<6;i++){
+    float a=float(i)*2.4;
+    vec2 dir=vec2(cos(a),sin(a))*stepUV*(1.8+float(i)*1.5);
+    light+=highlight(uv+dir)+highlight(uv-dir);
+  }
+  color+=light*.037;
+  gl_FragColor=vec4(color*(1.-.085*dot(vUv,vUv)),1.);
+}`;
 
 export function worldBufferSize(width,height,dpr,maxSide,scale=1){
   const ratio=Math.min(dpr,3,Math.sqrt(2200000/Math.max(1,width*height)),maxSide/Math.max(1,width,height))*scale;
@@ -310,7 +404,7 @@ export class TerminalRenderer{
     this.skyPosition=gl.getAttribLocation(this.sky,'aPosition');
     this.postPosition=this.post?gl.getAttribLocation(this.post,'aPosition'):-1;
     this.defaultSamples=gl.getContextAttributes()?.antialias?'default':0;
-    this.m=uniforms(gl,this.mesh,['uVP','uOffset','uEye','uLights','uReflectPass','uReflectionEnabled','uViewport','uReflection','uHaze','uGround','uAccent','uWet','uWorld','uTime']);this.s=uniforms(gl,this.sky,['uForward','uRight','uUp','uAspect','uSkyTop','uHorizon','uSkyAccent','uWorld','uTime']);
+    this.m=uniforms(gl,this.mesh,['uGate','uCar','uSpin','uVP','uOffset','uEye','uLights','uReflectPass','uReflectionEnabled','uViewport','uReflection','uHaze','uGround','uAccent','uWet','uWorld','uTime']);this.s=uniforms(gl,this.sky,['uForward','uRight','uUp','uAspect','uSkyTop','uHorizon','uSkyAccent','uWorld','uTime']);
     const buffer=arr=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);return {b,count:arr.length/10};};
     this.upload=buffer;this.batches=[];this.selected=collectibleAt(index);this.screen=buffer(new Float32Array([-1,-1,3,-1,-1,3]));
     this.lastMatrix=null;this.eye=[0,0,0];this.scale=1;this.lightScenery=lightScenery;this.reflectionTier=0;this.frameWindow=[];this.steadyWindows=0;this.stats={};this.destroyed=false;this.sceneTarget=null;this.reflectionTarget=null;this.targetWidth=0;this.targetHeight=0;
@@ -383,6 +477,11 @@ export class TerminalRenderer{
     gl.uniform3fv(this.s.uSkyTop,skyTop);gl.uniform3fv(this.s.uHorizon,horizon);gl.uniform3fv(this.s.uSkyAccent,accent);gl.uniform1f(this.s.uWorld,index);gl.uniform1f(this.s.uTime,clock);
     gl.drawArrays(gl.TRIANGLES,0,3);gl.disableVertexAttribArray(a);
     gl.enable(gl.DEPTH_TEST);gl.useProgram(this.mesh);gl.uniformMatrix4fv(this.m.uVP,false,vp);gl.uniform3fv(this.m.uEye,eye);gl.uniform1f(this.m.uLights,lights?1:0);
+    const car=this.drive;
+    gl.uniform4f(this.m.uCar,car?.x??0,car?.z??0,car?.yaw??0,car?.scale??1);
+    const gate=car?.route[car.gate];
+    gl.uniform2f(this.m.uGate,gate?.[1]??100.,gate?.[2]??100.);
+    gl.uniform1f(this.m.uSpin,car?.spin??0);
     gl.uniform3fv(this.m.uHaze,haze);gl.uniform3fv(this.m.uGround,ground);gl.uniform3fv(this.m.uAccent,accent);gl.uniform1f(this.m.uWet,this.selected.wet);gl.uniform1f(this.m.uWorld,index);gl.uniform1f(this.m.uTime,clock);
     gl.uniform1f(this.m.uReflectPass,reflection?1:0);gl.uniform1f(this.m.uReflectionEnabled,!reflection&&this.reflectionTarget?1:0);gl.uniform2f(this.m.uViewport,w,h);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,!reflection&&this.reflectionTarget?this.reflectionTarget.texture:this.black);gl.uniform1i(this.m.uReflection,0);
@@ -399,7 +498,8 @@ export class TerminalRenderer{
   draw(view,lights,time){
     if(this.destroyed)return;
     const gl=this.gl,c=this.canvas;this.resize();this.ensureTargets();
-    const {target,yaw,pitch,radius}=view;
+    const {target,yaw,pitch}=view;
+    const radius=view.radius*(this.drive?1:Math.max(1,Math.min(1.92,.92*c.height/c.width)));
     const eye=add(target,[Math.sin(yaw)*Math.cos(pitch)*radius,Math.sin(pitch)*radius,Math.cos(yaw)*Math.cos(pitch)*radius]);
     this.eye=eye;
     const msaa=this.multisample,reflection=this.reflectionTarget;
