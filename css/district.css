@@ -83,8 +83,9 @@
   display:flex;align-items:center;gap:12px;color:#c1b4d3;
   font:500 12px/1.4 'Space Grotesk',Inter,sans-serif;letter-spacing:.018em;
 }
-.fj-strip{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);white-space:nowrap;gap:6px;}
-.fj-strip button{min-width:40px;padding:0 7px;font-size:13px;color:#e4dafa;gap:7px}
+.fj-strip{position:absolute;max-width:calc(100vw - 16px);bottom:-8px;left:50%;transform:translateX(-50%);white-space:nowrap;gap:6px;}
+.fj-strip #fj-hint{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fj-strip button{flex-shrink:0;min-width:40px;padding:0 7px;font-size:13px;color:#e4dafa;gap:7px}
 .fj-strip button:hover,.fj-scroll:hover,.fj-dialog button:not(.fj-primary):hover{color:#fff}
 .fj-divider{width:1px;height:13px; background:#817490;margin:0 7px}
 .fj-scroll{position:absolute;left:0;bottom:30px;text-decoration:none}
@@ -187,6 +188,10 @@ body:has(.fj-dialog[open]){overflow:hidden}
   .fj-bottom>*{font-size:13px}
 }
 @media(max-width:389px){
+  .fj-strip{gap:2px}
+  .fj-strip button{font-size:12px;padding:0 4px}
+  .fj-strip #fj-hint{font-size:11px;max-width:87px}
+  .fj-divider{margin-inline:4px}
   .fj-actions{gap:12px}
   .fj-actions .fj-primary{padding-inline:12px}
   .fj-actions .fj-primary,.fj-actions .fj-secondary{font-size:13px;gap:6px}
@@ -204,7 +209,7 @@ body:has(.fj-dialog[open]){overflow:hidden}
 /* Street camera and the navigable departure chart */
 .fj-telemetry,.fj-drive-tools,#fj-radar{position:absolute;z-index:1;}
 .fj-telemetry{top:max(74px,calc(env(safe-area-inset-top) + 60px));left:max(19px,env(safe-area-inset-left));display:grid;gap:4px;color:white;text-shadow:0 2px 8px #0e1022,0 0 4px #111;pointer-events:none;}
-.fj-telemetry strong{font-size:clamp(21px,2.3vw,34px);letter-spacing:-.045em}
+.fj-telemetry strong{max-width:calc(100vw - 61px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(21px,2.3vw,34px);letter-spacing:-.045em}
 .fj-telemetry span{font:700 12px/1.4 monospace;letter-spacing:.095em;color:#e8d8ff}
 .fj-drive-tools{right:max(18px,env(safe-area-inset-right));bottom:max(23px,env(safe-area-inset-bottom));display:flex;gap:8px;}
 .fj-drive-tools button,.fj-routes button,.fj-booking select{display:flex;align-items:center;justify-content:center;color:#f5efff;font:600 14px/1.25 Inter,system-ui,sans-serif;border:1px solid #8879ad80;border-radius:12px;background:#19132be8;padding:0 14px;min-height:45px;max-width:100%;cursor:pointer}
@@ -278,3 +283,15 @@ body:has(.fj-dialog[open]){overflow:hidden}
 .fj-card #fj-walk{clear:both;display:flex;align-items:center;padding-top:5px;margin-top:9px;font-size:13px;color:#98fee6}
 .fj-card #fj-walk::before{content:"↳"}
 .fj-card #fj-walk:hover{color:white}
+
+@media(max-width:370px){
+ .fj-extended{display:none}
+ .fj-dialog #fj-menu{padding:15px}
+ #fj-quick{display:grid;grid-template-columns:repeat(6,1fr)}
+ #fj-quick button{grid-column:span 2;min-width:0}
+ #fj-quick button:nth-child(n+4){grid-column:span 3}
+ .fj-booking{grid-template-columns:1fr auto}
+ #fj-region{grid-column:1/-1}
+ .fj-trip{flex-wrap:wrap}
+ .fj-trip #fj-reset{margin-top:0}
+}

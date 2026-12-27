@@ -52,9 +52,9 @@ export function batch(){
 
 // All signage is typeset locally on one texture atlas. The glyphs face out
 // from the actual buildings, sharing the depth buffer with the rest of town.
-export function signs(){
+export function signs(rows=8){
   const sheet=document.createElement('canvas');
-  sheet.width=1024;sheet.height=1024;
+  sheet.width=1024;sheet.height=128*rows;
   const ctx=sheet.getContext('2d'), positions=[],uv=[];
   function label(x,y,z,w,h,text,ink,bg,angle=0){
     const i=positions.length/18, sx=i%2*512, sy=Math.floor(i/2)*128;
@@ -68,7 +68,7 @@ export function signs(){
     const dx=Math.cos(angle)*w,dz=-Math.sin(angle)*w;
     for(const [a,b] of [[0,0],[1,0],[1,1],[1,1],[0,1],[0,0]]){
       positions.push(x+(a-.5)*dx,y+(b-.5)*h,z+(a-.5)*dz);
-      uv.push((sx+3+506*a)/1024,1-(sy+125-122*b)/1024);
+      uv.push((sx+3+506*a)/1024,1-(sy+125-122*b)/sheet.height);
     }
   }
   function finish(){

@@ -14,9 +14,13 @@ const section=readFile(path.join(root,'index.html'),'utf8').then(html=>{
  <style>*{box-sizing:border-box}body{margin:0;background:#0e121b}.ft-section{padding-inline:16px}.container{margin:auto}</style>
  <body class="feje-world-home">${watch}<div aria-hidden="true" style="height:120vh"></div><script type="module" src="/js/feje-tourbillon.mjs"></script></body></html>`;
 });
+// Hold the actual HTTP response, including WebKit native media range requests
+// that bypass Playwright routing. Profiles use this loopback server in sequence.
+let beforePreview;
 const server=createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,'http://localhost');
+  if(url.pathname==='/assets/tourbillon/daedalus-preview.mp4')await beforePreview?.();
   if(url.pathname==='/'){res.writeHead(200,{'Content-Type':'text/html'});res.end(await section);return}
   const file=path.resolve(root,'.'+url.pathname);
   if(!file.startsWith(root+path.sep))throw Error('path');
@@ -116,9 +120,7 @@ async function coldPreview(url,{onlyChromium=false}={}){
    const context=await browser.newContext({...profile});
    const page=await context.newPage();const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
-   await page.route('**/assets/tourbillon/daedalus-preview.mp4',async route=>{
-    requested=true;await blocked;await route.continue().catch(()=>{});
-   });
+   beforePreview=()=>{requested=true;return blocked;};
    await page.goto(url,{waitUntil:'domcontentloaded'});
    const stage=page.locator('[data-ft-stage]'),poster=page.locator('.ft-watch-poster');
    await stage.scrollIntoViewIfNeeded();
@@ -134,9 +136,20 @@ async function coldPreview(url,{onlyChromium=false}={}){
    assert.deepEqual(initial.poster,initial.video);
    assert.equal(initial.posterFit,'cover');assert.equal(initial.videoFit,'cover');
    assert.equal(initial.revealed,false);assert.ok(initial.ready<2);
-   // Capture the exact stage before releasing the held movie response.
-   // WebKit can block element screenshot preparation on that open response.
-   await page.screenshot({clip:{x:initial.stage.x,y:initial.stage.y,width:initial.stage.w,height:initial.stage.h},path:path.join(out,'daedalus-cold-'+name+'-poster.png')});
+   // On WebKit document.fonts.ready can depend on the page load event,
+   // which the held movie prevents. Check the only web font explicitly.
+   if(engine===webkit)await page.evaluate(async()=>{
+    const fonts=await document.fonts.load('24px "Pinyon Signature"');
+    if(!fonts.length||fonts.some(font=>font.status!=='loaded'))throw Error('Signature unavailable');
+   });
+   const prior=process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY;
+   try{
+    if(engine===webkit)process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY='1';
+    await stage.screenshot({path:path.join(out,'daedalus-cold-'+name+'-poster.png')});
+   }finally{
+    if(prior===undefined)delete process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY;
+    else process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY=prior;
+   }
    // Give the request time to reach the test gate; hold at least 750ms.
    await page.waitForTimeout(750);
    const held=await geometry();assert.equal(held.revealed,false);
@@ -160,7 +173,7 @@ async function coldPreview(url,{onlyChromium=false}={}){
    assert.deepEqual((await geometry()).stage,initial.stage);
    assert.deepEqual(errors,[]);
    await context.close();
-  }finally{unblock();await browser.close();}
+  }finally{beforePreview=null;unblock();await browser.close();}
  }
 }
 async function recordSky(browser,url){

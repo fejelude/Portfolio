@@ -266,7 +266,7 @@ export function coupe(gold=false){
   }
   light.shade(0,.052,0,2.7,4.3,1);
   light.pool(0,.054,0,3.3,3.7,0x935aff,.57);
-  const plate=signs();plate.label(0,.43,-1.189,.388,.092,'FEJE','#170f2c','#fdf3bc',Math.PI);
+  const plate=signs(1);plate.label(0,.43,-1.189,.388,.092,'FEJE','#170f2c','#fdf3bc',Math.PI);
   group.add(mesh.finish(),plate.finish());light.finish(group);
   return group;
 }

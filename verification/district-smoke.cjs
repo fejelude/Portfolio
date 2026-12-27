@@ -34,7 +34,7 @@ async function check(browser,base,width,height,fallback){
     const mode=await city.getAttribute('data-projection');
     if(fallback)assert.equal(mode,'map');
     else assert.ok(['map','3d'].includes(mode));
-    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
     await page.locator('#fj-destinations').click();
     await dialog.waitFor({state:'visible'});
     assert.equal(await dialog.locator('nav a').count(),4);

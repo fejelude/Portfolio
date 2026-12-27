@@ -57,7 +57,7 @@ function express(){
 function arrival(place){
   const group=new T.Group(),m=batch(),{box:B,tube:C,line:L,ball:F}=m;
   const [name,code]=place,colors=palette[code]||palette.CHN;
-  const [gold,paint,ink]=colors,atlas=signs(),lighting=lights();
+  const [gold,paint,ink]=colors,atlas=signs(1),lighting=lights();
   const temple=code==='JPN'||code==='CHN'||code==='TWN';
   const traditional=code==='CHN'||code==='TWN'||name==='Kyoto'||name==='Nara';
   const width=2.29;

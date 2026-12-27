@@ -63,24 +63,24 @@ function camera(){
 }
 function updateHUD(){
   const now=performance.now();
-  const route=navigation(car);
+  const route=navigation(car),place=car.outside||car.city;
   if(sampled===-1||now-sampled>63||reduceMotion){
     sampled=now;
     radar(radarContext,car,chasing(),route);
     const speed=Math.round(Math.hypot(car.vx,car.vz)*7.2)+' KM/H';
-    const text=speed+'  ·  '+(route?route.bearing+'  '+route.blocks+' BLOCKS':REGIONS[car.city[1]].toUpperCase());
+    const text=speed+'  ·  '+(route?route.bearing+'  '+route.blocks+' BLOCKS':REGIONS[place[1]].toUpperCase());
     if($('speed').textContent!==text)$('speed').textContent=text;
   }
-  const id=[car.nearby,car.found,car.city[0],route&&car.goal[0],car.cruise,notice&&now<until,chasing(),limited,car.boost].join('-');
+  const id=[car.nearby,car.found,place[0],!!car.outside,route&&car.goal[0],car.cruise,notice&&now<until,chasing(),limited,car.boost].join('-');
   if(id===previous)return;
   previous=id;
   $('camera').hidden=limited;
   $('camera').textContent=chasing()?'Overhead':'Street view';
   $('boost').setAttribute('aria-pressed',String(car.boost));
-  $('location').textContent=car.city[0];
+  $('location').textContent=car.outside?'Near '+place[0]:place[0];
   const stop=STOPS[car.nearby],complete=car.found===ALL;
   $('score').textContent=count(car.found)+' / '+SPARKS.length;
-  const tip=coarse.matches?'Hold ahead to drive · Slide to steer':'WASD or arrows to drive · Shift to boost';
+  const tip=car.outside?'World map · Pick a city to start a route':coarse.matches?'Hold ahead to drive · Slide to steer':'WASD or arrows to drive · Shift to boost';
   $('status').textContent=route?(car.cruise?'Cruising to ':'Route to ')+car.goal[0]:
     now<until&&notice?notice:stop?stop.tip:complete?'All 12 found · Gold coupe unlocked':tip;
   $('again').hidden=!complete||!!stop||!!route;
@@ -165,7 +165,7 @@ function tick(now){
 function showMenu(title,focus=true){
   for(const a of $('links').children)a.removeAttribute('data-selected');
   paused=true;clear();stop();
-  routePicker(car.city);$('meters').hidden=true;
+  routePicker(car);$('meters').hidden=true;
   $('heading').textContent=title;
   $('resume').textContent=title==='World map'?'Start driving':'Resume drive';
   $('bottom').hidden=true;menu.hidden=false;

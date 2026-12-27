@@ -1,5 +1,5 @@
 import {LAND,PLACES,REGIONS,findCity,BOUNDS,home,closest,distance} from './routes.mjs';
-import {ALL,count,SPARKS} from './drive.mjs';
+import {ALL,count,SPARKS,firstLeg} from './drive.mjs';
 
 // Keys are stable across data updates, including places with duplicate names.
 const storageKey='feje.drive.passport.v1';
@@ -26,7 +26,7 @@ export function save(p,mask){
 export function atlas($,on,depart){
   const chart=$('coast'),ctx=chart.getContext('2d'),region=$('region'),city=$('destination');
   const buttons=new Map(),colors={KOR:'#56eaff',JPN:'#ff8acc',CHN:'#ffc180',PHL:'#70f5d9'};
-  let selected=home,group=PLACES,point;
+  let selected=home,group=PLACES,point,driver;
   function render(){
     const all=!region.value;
     const bounds=all?BOUNDS:[Math.min(...group.map(p=>p[2])),Math.max(...group.map(p=>p[2])),
@@ -55,7 +55,20 @@ export function atlas($,on,depart){
       ctx.beginPath();ctx.arc(x,z,(all?1.6:3.3)+p[4]*.6,0,Math.PI*2);ctx.fill();
       if(stamp){ctx.strokeStyle='#acffeb';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,z,7,0,Math.PI*2);ctx.stroke();}
     }
+    // Project the same right-angle journey the cruise controller will take.
     const [x,z]=point(selected[2],selected[3]);
+    const [sx,sz]=point(driver.x,driver.z);
+    const blocks=Math.ceil((Math.abs(driver.x-selected[2])+Math.abs(driver.z-selected[3]))/12);
+    if(blocks&&Math.hypot(sx-x,sz-z)>14){
+      ctx.save();ctx.strokeStyle='#b0fff3';ctx.lineWidth=3;ctx.setLineDash([8,6]);
+      ctx.beginPath();ctx.moveTo(sx,sz);
+      if(firstLeg(driver,selected)==='x')ctx.lineTo(x,sz);else ctx.lineTo(sx,z);
+      ctx.lineTo(x,z);ctx.stroke();ctx.restore();
+      ctx.save();ctx.translate(sx,sz);ctx.rotate(Math.PI-driver.angle);
+      ctx.fillStyle='#94ffea';ctx.strokeStyle='#142934';ctx.lineWidth=2.8;
+      ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(-11,10);ctx.lineTo(0,6);ctx.lineTo(11,10);
+      ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+    }
     ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,z,12,0,Math.PI*2);ctx.stroke();
     ctx.font='bold 26px system-ui';const w=Math.ceil(ctx.measureText(selected[0]).width)+24;
     const a=Math.max(8,Math.min(792-w,x-w/2)),b0=z<71?z+20:z-64;
@@ -71,7 +84,7 @@ export function atlas($,on,depart){
       walk.textContent='Walk '+selected[0]+' in Atlas';
       walk.href='/render/atlas/?city='+selected[0].toLowerCase();
     }else walk.removeAttribute('href');
-    $('route-info').textContent=REGIONS[selected[1]]+' · '+count(saved(selected))+' / 12 ◆ · Fictional streets';
+    $('route-info').textContent=REGIONS[selected[1]]+' · '+count(saved(selected))+' / 12 ◆ · '+(blocks?blocks.toLocaleString()+' blocks':'Here');
   }
   function choose(p){
     group=PLACES.filter(c=>!region.value||region.value===c[1]).sort((a,b)=>a[0].localeCompare(b[0]));
@@ -101,7 +114,7 @@ export function atlas($,on,depart){
   });
   on($('depart'),'click',()=>depart(selected,false));
   on($('route'),'click',()=>depart(selected,true));
-  return p=>{region.value='';choose(p);};
+  return car=>{driver=car;region.value='';choose(car.goal||car.city);};
 }
 
 // Snap a destination to a single, reachable bend on the grid. Re-evaluate
@@ -109,9 +122,8 @@ export function atlas($,on,depart){
 export function navigation(car){
   const p=car.goal;
   if(!p)return null;
-  const x=Math.round(car.x/12)*12,z=Math.round(car.z/12)*12;
   const dx=p[2]-car.x,dz=p[3]-car.z;
-  const east=car.cruise&&car.leg?car.leg==='x':Math.abs(car.z-z)<.92&&(Math.abs(car.x-x)>.92||Math.abs(dx)>Math.abs(dz));
+  const east=(car.cruise&&car.leg?car.leg:firstLeg(car,p))==='x';
   const across=east?dx:0,along=east?0:dz;
   const angle=Math.atan2(across,along);
   return {angle,blocks:Math.ceil((Math.abs(dx)+Math.abs(dz))/12),bearing:east?(dx>0?'E':'W'):(dz>0?'S':'N')};
@@ -119,7 +131,9 @@ export function navigation(car){
 
 export function visit(car){
   const p=closest(car.x,car.z);
-  if(p!==car.city&&distance(p,car.x,car.z)<20){
+  const d=distance(p,car.x,car.z);
+  car.outside=d>30?p:null;
+  if(p!==car.city&&d<20){
     car.city=p;car.found=saved(p);car.nearby=-1;
   }
 }

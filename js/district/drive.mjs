@@ -83,14 +83,17 @@ export function streetInput(car,side,gas,dt){
   return [x,z];
 }
 
+export function firstLeg(car,goal){
+  const dx=goal[2]-car.x,dz=goal[3]-car.z;
+  const across=Math.abs(lane(car.z))<=1.34&&(Math.abs(lane(car.x))>1.34||Math.abs(dx)>Math.abs(dz));
+  return across?'x':'z';
+}
+
 // Route over one bend, retaining the selected axis until the next turn.
 // Slow on approach so a boosted car cannot skip a turn between frames.
 export function cruiseInput(car,dt){
   const dx=car.goal[2]-car.x,dz=car.goal[3]-car.z;
-  if(!car.leg){
-    const across=Math.abs(lane(car.x))>1.05||(Math.abs(lane(car.z))<=1.05&&Math.abs(dx)>Math.abs(dz));
-    car.leg=across?'x':'z';
-  }
+  if(!car.leg)car.leg=firstLeg(car,car.goal);
   if(Math.abs(car.leg==='x'?dx:dz)<.46){
     car.leg=car.leg==='x'?'z':'x';
   }

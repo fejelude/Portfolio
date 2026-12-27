@@ -1177,13 +1177,13 @@ void main() {
     <div class="fj-road" id="fj-road"></div>
     <div class="fj-hud">
       <div class="fj-score"><span aria-hidden="true">◆</span> <output id="fj-score">0 / 12</output></div>
-      <button type="button" id="fj-map">World map</button>
+      <button type="button" id="fj-map"><span><span class="fj-extended">World </span>Map</span></button>
       <button type="button" id="fj-pause" aria-pressed="false">Pause</button>
       <button type="button" id="fj-exit" aria-label="Exit city">Exit <span aria-hidden="true">×</span></button>
     </div>
     <div id="fj-meters" hidden>
       <div class="fj-telemetry"><strong id="fj-location"></strong><span id="fj-speed"></span></div>
-      <canvas id="fj-radar" width="240" height="240" aria-label="Nearby streets and crystal locations"></canvas>
+      <canvas id="fj-radar" width="240" height="240" role="img" aria-label="Nearby streets and crystal locations"></canvas>
       <div class="fj-drive-tools">
         <button type="button" id="fj-camera" aria-keyshortcuts="C">Camera</button>
         <button type="button" id="fj-boost" aria-pressed="false">Boost</button>
@@ -1192,7 +1192,7 @@ void main() {
     <div class="fj-card" id="fj-menu" hidden>
       <p class="fj-eyebrow" id="fj-stamps">East Asia • Night drive</p>
       <h2 tabindex="-1" id="fj-heading">World map</h2>
-      <p id="fj-help">Drive with WASD, arrows, or hold the road. Shift boosts and C switches cameras. Jump there with Go or take a scenic auto drive. Steer to take over. Find a crystal to stamp a city. All 12 unlock the gold coupe.</p>
+      <p id="fj-help">Drive with WASD, arrows, or hold the road. Shift boosts and C switches cameras. Jump with Go or follow the route through fictional streets on Auto drive. Steer to take over. Find a crystal to stamp a city. All 12 unlock the gold coupe.</p>
       <div class="fj-routes">
         <canvas id="fj-coast" width="800" height="480" aria-hidden="true"></canvas>
         <div id="fj-quick" aria-label="Featured departures"></div>
