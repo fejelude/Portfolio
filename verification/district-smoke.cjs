@@ -80,6 +80,12 @@ async function check(browser,base,width,height,fallback){
     await play.click();
     assert.notEqual(await page.locator('#fj-score').textContent(),'0 / 12');
     await page.keyboard.press('Escape');
+    await page.locator('#fj-destinations').click();
+    await dialog.locator('a[href="#learning"]').click();
+    await page.waitForFunction(()=>{
+      const target=document.querySelector('#learning'),box=target.getBoundingClientRect();
+      return location.hash==='#learning'&&document.activeElement===target&&box.top<innerHeight&&box.bottom>0;
+    });
     await page.goto(base+'/Gallery.html',{waitUntil:'domcontentloaded'});
     const shuffle=page.locator('#shuffle-memory');
     await shuffle.click();

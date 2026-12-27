@@ -50,7 +50,13 @@ async function inspect(browser,profile,label,url,enhanced){
     const get=()=>row.evaluate(el=>el.querySelector('.philosophy-art').getAnimations({subtree:true}).filter(a=>a.animationName?.startsWith('philosophy-')).map(a=>({name:a.animationName,t:a.currentTime,state:a.playState})));
     if(profile.hasTouch)await row.tap();else{await page.mouse.move(1,1);await row.hover();}
     await page.waitForTimeout(150);const a=await get();assert.ok(a.length>0);
-    await page.waitForTimeout(850);const b=await get();assert.ok(b.some((v,j)=>v.t>a[j]?.t),JSON.stringify({a,b}));
+    // A busy software compositor can present the same frame twice. Wait for
+    // a real advance and fail if the active animation has stopped entirely.
+    await page.waitForFunction(({i,a})=>{
+      const row=document.querySelectorAll('[data-philosophy-art]')[i];
+      return row.querySelector('.philosophy-art').getAnimations({subtree:true})
+        .some(v=>a.some(prev=>prev.name===v.animationName&&v.currentTime>prev.t));
+    },{i,a},{timeout:10000});
     await snap('art-'+i+'-motion');await page.waitForTimeout(950);await snap('art-'+i+'-middle');
     await page.waitForTimeout(2500);await snap('art-'+i+'-rest');
    }

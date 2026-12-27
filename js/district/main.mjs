@@ -154,8 +154,18 @@ for(const {color,label,href} of STOPS){
   link.href=href;link.style.setProperty('--gate',color);link.textContent=label;$('links').append(link);
 }
 on(dialog,'click',e=>{
-  if(!e.target.closest('a')||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey)return;
+  const link=e.target.closest('a');
+  if(!link||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey||e.defaultPrevented)return;
+  const fragment=link.getAttribute('href');
   close();
+  // Restore the document scrollport before positioning a same-page stop.
+  // Keep native fragment history and move keyboard focus out of the city.
+  if(fragment?.startsWith('#'))requestAnimationFrame(()=>{
+    if(driving||location.hash!==fragment)return;
+    const destination=document.getElementById(fragment.slice(1));
+    destination?.focus({preventScroll:true});
+    destination?.scrollIntoView({behavior:'instant',block:'start'});
+  });
 });
 on(dialog,'cancel',e=>{e.preventDefault();close();});
 on(dialog,'close',()=>{if(!dialog.open)close();});

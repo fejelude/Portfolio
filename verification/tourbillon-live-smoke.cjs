@@ -424,6 +424,15 @@ async function crossEngine(url){
  if(process.argv.includes('--preview-loading')){await coldPreview(url,{onlyChromium:process.argv.includes('--chromium-only')});return;}
  if(process.argv.includes('--cross-engine')){await crossEngine(url);return;}
  const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
- try{await recordSky(browser,url);await desktop(browser,url);await mobile(browser,url)}
+ const profiles={sky:recordSky,desktop,mobile};
+ const selected=process.env.DAEDALUS_PROFILE;
+ try{
+  if(selected)assert.ok(Object.hasOwn(profiles,selected),'unknown watch profile');
+  for(const [name,check] of Object.entries(profiles)){
+   if(selected&&name!==selected)continue;
+   console.log('Checking Daedalus',name);
+   await check(browser,url);
+  }
+ }
  finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1}).finally(()=>server.close());

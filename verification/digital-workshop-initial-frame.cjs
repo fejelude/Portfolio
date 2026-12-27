@@ -34,7 +34,12 @@ async function run(browser,origin,label,profile,enhanced,slow=false){
  const jump=sel=>page.locator(sel).evaluate(el=>scrollTo({top:scrollY+el.getBoundingClientRect().top-innerHeight*.08,behavior:'instant'}));
  try{
   await page.goto(origin+'/#learning',{waitUntil:'domcontentloaded'});
-  await jump('#learning');
+  // Do not start a second scroll while the browser is still navigating to
+  // the initial fragment. Check the actual cold landing before sampling.
+  await page.waitForFunction(()=>{
+   const r=document.querySelector('#learning').getBoundingClientRect();
+   return r.top<innerHeight&&r.bottom>0;
+  });
   if(slow){
    await page.waitForFunction(()=>{const c=document.querySelector('.dw-city-still');return c&&getComputedStyle(c).backgroundImage.includes('city-32026');});
    await page.evaluate(async()=>{const css=getComputedStyle(document.querySelector('.dw-city-still')).backgroundImage;const i=new Image();i.src=css.slice(5,-2);await i.decode();});

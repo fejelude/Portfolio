@@ -15,7 +15,18 @@ if(root){
   timeout=setTimeout(()=>{if(!ready)fail('The city did not finish starting. Retry or return to Render.');},180000);
   try{await import(root.dataset.entry);}catch(e){console.error(e);fail('The rendering module could not load.');}
  }
- menu.addEventListener('click',()=>{controls.hidden=!controls.hidden;menu.setAttribute('aria-expanded',String(!controls.hidden));});
+ function toggleMenu(open){
+  controls.hidden=!open;menu.setAttribute('aria-expanded',String(open));
+  if(open)controls.scrollTop=0;
+ }
+ menu.addEventListener('click',()=>toggleMenu(controls.hidden));
+ document.addEventListener('keydown',event=>{
+  if(controls.hidden||event.key!=='Escape')return;
+  event.preventDefault();event.stopPropagation();toggleMenu(false);menu.focus({preventScroll:true});
+ },true);
+ document.addEventListener('pointerdown',event=>{
+  if(!controls.hidden&&!menu.contains(event.target)&&!controls.contains(event.target))toggleMenu(false);
+ },true);
  controls.addEventListener('keydown',e=>e.stopPropagation());controls.addEventListener('keyup',e=>e.stopPropagation());
  for(const el of controls.querySelectorAll('[data-feje-mode]'))el.addEventListener('click',()=>{if(ready)send('feje-mode',el.dataset.fejeMode);});
  controls.querySelector('[data-feje-pause]').addEventListener('click',e=>{if(!ready)return;paused=!paused;doc.toggleAttribute('data-feje-paused',paused);e.currentTarget.setAttribute('aria-pressed',String(paused));e.currentTarget.textContent=paused?'Resume':'Pause';});

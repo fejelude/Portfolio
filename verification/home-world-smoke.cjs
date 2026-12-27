@@ -19,7 +19,11 @@ const server=createServer(async(req,res)=>{
   await mkdir(out,{recursive:true});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const url='http://127.0.0.1:'+server.address().port;
-  for(const [name,type] of Object.entries({chromium,firefox,webkit})){
+  const engines={chromium,firefox,webkit};
+  const selected=process.env.GARAGE_BROWSER;
+  if(selected)assert.ok(Object.hasOwn(engines,selected),'unknown browser');
+  for(const [name,type] of Object.entries(engines)){
+    if(selected&&selected!==name)continue;
     const browser=await type.launch(name==='chromium'?{headless:true,args:['--enable-unsafe-swiftshader']}:{headless:true});
     try{
       for(const mode of ['desktop','mobile','reduced','no-webgl','no-js']){
