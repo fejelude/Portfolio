@@ -28,6 +28,14 @@ async function inspect(browser,profile,label,url,enhanced,record){
   if(enhanced)await page.waitForFunction(()=>document.body.hasAttribute('data-home-atmosphere'));
   await page.waitForTimeout(350);
   const get=()=>page.evaluate(selectors=>selectors.map(s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return {s,y:r.top+scrollY,h:r.height,intro:e.querySelector('.fj-intro')?.offsetHeight,garage:e.querySelector('#garage')?.offsetHeight,workshop:e.classList.contains('dw-workshop')};}),sections);
+  // Compare the final natural geometry. The baseline does not reserve height
+  // for the two lazy Roblox screenshots before they load.
+  if(!enhanced)await page.evaluate(async()=>{
+   await Promise.all([...document.querySelectorAll('.rc-image-frame img')].map(img=>{
+    img.loading='eager';return img.decode();
+   }));
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  });
   const boxes=await get();
   const sample=()=>page.evaluate(()=>({gradient:document.body.style.getPropertyValue('--home-atmosphere-gradient'),bg:getComputedStyle(document.body).backgroundImage,borders:[...document.querySelectorAll('main>.section-padding')].map(e=>getComputedStyle(e).borderTopColor),width:document.documentElement.scrollWidth,viewport:innerWidth,scroll:scrollY}));
   const first=await sample();

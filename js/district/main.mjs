@@ -4,6 +4,7 @@ import {overhead} from './map.mjs';
 const $=name=>document.getElementById('fj-'+name);
 const stage=$('stage'),view=$('view'),dialog=$('dialog'),play=$('play'),menu=$('menu');
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
+let reduceMotion=motion.matches;
 const coarse=matchMedia('(pointer:coarse)');
 const key='feje.district.crystals.v1';
 const directions={arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0],arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1]};
@@ -12,7 +13,7 @@ let saved=0;
 try{saved=Number(localStorage.getItem(key));}catch{}
 let car=createRun(saved);
 let canvas=$('canvas'),renderer,loading=false,disposed=false,limited=false;
-let nearby=false,visible=false,still=motion.matches,suspended=false,driving=false,paused=false;
+let nearby=false,visible=false,still=reduceMotion,suspended=false,driving=false,paused=false;
 let time=0,yaw=.5,goalYaw=.5,drag=null,frame=0,last=0,needsSize=true;
 let quality=1,slow=0,previous='',hover=-1,pointer=null,opener=null;
 const isMoving=()=>driving && !paused;
@@ -85,9 +86,9 @@ function tick(now){
     renderer.resize(w,h,quality);needsSize=false;
   }
   const dt=Math.min(.05,elapsed*.001);last=now;
-  if(idleMotion||(active&&!motion.matches))time+=dt;
+  if(idleMotion||(active&&!reduceMotion))time+=dt;
   const desired=driving?0:goalYaw;
-  yaw+=(desired-yaw)*(motion.matches||limited||still?1:1-Math.exp(-dt*9));
+  yaw+=(desired-yaw)*(reduceMotion||limited||still?1:1-Math.exp(-dt*9));
   if(active){
     const [dx,dy]=inputs(),before=car.found;
     // Bounded substeps keep contact and pickups stable after a slow frame.
@@ -97,12 +98,12 @@ function tick(now){
     }
     updateHUD();
   }
-  renderer.draw(car,time,yaw,driving,motion.matches||(!driving&&still),dt);
+  renderer.draw(car,time,yaw,driving,reduceMotion||(!driving&&still),dt);
   if(!limited&&active&&quality>.62){
     slow=elapsed>35?slow+1:Math.max(0,slow-1);
     if(slow>18){quality=Math.max(.62,quality-.14);needsSize=true;slow=0;}
   }
-  if((active&&(!motion.matches||drag||held.size||Math.hypot(car.vx,car.vz)>.03))||idleMotion||
+  if((active&&(!reduceMotion||drag||held.size||Math.hypot(car.vx,car.vz)>.03))||idleMotion||
     pointer||(!driving&&Math.abs(goalYaw-yaw)>.001))request();
   else last=0;
 }
@@ -258,7 +259,7 @@ on(document,'visibilitychange',()=>{
   if(document.hidden){clear();if(isMoving())showMenu('Paused',false);stop();}
   else{start();request();}
 });
-on(motion,'change',()=>{still=motion.matches;syncMotion();});
+on(motion,'change',e=>{reduceMotion=e.matches;still=reduceMotion;syncMotion();});
 on(window,'pageshow',()=>{suspended=false;start();resize();});
 on(window,'pagehide',e=>{
   suspended=true;clear();stop();

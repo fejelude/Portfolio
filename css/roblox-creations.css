@@ -18,7 +18,7 @@
 .feje-world-home #roblox-creations .rc-media{grid-area:media;margin:0;min-width:0;align-self:center;max-width:520px;justify-self:center;width:100%}
 .feje-world-home #roblox-creations .rc-image-frame{border:1px solid var(--rc-line);background:#17131e;padding:4px;position:relative;border-radius:12px;overflow:hidden}
 .feje-world-home #roblox-creations .rc-image-frame::before{position:absolute;content:"";top:0;left:10px;width:44px;height:2px;background:var(--rc-accent)}
-.feje-world-home #roblox-creations .rc-image-frame img{display:block;width:100%;height:auto;aspect-ratio:auto;object-fit:contain;border-radius:8px}
+.feje-world-home #roblox-creations .rc-image-frame img{display:block;width:100%;height:auto;object-fit:contain;border-radius:8px}
 .feje-world-home #roblox-creations figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:12px;row-gap:3px;font-size:.7rem;color:var(--rc-muted);line-height:1.45;margin-top:9px}
 .feje-world-home #roblox-creations figcaption span:first-child{color:var(--rc-accent)}
 .feje-world-home #roblox-creations .rc-story{grid-area:story;min-width:0;color:var(--rc-muted);font-size:clamp(.94rem,1.3vw,1.02rem);line-height:1.8}

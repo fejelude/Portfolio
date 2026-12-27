@@ -87,6 +87,8 @@ async function journey(browser,name,base,profile){
   assert.equal(await page.locator('#blossom').evaluate(c=>c.toDataURL()),staticFrame);
   assert.equal(await page.locator('.garden-fleck').first().evaluate(e=>getComputedStyle(e).display),'none');
   assert.deepEqual(errors,[]);await photograph(page,prefix+'-reduced-motion');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(()=>!document.querySelector('#garden-motion').disabled&&!document.documentElement.hasAttribute('data-garden-paused'));
   console.log(prefix,'full story, loop, interactions, layout and reduced motion PASS');
  }finally{await ctx.close();if(video){await video.saveAs(path.join(out,prefix+'-full-sequence.webm'));await video.delete();}}
 }

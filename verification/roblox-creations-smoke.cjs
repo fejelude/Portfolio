@@ -92,7 +92,15 @@ const server=createServer(async(req,res)=>{
       };
       for(const [zone,background] of [['intro','rgb(32, 20, 47)'],['garage','rgb(48, 24, 36)'],['build','rgb(17, 41, 33)'],['note','rgb(33, 22, 47)']]){
        await readScene(zone);
-       await page.waitForFunction(color=>getComputedStyle(document.body).backgroundColor===color,background);
+       // Chapter lighting now comes from one continuous gradient. Check the
+       // active palette independently of the base color behind that gradient.
+       const palette=await page.evaluate(()=>{
+        const body=getComputedStyle(document.body),probe=document.createElement('span');
+        probe.style.color='var(--rc-page)';document.body.append(probe);
+        const color=getComputedStyle(probe).color;probe.remove();
+        return {color,lit:body.backgroundImage.includes('linear-gradient')};
+       });
+       assert.deepEqual(palette,{color:background,lit:true});
        const active=section.locator('[data-rc-zone="'+zone+'"]');
        assert.equal(await active.locator('.rc-particles i').first().evaluate(el=>getComputedStyle(el).animationName),'rc-pixel-drift');
        if(zone==='garage'||zone==='build')assert.notEqual(await active.locator('.rc-image-frame').evaluate(el=>getComputedStyle(el).boxShadow),'none');

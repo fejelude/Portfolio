@@ -219,6 +219,7 @@ export function mountMemoryGarden(doc=document,win=window) {
   const grove=doc.getElementById('grove'),layer=doc.getElementById('petals');
   if(!grove||!layer)return;
   const ctx=grove.getContext('2d'),motion=win.matchMedia('(prefers-reduced-motion: reduce)');
+  let reduceMotion=motion.matches;
   const life=new win.AbortController(),{signal}=life;
   const random=seeded(271);
   let frame=0,lastWidth=0,lastHeight=0,suspended=false,cache=null;
@@ -306,12 +307,12 @@ export function mountMemoryGarden(doc=document,win=window) {
     }
     ctx.globalAlpha=1;bursts=bursts.filter(p=>p.age<p.life);
   }
-  function paused(){return doc.hidden||suspended||motion.matches||manualPaused;}
+  function paused(){return doc.hidden||suspended||reduceMotion||manualPaused;}
   function updateMotionButton(){
     if(!motionButton)return;
-    motionButton.setAttribute('aria-pressed',String(manualPaused||motion.matches));
-    motionButton.disabled=motion.matches;
-    motionButton.title=motion.matches?'Decorative motion is reduced by your system preference':manualPaused?'Resume decorative motion':'Pause decorative motion';
+    motionButton.setAttribute('aria-pressed',String(manualPaused||reduceMotion));
+    motionButton.disabled=reduceMotion;
+    motionButton.title=reduceMotion?'Decorative motion is reduced by your system preference':manualPaused?'Resume decorative motion':'Pause decorative motion';
   }
   function tick(now){
     frame=0;if(paused())return;
@@ -327,7 +328,7 @@ export function mountMemoryGarden(doc=document,win=window) {
     if(paused()){
       if(frame)win.cancelAnimationFrame(frame);frame=0;previous=0;acc=0;
       if(!doc.hidden&&!suspended){
-        if(motion.matches){resize();render(0,true);}
+        if(reduceMotion){resize();render(0,true);}
         else if(dirty&&resize())render(0,false);
       }
     }else if(!frame){previous=0;frame=win.requestAnimationFrame(tick);}
@@ -335,11 +336,13 @@ export function mountMemoryGarden(doc=document,win=window) {
   function onResize(){
     dirty=true;
     if(doc.hidden||suspended)return;
-    if(motion.matches||manualPaused){if(resize())render(0,motion.matches);}
+    if(reduceMotion||manualPaused){if(resize())render(0,reduceMotion);}
     else sync();
   }
   doc.addEventListener('visibilitychange',sync,{signal});
-  motion.addEventListener('change',sync,{signal});
+  // Consume the preference in the change handler. Polling MediaQueryList
+  // from the draw loop can race the notification and leave controls stale.
+  motion.addEventListener('change',()=>{reduceMotion=motion.matches;sync();},{signal});
   win.addEventListener('resize',onResize,{passive:true,signal});
   win.visualViewport?.addEventListener('resize',onResize,{passive:true,signal});
   win.addEventListener('pagehide',event=>{
@@ -357,12 +360,12 @@ export function mountMemoryGarden(doc=document,win=window) {
   if(motionButton){
     // Visual-only toggle must not trigger the document's audio-unlock gestures.
     for(const type of ['pointerup','touchend','keydown'])motionButton.addEventListener(type,e=>e.stopPropagation(),{signal});
-    motionButton.addEventListener('click',e=>{e.stopPropagation();if(motion.matches)return;manualPaused=!manualPaused;sync();},{signal});
+    motionButton.addEventListener('click',e=>{e.stopPropagation();if(reduceMotion)return;manualPaused=!manualPaused;sync();},{signal});
     if(motionOrnament)motionOrnament.hidden=true;
     motionButton.hidden=false;updateMotionButton();
   }
   paintDetails(doc);
-  resize();render(0,motion.matches);sync();
+  resize();render(0,reduceMotion);sync();
   // A failed story module must not prevent the original archive/audio module
   // from running. The original crest remains visible until the story is ready.
   import('./memory-story.mjs').then(({mountMemoryStory})=>{
@@ -370,7 +373,7 @@ export function mountMemoryGarden(doc=document,win=window) {
     try{
       story=mountMemoryStory(doc,win);
       story?.setPaused(paused());
-      if(story&&!doc.hidden&&!suspended)render(0,motion.matches);
+      if(story&&!doc.hidden&&!suspended)render(0,reduceMotion);
     }catch(error){console.warn('Memory emblem unavailable',error);restoreEmblem();}
   }).catch(error=>console.warn('Memory story module unavailable',error));
 }

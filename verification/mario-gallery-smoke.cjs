@@ -40,11 +40,9 @@ async function verify(browser,engine,mobile,url){
    &&img.complete&&img.naturalWidth===width&&img.naturalHeight===height;
  },entry,{timeout:8000});
  const open=async i=>{
-  // Park the pointer in the gutter so the previous tile cannot move under
-  // the cursor while WebKit checks the next tile for a stable click target.
-  if(!mobile)await page.mouse.move(1,1);
   await go(i);
-  await cards.nth(i).locator('img').evaluate(img=>img.decode());
+  // Inspect the decoded, on-screen image without scheduling a second decode.
+  await cards.nth(i).locator('img').waitFor({state:'visible'});
   await cards.nth(i).click();
   await lightbox.waitFor({state:'visible'});
   await expectPhoto(manifest.entries[i]);
@@ -115,6 +113,7 @@ async function verify(browser,engine,mobile,url){
    },entry);
    await open(i);
    await close();
+   if(i%5===0)console.log(label, i+1, "photos checked");
   }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.screenshot({path:path.join(out,label+'-finale.png'),scale:'css'});

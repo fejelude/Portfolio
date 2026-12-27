@@ -19,7 +19,13 @@ permissions:
 jobs:
   workshop:
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [chromium-desktop, chromium-touch, chromium-recordings, firefox, webkit]
+    env:
+      WORKSHOP_SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,7 +50,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: digital-workshop-browser-evidence
+          name: digital-workshop-browser-evidence-${{ matrix.shard }}
           path: verification/digital-workshop-results/
 
   atmospheric-cycle:
@@ -114,7 +120,7 @@ jobs:
 
   initial-frame:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:

@@ -43,11 +43,22 @@ async function run(browser,origin,label,profile,enhanced,slow=false){
    await page.waitForTimeout(700); // test-only: simulate delayed module delivery
    armed=false;release();
   }
+  // Engines with WebGL disabled must keep the matching still visible.
+  await page.waitForFunction(()=>['running','fallback'].includes(document.querySelector('.dw-city-canvas').dataset.cityState),null,{timeout:60000});
+  if(await page.locator('.dw-city-canvas').getAttribute('data-city-state')==='fallback'){
+   assert.equal(await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl')),false,'an available GPU must produce a live city');
+   assert.ok(!label.startsWith('chromium'),'software WebGL is required on Chromium');
+   assert.equal(await page.locator('.dw-city-paint').getAttribute('data-city-ready'),null);
+   assert.ok(await page.locator('.dw-city-still').isVisible());
+   assert.deepEqual(errors,[]);await shot('no-webgl');console.log(label,'confirmed no WebGL, fallback visible');return;
+  }
   await reveal();const initial=await first();assert.ok(initial);
   if(enhanced){assert.equal(initial.time,0);assert.equal(initial.cycleTime,0);assert.equal(initial.phase,'dawn');assert.equal(initial.weather.rain,0);assert.equal(initial.frames,1);}
   await shot('first-visible');await page.waitForTimeout(1100);
   const moving=await diag();assert.ok(moving.time>initial.time);await shot('moving');
-  await jump('#goals');await page.waitForFunction(()=>document.querySelector('.dw-city-canvas').dataset.cityState==='still');
+  // The 8% inset used for the other jumps leaves part of the workshop visible.
+  await page.locator('#goals').evaluate(el=>scrollTo({top:scrollY+el.getBoundingClientRect().top+16,behavior:'instant'}));
+  await page.waitForFunction(()=>document.querySelector('.dw-city-canvas').dataset.cityState==='still');
   const frozen=await diag();await page.waitForTimeout(550);assert.equal((await diag()).frames,frozen.frames);
   await jump('#learning');await page.waitForFunction(t=>document.querySelector('.dw-city-canvas').cityDiagnostics.time>t,frozen.time);
   const resumed=await diag();assert.ok(resumed.time>=frozen.time&&resumed.time-frozen.time<2);assert.equal(await page.evaluate(()=>window.firstCityFrames.length),1);
@@ -64,7 +75,7 @@ async function run(browser,origin,label,profile,enhanced,slow=false){
  const failures=[];
  try{
   for(const [engine,launcher] of Object.entries({chromium,firefox,webkit})){
-   const browser=await launcher.launch(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{});try{
+   const browser=await launcher.launch(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:engine==='firefox'?{firefoxUserPrefs:{'webgl.disabled':false,'webgl.force-enabled':true,'webgl.disable-fail-if-major-performance-caveat':true,'gfx.webrender.software':true}}:{});try{
     for(const [name,p] of Object.entries(profiles)){
      if(engine!=='chromium'&&name==='landscape')continue;
      const profile={...p,...(engine==='firefox'?{isMobile:false}:{})};

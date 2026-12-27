@@ -336,7 +336,7 @@ test('premium Daedalus card stays local, accessible and pauses its ambient anima
  assert.match(css,/@keyframes ft-atelier-streak/);
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.match(css,/#tourbillon\[data-ft-card-motion\]/);
- assert.match(app,/root\.toggleAttribute\('data-ft-card-motion',live\(\)&&!reduced\.matches\)/);
+ assert.match(app,/root\.toggleAttribute\('data-ft-card-motion',live\(\)&&!reduceMotion\)/);
  assert.match(app,/timeZone:'Asia\/Manila'/);
 });
 
@@ -356,7 +356,8 @@ test('graphics presets and persisted selection have been removed from the watch'
  assert.doesNotMatch(css,/ft-quality/);
  assert.doesNotMatch(app,/quality\.v1|setQuality|caseVisible/);
  assert.doesNotMatch(render,/setQuality|setCase/);
- assert.match(render,/watchPixelRatio\(params\(\)\)\*scale/);
+ assert.match(render,/Math\.min\(ceiling,watchPixelRatio\(params\(\)\)\)\*scale/);
+ assert.match(render,/const ceiling=software\?.*:Infinity/);
  assert.match(sky,/economy:\{value:0\}/);
  assert.match(render,/observatory\.setPixelRatio/);
 });

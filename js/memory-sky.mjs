@@ -42,7 +42,7 @@ if(host&&ctx){
   }
   function tick(t){
     frame=0;
-    if(document.hidden||reduced.matches)return;
+    if(document.hidden||reduced.matches||document.querySelector('.lightbox.active'))return;
     if(t>until)origin=null;
     paint();
     if(t<until+830)frame=requestAnimationFrame(tick);

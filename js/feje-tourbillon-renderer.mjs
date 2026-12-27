@@ -97,13 +97,18 @@ export function createWatchRenderer(canvas,{mobile=false}={}){
  let width=0,height=0,bufferDirty=true;
  const deviceDpr=typeof devicePixelRatio==='number'?devicePixelRatio:1;
  const maxRenderSize=context.getParameter(context.MAX_RENDERBUFFER_SIZE)||8192;
+ // CPU rasterizers otherwise supersample millions of pixels for 90 frames
+ // before the adaptive budget can react. Keep the complete mesh on screen.
+ const debug=context.getExtension('WEBGL_debug_renderer_info');
+ const software=!!debug&&/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render/i.test(context.getParameter(debug.UNMASKED_RENDERER_WEBGL));
  const params=()=>({dpr:deviceDpr,mobile,width,height,maxRenderSize});
- let scale=1,economy=false,focusDetail=false,activeView=overview;
+ let scale=1,economy=software,focusDetail=false,activeView=overview;
  let pixelRatio=watchPixelRatio(params());
  let samples=0,cost=0,slowFrames=0,headroom=0;
  const stats={frames:0,triangles:0,drawCalls:0,pixelRatio,economy};
  function applyResolution(){
-  pixelRatio=watchPixelRatio(params())*scale;
+  const ceiling=software?Math.min(1,Math.sqrt(360000/Math.max(1,width*height))):Infinity;
+  pixelRatio=Math.min(ceiling,watchPixelRatio(params()))*scale;
   stats.pixelRatio=pixelRatio;
   bufferDirty=true;
   observatory.setPixelRatio(pixelRatio);
