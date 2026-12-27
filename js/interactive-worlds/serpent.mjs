@@ -125,7 +125,8 @@ export function drawSerpent(ctx,seconds){
  const glow=ctx.createRadialGradient(122,75,8,122,75,91);
  glow.addColorStop(0,'rgba(107,53,155,'+(.13+.07*pulse)+')');
  glow.addColorStop(1,'rgba(107,53,155,0)');
- ctx.fillStyle=glow;ctx.fillRect(16,7,214,125);
+ ctx.save();ctx.translate(122,75);ctx.scale(1,.63);ctx.translate(-122,-75);
+ ctx.fillStyle=glow;ctx.fillRect(0,0,WIDTH,HEIGHT*2);ctx.restore();
 
  const runner=phase/TAU*orbit.length;
  orbit.forEach(([x,y],i)=>{

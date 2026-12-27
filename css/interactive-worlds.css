@@ -16,7 +16,8 @@ button:disabled,select:disabled{opacity:.55;cursor:default}
 h1{font-size:clamp(2.6rem,8vw,5.2rem);line-height:1.04;letter-spacing:-.055em;color:var(--iw-accent);margin:13px 0 17px;text-wrap:balance}
 .iw-intro>p:not(.iw-kicker),.iw-world-heading>p:not(.iw-kicker){font-size:clamp(1rem,2.8vw,1.22rem);line-height:1.7;color:#c7bbd2;margin:0;max-width:55ch}
 .iw-intro .iw-caption{font:500 .65rem/1.5 ui-monospace,monospace!important;letter-spacing:.12em;margin-top:24px!important;color:#ac9abc!important}
-.iw-stars{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 15% 4%,#34245080,transparent 28%),radial-gradient(ellipse at 90% 36%,#1e284540,transparent 35%)}
+.iw-hub{position:relative;isolation:isolate}
+.iw-stars{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden;background:radial-gradient(ellipse 64% 740px at 26% 7%,#4a2c7275,transparent),radial-gradient(ellipse 55% 48% at 86% 32%,#1d31584d,transparent),radial-gradient(ellipse 65% 34% at 48% 84%,#41235b4a,transparent)}
 .iw-stars i{position:absolute;left:var(--x);top:var(--y);width:2px;height:2px;background:#c7a9ff;opacity:.25}
 .iw-progress{padding:20px;border:1px solid #443452;border-radius:10px;background:#17121f;max-width:780px;margin-bottom:26px}
 .iw-progress-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.iw-progress h2,.iw-challenge h2{font-size:1.12rem;margin:5px 0 0;line-height:1.4}

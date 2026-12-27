@@ -1,144 +1,43 @@
-name: Digital Workshop CI
+name: Digital workshop
 on:
-  push:
-    branches: [feat/digital-workshop-final-artistic-refinement, feat/metropolis-next-generation-rendering]
+  workflow_dispatch:
   pull_request:
     paths:
       - index.html
       - assets/digital-workshop/**
       - css/digital-workshop.css
       - js/digital-workshop*.mjs
+      - js/workshop-board.mjs
       - js/home-atmosphere.mjs
+      - js/chapter-art.mjs
       - tests/digital-workshop.test.mjs
       - verification/digital-workshop-smoke.cjs
-      - verification/digital-workshop-initial-frame.cjs
-      - verification/digital-workshop-city-still.mjs
+      - verification/profile-browser.cjs
       - .github/workflows/digital-workshop-ci.yml
 permissions:
   contents: read
 jobs:
   workshop:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
-        shard: [chromium-desktop, chromium-touch, chromium-recordings, firefox, webkit]
+        browser: [chromium, firefox, webkit]
     env:
-      WORKSHOP_SHARD: ${{ matrix.shard }}
+      WORKSHOP_BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - run: node --test tests/digital-workshop.test.mjs tests/home-atmosphere.test.mjs
-      - name: Generate same-geometry fallback views
-        run: |
-          node verification/generate-workshop-city-stills.mjs
-          mkdir -p verification/digital-workshop-results
-          cp assets/digital-workshop/city-32026-*.png verification/digital-workshop-results/
-      - run: npm install --no-save --package-lock=false playwright@1.62.1
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - name: Verify responsive views and capture animations against main
-        env:
-          BASE_REVISION: ${{ github.event.pull_request.base.sha || '173978779acfbaa0bf52a6d1019bf9ed1d9fdfee' }}
-        run: |
-          git worktree add --detach "$RUNNER_TEMP/workshop-base" "$BASE_REVISION"
-          node verification/digital-workshop-smoke.cjs "$RUNNER_TEMP/workshop-base" --cross-engine --record
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: digital-workshop-browser-evidence-${{ matrix.shard }}
-          path: verification/digital-workshop-results/
-
-  atmospheric-cycle:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - run: npm install --no-save --package-lock=false playwright@1.62.1
-      - run: npx playwright install --with-deps chromium
-      - name: Record real-time atmospheric cycle and responsive phase captures
-        run: node verification/digital-workshop-smoke.cjs . --cycle-only
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: living-metropolis-atmospheric-cycle
-          path: verification/digital-workshop-results/
-
-  rendering-evidence:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: node --test tests/digital-workshop.test.mjs tests/home-atmosphere.test.mjs
       - run: npm install --no-save --package-lock=false playwright@1.62.1
-      - run: npx playwright install --with-deps chromium
-      - name: Compare matched rainy-night render pipelines and baseline
-        env:
-          BASE_REVISION: ${{ github.event.pull_request.base.sha || '173978779acfbaa0bf52a6d1019bf9ed1d9fdfee' }}
-        run: |
-          git worktree add --detach "$RUNNER_TEMP/workshop-base" "$BASE_REVISION"
-          node verification/digital-workshop-smoke.cjs "$RUNNER_TEMP/workshop-base" --nextgen-only
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Verify assembly, rotation, studies, source inspector and motion preferences
+        run: node verification/digital-workshop-smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: metropolis-next-generation-evidence
+          name: digital-workshop-browser-evidence-${{ matrix.browser }}
           path: verification/digital-workshop-results/
-
-  engine-prototypes:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 14
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - run: npm install --no-save --package-lock=false playwright@1.62.1 three@0.186.1
-      - run: npx playwright install --with-deps chromium
-      - name: Render actual Three.js and raw WebGPU representative prototypes in homepage
-        run: node verification/metropolis-engine-prototypes.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: metropolis-engine-prototypes
-          path: verification/metropolis-research-results/
-
-  initial-frame:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - run: node --test tests/digital-workshop.test.mjs
-      - run: npm install --no-save --package-lock=false playwright@1.62.1
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - name: Record cold load, delayed city module, reload and reentry
-        env:
-          BASE_REVISION: ${{ github.event.pull_request.base.sha }}
-        run: |
-          git worktree add --detach "$RUNNER_TEMP/workshop-initial-base" "$BASE_REVISION"
-          node verification/digital-workshop-initial-frame.cjs "$RUNNER_TEMP/workshop-initial-base"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: workshop-initial-frame-recordings
-          path: verification/digital-workshop-results/initial-frame/

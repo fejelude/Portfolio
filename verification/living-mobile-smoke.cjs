@@ -10,7 +10,7 @@ const targets = [
   ['#collection-next', 'garage'],
   ['.ix-details summary', 'stars'],
   ['.ft-astrolabe', 'dial'],
-  ['#sofra-feature-mascot', 'petals'],
+  ['.sf-copy', 'petals'],
   ['[data-about-passengers]', 'stars'],
   ['.rc-garage .rc-image-frame', 'film'],
   ['.rc-build .rc-image-frame', 'blocks'],
@@ -118,8 +118,6 @@ async function mobile(browser, profile, engine, full = true) {
 
     assert.equal(await page.locator('#collection-name').textContent(), 'Bugatti Tourbillon');
     assert.equal(await page.locator('.ix-details').getAttribute('open'), '');
-    assert.equal(await page.locator('#sofra-feature-mascot').getAttribute('aria-pressed'), 'true');
-    assert.equal(await page.locator('#feje-pixel-companion').getAttribute('aria-pressed'), 'true');
     await page.waitForFunction(() => /^\d{2}:\d{2}:\d{2}$/.test(document.querySelector('#ft-time').textContent.trim()));
     await tap(page, '[data-svc-wizard]', 'spell');
     if (engine === 'chromium') {

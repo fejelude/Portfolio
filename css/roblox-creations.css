@@ -45,14 +45,14 @@
 /* Small, quiet controls and direct game links. */
 .feje-world-home #roblox-creations .rc-play-link{display:inline-flex;align-items:center;justify-content:space-between;gap:26px;max-width:100%;min-height:44px;padding:8px 14px;margin-top:8px;border:1px solid var(--rc-accent);border-radius:5px;color:var(--rc-accent);background:#1b1623;font:600 .85rem/1.4 'Space Grotesk',sans-serif;text-decoration:none;transition:background .2s,color .2s}
 .feje-world-home #roblox-creations .rc-play-link:hover{color:#100d18;background:var(--rc-accent)}
-.feje-world-home #roblox-creations .rc-play-link:focus-visible,.feje-world-home #roblox-creations .rc-motion-toggle:focus-visible{outline:2px solid var(--rc-purple);outline-offset:4px}
+.feje-world-home #roblox-creations .rc-play-link:focus-visible,.feje-world-home #roblox-creations .rc-emblem:focus-visible{outline:2px solid var(--rc-purple);outline-offset:4px}
 /* Logo doubles as the pause control, retaining a full 44px touch target. */
-.feje-world-home #roblox-creations .rc-motion-toggle{position:relative;display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;margin:0;border:0;border-radius:4px;background:none;color:var(--rc-purple);box-shadow:none;cursor:pointer}
-.feje-world-home #roblox-creations .rc-motion-toggle:disabled{opacity:1;cursor:default}
-.feje-world-home #roblox-creations .rc-motion-toggle .rc-motion-state{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;background:#24192e;border:1px solid #7c6398;border-radius:2px;color:#e9d7ff;opacity:0;pointer-events:none}
-.feje-world-home #roblox-creations .rc-motion-toggle:not(:disabled):is(:hover,:focus-visible,[aria-pressed="true"]) .rc-motion-state{opacity:1}
-.feje-world-home #roblox-creations .rc-motion-toggle .rc-state-play,.feje-world-home #roblox-creations .rc-motion-toggle[aria-pressed="true"] .rc-state-pause{display:none}
-.feje-world-home #roblox-creations .rc-motion-toggle[aria-pressed="true"] .rc-state-play{display:block}
+.feje-world-home #roblox-creations .rc-emblem{position:relative;display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;margin:0;border:0;border-radius:4px;background:none;color:var(--rc-purple);box-shadow:none;cursor:default}
+
+
+
+
+
 .feje-world-home #roblox-creations .rc-headlight,.feje-world-home #roblox-creations .rc-coin,.feje-world-home #roblox-creations .rc-spark{opacity:0}
 .feje-world-home #roblox-creations .rc-shutter{transform:translateY(-14px)}
 .feje-world-home #roblox-creations .rc-wheel-spin{opacity:0}
@@ -87,7 +87,7 @@
 @keyframes rc-water{0%,100%{opacity:.3}25%{opacity:.8}50%{opacity:.45}75%{opacity:1}}
 @keyframes rc-spark{0%,100%{opacity:0}33%,66%{opacity:1}}
 @media(prefers-reduced-motion:reduce){
- .feje-world-home #roblox-creations .rc-motion-toggle .rc-motion-state{display:none}
+
  .feje-world-home #roblox-creations .rc-play-link{transition:none}
 }
 

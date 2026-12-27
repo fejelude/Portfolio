@@ -37,7 +37,7 @@ export function mountTourbillon(root){
   case:'Rose-gold lugs hold steel spring bars under the domed sapphire.',
   back:'Turn the case over to see the engraved plate, inset winding bows and folding clasp.'
  };
- const defaultNote='Drag to orbit. Pinch or use + and − to zoom.';
+ const defaultNote='Pinch or use + and − to zoom.';
  let reduceMotion=reduced.matches;
  let visible=alwaysVisible,onStage=alwaysVisible,suspended=false,mode='preview';
  let observer,resizer,model,canvasEvents,selected='',clock=0,astroTimer=0,frame=0,clockParts,skySeconds=0,last=0,lastPaint=-Infinity,dirty=true;
