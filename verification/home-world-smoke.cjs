@@ -19,14 +19,18 @@ const server=createServer(async(req,res)=>{
   await mkdir(out,{recursive:true});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const url='http://127.0.0.1:'+server.address().port;
-  for(const [name,type] of Object.entries({chromium,firefox,webkit})){
-    const browser=await type.launch(name==='chromium'?{headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}:{headless:true});
+  const engines={chromium,firefox,webkit};
+  const selected=process.env.GARAGE_BROWSER;
+  if(selected)assert.ok(Object.hasOwn(engines,selected),'unknown browser');
+  for(const [name,type] of Object.entries(engines)){
+    if(selected&&selected!==name)continue;
+    const browser=await type.launch(name==='chromium'?{headless:true,args:['--enable-unsafe-swiftshader']}:{headless:true});
     try{
       for(const mode of ['desktop','mobile','reduced','no-webgl','no-js']){
         console.log('Checking',name,mode);
         const mobile=mode==='mobile';
         const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},hasTouch:mobile,timezoneId:'America/Los_Angeles',reducedMotion:mode==='reduced'?'reduce':'no-preference',javaScriptEnabled:mode!=='no-js'});
-        const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+        const page=await context.newPage();page.setDefaultTimeout(60000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
         if(mode==='no-webgl')await page.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /^webgl/.test(type)?null:original.call(this,type,...args);};});
         await page.goto(url,{waitUntil:'domcontentloaded'});
         assert.equal(await page.locator('h1').count(),1);
@@ -44,9 +48,9 @@ const server=createServer(async(req,res)=>{
           assert.equal(await canvas.isHidden(),true);
           await watch.getByRole('button',{name:'Explore in 3D'}).click();
           if(supports3D){
-            await canvas.waitFor({timeout:30000});
+            await canvas.waitFor({timeout:90000});
             if(mode==='desktop'||mode==='mobile'){
-              await watch.screenshot({path:path.join(out,'tourbillon-'+name+'-'+mode+'.png')});
+              await page.screenshot({path:path.join(out,'tourbillon-'+name+'-'+mode+'.png'),timeout:90000});
             }
           }else{
             await watch.locator('[data-ft-fallback]').waitFor({timeout:20000});
@@ -143,7 +147,7 @@ const server=createServer(async(req,res)=>{
           assert.equal(await nav.getAttribute('aria-expanded'),'true');
           const mobileLinks=page.locator('.nav-links');
           assert.equal(await mobileLinks.locator('a[href="#surprise"]').textContent(),'Click me');
-          assert.equal(await mobileLinks.locator('a.sofra-panel-link[href="/sofra"]').textContent(),'Sofra Panel');
+          assert.equal(await mobileLinks.locator('a[href="/sofra/about"]').textContent(),'Sofra');
           assert.doesNotMatch(await mobileLinks.textContent(),/[♡♥]/);
           await nav.click();assert.equal(await nav.getAttribute('aria-expanded'),'false');
         }

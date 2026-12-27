@@ -2,6 +2,7 @@
 // landmarks. No animation loop, input interception, or changes to navigation.
 export const JOURNEY_CHAPTERS = Object.freeze([
   Object.freeze({ id: 'home', title: 'Prologue', color: '#c7a9ff' }),
+  Object.freeze({ id: 'garage', title: 'Garage', color: '#c7a9ff' }),
   Object.freeze({ id: 'interactives-entry', title: 'Interactives', color: '#a8baff' }),
   Object.freeze({ id: 'tourbillon', title: 'Tourbillon', color: '#91c9ec' }),
   Object.freeze({ id: 'render-gateway', title: 'Render', color: '#ecc58c' }),

@@ -2,6 +2,33 @@
 
 (() => {
   const isHome = location.pathname === '/' || /\/index(?:\.html)?\/?$/i.test(location.pathname);
+  // Cold fragment navigation can begin before the browser has laid out the
+  // sections above it. Keep the initial jump instant and resolve its final
+  // position once. Never take scrolling back from the visitor or history.
+  const hash = location.hash;
+  const initialSection = isHome && hash && document.getElementById(hash.slice(1));
+  if (initialSection && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+    const root = document.documentElement;
+    const previous = root.style.scrollBehavior;
+    const watch = new AbortController();
+    const { signal } = watch;
+    const finish = () => {
+      watch.abort();
+      root.style.scrollBehavior = previous;
+    };
+    root.style.scrollBehavior = 'auto';
+    for (const event of ['pointerdown', 'wheel', 'touchstart', 'keydown', 'hashchange', 'pagehide']) {
+      window.addEventListener(event, finish, { capture: true, passive: true, signal });
+    }
+    window.addEventListener('load', () => requestAnimationFrame(() => {
+      if (signal.aborted) return;
+      if (location.hash === hash && initialSection.isConnected) {
+        initialSection.scrollIntoView({ behavior: 'instant', block: 'start' });
+      }
+      finish();
+    }), { once: true, signal });
+  }
+
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
   const saveData = Boolean(navigator.connection?.saveData);

@@ -9,13 +9,14 @@ const {
   verifyPassword
 } = require('./admin-session');
 const { saveLog } = require('./activity-store');
+const { maskedIp } = require('../lib/visitor-summary');
 
 function readBody(request) {
   if (!request.body) return {};
   if (typeof request.body === 'object' && !Buffer.isBuffer(request.body)) return request.body;
   const raw = String(request.body || '');
   try {
-    return JSON.parse(raw);
+    return JSON.parse(raw) || {};
   } catch (error) {
     return Object.fromEntries(new URLSearchParams(raw));
   }
@@ -66,20 +67,14 @@ async function recordSecurityEvent(request, type) {
     path: '/admin',
     title: 'Admin Panel',
     section: 'security',
-    referrer: safeText(getHeader(request, 'referer'), 240),
+    referrer: '',
     sessionId: '',
     timestamp: now,
     receivedAt: now,
-    ip: getClientIp(request),
-    location: {
-      country: safeText(getHeader(request, 'x-vercel-ip-country'), 80),
-      region: safeText(getHeader(request, 'x-vercel-ip-country-region'), 80),
-      city: safeText(getHeader(request, 'x-vercel-ip-city'), 80)
-    },
+    ip: maskedIp(getClientIp(request)),
     device: parsedAgent.device,
     browser: parsedAgent.browser,
     os: parsedAgent.os,
-    userAgent,
     viewport: { width: null, height: null },
     details: { simulation: '', arcadeTheme: '' }
   };
@@ -99,6 +94,9 @@ module.exports = async (request, response) => {
     return response.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
+  if (getHeader(request, 'sec-fetch-site') === 'cross-site') {
+    return response.status(403).json({ ok: false, error: 'Cross-site request denied' });
+  }
   const body = readBody(request);
   if (body.action === 'logout') {
     clearAdminCookie(request, response);

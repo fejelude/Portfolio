@@ -50,7 +50,7 @@ permissions:
 jobs:
   world:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -83,16 +83,44 @@ jobs:
       - run: node verification/roblox-creations-smoke.cjs
       - run: node verification/hero-pixels-smoke.cjs
       - run: node verification/sofra-feature-smoke.cjs
-      - run: node verification/home-world-smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: home-world-browser-previews
           path: verification/home-world-results/
 
+  garage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      GARAGE_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node verification/home-world-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: garage-browser-previews-${{ matrix.browser }}
+          path: verification/home-world-results/
+
   tourbillon:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [sky, desktop, mobile]
+    env:
+      DAEDALUS_PROFILE: ${{ matrix.profile }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -104,7 +132,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: tourbillon-browser-previews
+          name: tourbillon-browser-previews-${{ matrix.profile }}
           path: verification/home-world-results/
 
   daedalus-transmission:

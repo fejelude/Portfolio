@@ -19,6 +19,10 @@ jobs:
   upstream-build:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [cyber-web-city, neon-zenith]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,14 +37,15 @@ jobs:
         run: node render-integration/build.mjs
       - run: npm install --no-save --package-lock=false playwright@1.62.1
       - run: npx playwright install --with-deps chromium
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg xvfb xauth
       - name: Actual browser render checks and capture (software GPU)
         env:
           FEJE_BASELINE_DIR: ${{ runner.temp }}/render-baselines
-        run: node verification/render-integration-smoke.mjs
+          FEJE_TEST_ENGINE: ${{ matrix.engine }}
+        run: xvfb-run -a node verification/render-integration-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: render-integration-browser-evidence
+          name: render-integration-browser-evidence-${{ matrix.engine }}
           path: verification/render-integration-results/
           if-no-files-found: warn

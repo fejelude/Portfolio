@@ -1,0 +1,37 @@
+.feje-gallery-home #gallery .section-header h1 {
+  margin:0 0 20px;
+  font:700 clamp(2.5rem,6.5vw,6rem)/1.02 'Space Grotesk',Inter,sans-serif;
+  color:#f6efff;letter-spacing:-.06em;
+}
+.gallery-index:not([hidden]) {
+  display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;
+  margin:0 auto 24px;
+}
+.gallery-index :is(a,button) {
+  color:#e4d9fc;background:#231b36;border:1px solid #53466a;border-radius:9px;
+  font:600 14px/1.2 'Space Grotesk',Inter,sans-serif;
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:10px 17px;min-height:44px;text-decoration:none;cursor:pointer;
+}
+.gallery-index #shuffle-memory {background:#c5a6ff;color:#211532}
+.gallery-index :is(a,button):hover,.gallery-index #shuffle-memory:hover {background:#e6d9ff;color:#211533}
+.gallery-index :focus-visible {outline:3px solid #8fefff;outline-offset:3px}
+.feje-gallery-home .gallery-grid {scroll-margin-top:calc(var(--nav-height,70px) + 22px);}
+@media(prefers-reduced-motion:no-preference) {
+  .feje-gallery-home #gallery .gallery-item.awaiting-view:not(:focus-within) {opacity:0;transform:translateY(12px)}
+}
+@media(max-width:500px) {
+  .gallery-index :is(a,button){padding:9px 11px}
+}
+
+/* Keep the viewer on its own flat surface. Blurring the entire moving sky
+   and grid behind a nearly opaque layer needlessly composites every photo. */
+.feje-gallery-home .lightbox {
+  background:#080e1c;
+  backdrop-filter:none;
+  transform:none;
+}
+.feje-gallery-home .lightbox.active {transition:opacity .18s ease}
+@media(prefers-reduced-motion:reduce){
+  .feje-gallery-home .lightbox.active {transition:none}
+}

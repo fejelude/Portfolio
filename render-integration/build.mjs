@@ -9,9 +9,16 @@ const specs=JSON.parse(await fs.readFile(path.join(root,'render-integration/upst
 const baseline=process.env.FEJE_BASELINE_DIR?path.resolve(process.env.FEJE_BASELINE_DIR):null;
 const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'feje-render-'));
 // Never pass deployment/API secrets to third-party build scripts.
-const env=Object.fromEntries(['PATH','HOME','USER','TMPDIR','TMP','TEMP','SystemRoot','LANG','LC_ALL','CI','HTTPS_PROXY','HTTP_PROXY','NO_PROXY','SSL_CERT_FILE','NODE_EXTRA_CA_CERTS'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
+const env=Object.fromEntries(['PATH','HOME','USER','TMPDIR','TMP','TEMP','SystemRoot','USERPROFILE','LOCALAPPDATA','APPDATA','ComSpec','PATHEXT','LANG','LC_ALL','CI','HTTPS_PROXY','HTTP_PROXY','NO_PROXY','SSL_CERT_FILE','NODE_EXTRA_CA_CERTS'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
 Object.assign(env,{PUPPETEER_SKIP_DOWNLOAD:'true',GIT_TERMINAL_PROMPT:'0',npm_config_audit:'false',npm_config_fund:'false'});
-function run(cwd,cmd,args){const r=spawnSync(cmd,args,{cwd,env,stdio:'inherit'});if(r.error||r.status!==0)throw Error(cmd+' '+args.join(' ')+' failed: '+(r.error||r.status));}
+function run(cwd,cmd,args){
+ // Windows npm.cmd cannot be passed to spawnSync without a shell. Invoke the
+ // CLI directly so build arguments stay separate and no shell is required.
+ if(cmd==='npm' && process.platform==='win32'){
+  const cli=process.env.npm_execpath || path.join(path.dirname(process.execPath),'node_modules','npm','bin','npm-cli.js');
+  cmd=process.execPath;args=[cli,...args];
+ }
+ const r=spawnSync(cmd,args,{cwd,env,stdio:'inherit'});if(r.error||r.status!==0)throw Error(cmd+' '+args.join(' ')+' failed: '+(r.error||r.status));}
 function capture(cwd,cmd,args){const r=spawnSync(cmd,args,{cwd,env,encoding:'utf8'});if(r.error||r.status!==0)throw Error(r.stderr||String(r.error));return r.stdout.trim();}
 function once(s,a,b){assert.equal(s.split(a).length,2,'Upstream patch anchor changed: '+a.slice(0,100));return s.replace(a,b);}
 async function patch(dir,name,fn){const p=path.join(dir,name);await fs.writeFile(p,fn(await fs.readFile(p,'utf8')));}
@@ -95,7 +102,7 @@ try{
  for(const spec of specs){
   assert.match(spec.revision,/^[a-f0-9]{40}$/);assert.match(spec.repo,/^[\w.-]+\/[\w.-]+$/);assert.match(spec.id,/^[a-z-]+$/);
   const dir=path.join(tmp,spec.id);await fs.mkdir(dir);
-  run(dir,'git',['init','-q']);run(dir,'git',['fetch','--depth=1','https://github.com/'+spec.repo+'.git',spec.revision]);run(dir,'git',['checkout','--detach','FETCH_HEAD']);
+  run(dir,'git',['init','-q']);run(dir,'git',['fetch','--depth=1','https://github.com/'+spec.repo+'.git',spec.revision]);run(dir,'git',['-c','core.autocrlf=false','checkout','--detach','FETCH_HEAD']);
   assert.equal(capture(dir,'git',['rev-parse','HEAD']),spec.revision);
   run(dir,'npm',['ci','--include=dev']);
   const isCyber=spec.id==='cyber-web-city';

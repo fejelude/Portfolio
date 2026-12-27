@@ -19,16 +19,12 @@ async function verify(browser,engine,mobile,url){
  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},deviceScaleFactor:mobile?3:1,hasTouch:mobile,isMobile:mobile});
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.stack||e.message));
- // Use the same pinned GSAP/CDN versions via installed files. Do not substitute
- // generated imagery for any missing real gallery image.
- for(const [name,file] of [['gsap.min.js','gsap/dist/gsap.min.js'],['ScrollTrigger.min.js','gsap/dist/ScrollTrigger.min.js'],['three.min.js','three/build/three.min.js']]){
-  await context.route('**/'+name,route=>route.fulfill({path:require.resolve(file),contentType:'application/javascript'}));
- }
+ // Exercise gallery navigation with local script dependencies only.
  const label=engine+'-'+(mobile?'mobile':'desktop');
  const grid=page.locator('#mario-odyssey-grid'),cards=grid.locator('[data-mario-memory]');
  const lightbox=page.locator('#lightbox');
  const caption=()=>lightbox.locator('.lightbox-caption').textContent();
- // GSAP's reveal initially sets visibility:hidden and transforms the tile.
+ // The viewport observer reveals tiles as they approach the scroll port.
  // Playwright scrollIntoViewIfNeeded waits for an interactable/stable
  // element, which itself needs a real scroll to trigger the reveal.
  const scrollCard=card=>card.evaluate(el=>el.scrollIntoView({behavior:'instant',block:'center'}));
@@ -45,7 +41,8 @@ async function verify(browser,engine,mobile,url){
  },entry,{timeout:8000});
  const open=async i=>{
   await go(i);
-  await cards.nth(i).locator('img').evaluate(img=>img.decode());
+  // Inspect the decoded, on-screen image without scheduling a second decode.
+  await cards.nth(i).locator('img').waitFor({state:'visible'});
   await cards.nth(i).click();
   await lightbox.waitFor({state:'visible'});
   await expectPhoto(manifest.entries[i]);
@@ -116,6 +113,7 @@ async function verify(browser,engine,mobile,url){
    },entry);
    await open(i);
    await close();
+   if(i%5===0)console.log(label, i+1, "photos checked");
   }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.screenshot({path:path.join(out,label+'-finale.png'),scale:'css'});
@@ -154,7 +152,11 @@ async function verify(browser,engine,mobile,url){
 (async()=>{
  await mkdir(out,{recursive:true});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  try{
-  for(const [engine,launcher] of Object.entries({chromium,webkit})){
+  const engines={chromium,webkit};
+  const selected=process.argv[2];
+  if(selected)assert.ok(Object.hasOwn(engines,selected),'unknown browser');
+  for(const [engine,launcher] of Object.entries(engines)){
+   if(selected&&selected!==engine)continue;
    const browser=await launcher.launch(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{});
    try{for(const mobile of [false,true])await verify(browser,engine,mobile,'http://127.0.0.1:'+server.address().port);}finally{await browser.close();}
   }

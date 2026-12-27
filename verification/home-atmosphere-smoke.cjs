@@ -27,7 +27,15 @@ async function inspect(browser,profile,label,url,enhanced,record){
   await page.goto(url,{waitUntil:'domcontentloaded'});await page.evaluate(()=>document.documentElement.style.scrollBehavior='auto');
   if(enhanced)await page.waitForFunction(()=>document.body.hasAttribute('data-home-atmosphere'));
   await page.waitForTimeout(350);
-  const get=()=>page.evaluate(selectors=>selectors.map(s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return {s,y:r.top+scrollY,h:r.height,workshop:e.classList.contains('dw-workshop')};}),sections);
+  const get=()=>page.evaluate(selectors=>selectors.map(s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return {s,y:r.top+scrollY,h:r.height,intro:e.querySelector('.fj-intro')?.offsetHeight,garage:e.querySelector('#garage')?.offsetHeight,workshop:e.classList.contains('dw-workshop')};}),sections);
+  // Compare the final natural geometry. The baseline does not reserve height
+  // for the two lazy Roblox screenshots before they load.
+  if(!enhanced)await page.evaluate(async()=>{
+   await Promise.all([...document.querySelectorAll('.rc-image-frame img')].map(img=>{
+    img.loading='eager';return img.decode();
+   }));
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  });
   const boxes=await get();
   const sample=()=>page.evaluate(()=>({gradient:document.body.style.getPropertyValue('--home-atmosphere-gradient'),bg:getComputedStyle(document.body).backgroundImage,borders:[...document.querySelectorAll('main>.section-padding')].map(e=>getComputedStyle(e).borderTopColor),width:document.documentElement.scrollWidth,viewport:innerWidth,scroll:scrollY}));
   const first=await sample();
@@ -53,7 +61,7 @@ async function inspect(browser,profile,label,url,enhanced,record){
    assert.equal(await page.locator('#services .svc-cta').getAttribute('href'),'#contact');
    assert.equal(await page.locator('#tourbillon [data-ft-ratio]').count(),4);
    assert.equal(await page.locator('[data-particle-portrait]').count(),1);
-   assert.equal(await page.locator('[data-about-ghost]').count(),1);
+   assert.equal(await page.locator('[data-about-passengers]').count(),1);
    await page.setViewportSize({width:profile.viewport.width,height:Math.max(500,profile.viewport.height-140)});
    await page.waitForTimeout(200);assert.ok((await sample()).gradient.includes('linear-gradient'));
    await page.setViewportSize(profile.viewport);await page.waitForTimeout(200);
@@ -82,7 +90,9 @@ async function inspect(browser,profile,label,url,enhanced,record){
     const before=await inspect(browser,profile,name+'-before',url(a),false,true);
     const after=await inspect(browser,profile,name+'-after',url(b),true,true);
     for(let i=0;i<before.length;i++){
-     if(before[i].s==='#learning'&&after[i].workshop&&!before[i].workshop){
+     if(before[i].s==='#home'&&after[i].intro&&!before[i].intro){
+      assert.ok(after[i].garage>0&&after[i].intro<=2*profile.viewport.height&&after[i].h>=after[i].intro+after[i].garage-2,'the playable introduction must fit within two screens');
+     }else if(before[i].s==='#learning'&&after[i].workshop&&!before[i].workshop){
       assert.ok(after[i].h>before[i].h,'the workshop should contain the entrance and three exhibits');
      }else assert.ok(Math.abs(before[i].h-after[i].h)<=2,'section height changed: '+before[i].s);
     }

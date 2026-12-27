@@ -31,13 +31,14 @@ export function mountTerminal(button,doc=document,win=window){
     if(started===null)return;
     const frame=terminalFrame(elapsed+time()-started);
     output.textContent=frame.text;
+    if(!frame.glitch&&frame.slot!==4)button.setAttribute('aria-label',frame.text+' — toggle terminal animation');
     button.classList.toggle('is-glitching',frame.glitch);
     timer=win.setTimeout(paint,Math.max(1,Math.ceil(frame.delay)));
   }
   function sync(){
     button.disabled=motion.matches;
     button.setAttribute('aria-pressed',String(paused));
-    if(motion.matches){stop();elapsed=0;output.textContent=PHRASES[0];return;}
+    if(motion.matches){stop();elapsed=0;output.textContent=PHRASES[0];button.setAttribute('aria-label',PHRASES[0]+' — terminal animation disabled');return;}
     if(!visible||paused||doc.hidden||suspended){stop();return;}
     if(started!==null)return;
     started=time();button.classList.add('is-running');paint();

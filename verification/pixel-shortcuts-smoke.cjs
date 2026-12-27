@@ -26,8 +26,8 @@ async function check(browser,profile,label,url,after,expected){
   const group=page.locator('.profile-action-cluster'),links=group.locator('a');
   await group.scrollIntoViewIfNeeded();await page.waitForTimeout(650);
   const hrefs=await links.evaluateAll(els=>els.map(e=>[e.getAttribute('href'),e.getAttribute('target'),e.getAttribute('aria-label')]));
-  assert.equal(await links.count(),after?3:2);
-  if(after){assert.deepEqual(hrefs.slice(0,2),expected);assert.deepEqual(hrefs[2],['https://www.instagram.com/fejelude/','_blank','Instagram Profile']);}
+  assert.equal(await links.count(),3);
+  if(after){assert.deepEqual(hrefs,expected);assert.deepEqual(hrefs[2],['https://www.instagram.com/fejelude/','_blank','Instagram Profile']);}
   await group.screenshot({path:path.join(out,label+'-buttons.png'),animations:'disabled'});
   await page.screenshot({path:path.join(out,label+'-viewport.png'),animations:'disabled'});
   if(!after){await page.waitForTimeout(4500);return hrefs;}

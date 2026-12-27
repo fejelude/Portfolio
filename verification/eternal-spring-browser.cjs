@@ -75,7 +75,8 @@ async function journey(browser,name,base,profile){
   const tab=await ctx.newPage();await tab.bringToFront();await page.waitForTimeout(200);
   const hidden=await page.evaluate(()=>document.hidden);
   if(hidden)assert.ok(await page.locator('html').getAttribute('data-garden-paused')!==null);
-  await page.bringToFront();await tab.close();
+  await tab.close();await page.bringToFront();
+  await page.waitForFunction(()=>!document.hidden&&!document.documentElement.hasAttribute('data-garden-paused'));
   console.log(prefix,'hidden-tab visibility exposed by browser:',hidden);
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches&&document.querySelector('#garden-motion').disabled&&document.documentElement.hasAttribute('data-garden-paused'),null,{polling:50,timeout:10000});
@@ -86,6 +87,8 @@ async function journey(browser,name,base,profile){
   assert.equal(await page.locator('#blossom').evaluate(c=>c.toDataURL()),staticFrame);
   assert.equal(await page.locator('.garden-fleck').first().evaluate(e=>getComputedStyle(e).display),'none');
   assert.deepEqual(errors,[]);await photograph(page,prefix+'-reduced-motion');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(()=>!document.querySelector('#garden-motion').disabled&&!document.documentElement.hasAttribute('data-garden-paused'));
   console.log(prefix,'full story, loop, interactions, layout and reduced motion PASS');
  }finally{await ctx.close();if(video){await video.saveAs(path.join(out,prefix+'-full-sequence.webm'));await video.delete();}}
 }

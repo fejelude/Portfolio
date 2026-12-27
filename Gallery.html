@@ -14,10 +14,11 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="css/desktop-nav.css">
   <link rel="stylesheet" href="css/portfolio-refinement.css">
+  <link rel="stylesheet" href="/css/gallery-index.css">
 </head>
 <body class="feje-gallery-home">
 
-  <div id="liquid-ether-bg"></div>
+  <div id="liquid-ether-bg" aria-hidden="true"></div>
 
   <header class="glass-nav has-desktop-nav">
     <div class="container nav-container">
@@ -74,11 +75,17 @@
       <div class="container">
         
         <div class="section-header reveal">
-          <h2>Game Gallery</h2>
+          <h1>Game Gallery</h1>
           <p>A collection of captured memories from <span class="highlight-game">The Legend of Zelda: Breath of the Wild</span>. This is one of my all-time favorite games. I originally played it on the Nintendo Switch alongside <span class="highlight-name">Mark Dhansen</span>, and I currently enjoy playing it on my laptop emulator. — <span class="highlight-date">February 24, 2026</span></p>
         </div>
 
-        <div class="gallery-grid">
+        <nav class="gallery-index" aria-label="Jump to a collection" hidden>
+          <a href="#zelda-grid">Zelda</a>
+          <a href="#hive-grid">The Hive</a>
+          <a href="#mario-odyssey-grid">Odyssey</a>
+          <button type="button" id="shuffle-memory">Random memory ↗</button>
+        </nav>
+        <div id="zelda-grid" class="gallery-grid">
            <div class="gallery-item reveal">
              <img src="/assets/zelda-memories/subdued-ceremony.jpg" alt="Subdued Ceremony" class="gallery-img" loading="eager" fetchpriority="high">
              <div class="gallery-caption">Subdued Ceremony</div>
@@ -138,7 +145,7 @@
           <p><span class="highlight-game">The Hive</span> is a Minecraft server I still actively play today. Spanning from <span class="highlight-date">2021</span> to the present, it holds countless great memories for me across all of its unique minigames.</p>
         </div>
 
-        <div class="gallery-grid">
+        <div id="hive-grid" class="gallery-grid">
            <div class="gallery-item reveal">
              <img src="https://playhive.com/content/images/size/w600/2024/08/skywars_classic_release.png" alt="SkyWars" class="gallery-img" loading="lazy">
              <div class="gallery-caption">SkyWars</div>
@@ -283,7 +290,7 @@
         <div class="footer-bottom">
         <p>&copy; <span id="year"></span> Fejelude Von O. Laxamana. Personal Website.</p>
         <div class="footer-links">
-            <a href="/" target="_blank">Website Updated Recently on <time data-site-last-updated datetime="2026-12-25">December 25, 2026</time> </a>
+            <a href="/" target="_blank">Website Updated Recently on <time data-site-last-updated datetime="2026-12-27">December 27, 2026</time> </a>
         </div>
         </div>
     </div>
@@ -295,36 +302,19 @@
     <button class="lightbox-prev" aria-label="Previous image">&#10094;</button>
     <div class="lightbox-content-wrapper">
       <img src="" alt="" class="lightbox-content">
-      <div class="lightbox-caption"></div>
+      <div class="lightbox-caption" role="status"></div>
     </div>
     <button class="lightbox-next" aria-label="Next image">&#10095;</button>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
-
-  <script src="liquid-ether.js"></script>
+  <script type="module" src="/js/memory-sky.mjs"></script>
   <script src="shiny-text.js"></script>
   <script src="react-bits-vanilla.js"></script>
   <script src="js/activity-logger.js"></script>
   <script src="main.js"></script>
   <script src="gallery.js"></script>
 
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      // Initialize Background
-      if (typeof LiquidEther !== 'undefined') {
-        new LiquidEther(document.getElementById('liquid-ether-bg'), {
-          colors: ['#000000', '#0f172a', '#3b82f6', '#1d4ed8'], 
-          mouseForce: 25,
-          cursorSize: 80,
-          autoDemo: true
-        });
-      }
 
-    });
-  </script>
 </body>
 </html>
 

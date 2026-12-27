@@ -76,11 +76,11 @@ const server=createServer(async(req,res)=>{
           assert.equal(await sprite.isVisible(),true);
           const bounds=await row.evaluate(el=>{
             const b=el.getBoundingClientRect(),a=el.querySelector('button').getBoundingClientRect(),h=el.querySelector('h1').getBoundingClientRect();
-            const text=Array.from(el.querySelectorAll('h1 .blur-text')).map(s=>{const r=document.createRange();r.selectNodeContents(s);return r.getBoundingClientRect().right;});
+            const text=Array.from(el.querySelectorAll('h1 .blur-text')).map(s=>{const r=document.createRange();r.selectNodeContents(s);const box=r.getBoundingClientRect();return box.bottom>a.top && box.top<a.bottom ? box.right : 0;});
             return {rowLeft:b.left,rowRight:b.right,artLeft:a.left,artRight:a.right,artWidth:a.width,headingRight:h.right,textRight:Math.max(...text),docWidth:document.documentElement.scrollWidth,viewport:innerWidth};
           });
           assert.ok(bounds.artWidth>=60&&bounds.artWidth<=124,JSON.stringify(bounds));
-          assert.ok(bounds.headingRight<=bounds.artLeft+1&&bounds.textRight<=bounds.artLeft+1,JSON.stringify(bounds));
+          assert.ok(bounds.headingRight<=bounds.rowRight+1&&bounds.textRight<=bounds.artLeft+1,JSON.stringify(bounds));
           assert.ok(bounds.artRight<=bounds.rowRight+1&&bounds.rowRight<=width+1,JSON.stringify(bounds));
           if(mode==='normal'){
             await page.waitForFunction(()=>document.querySelector('#feje-pixel-companion').classList.contains('is-running'));

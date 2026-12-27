@@ -282,6 +282,7 @@ export function createUI(callbacks={}){
     if(status==='ready')announce('PNG ready. Use the Download PNG link to save again.');
     return consolePanel.open?$('capture-download'):$('photo-download');
   }
-  selectCity(region);modeView('third');setLoading(false);
+  const arrival=new URLSearchParams(window.location.search).get('city');
+  selectCity(Object.hasOwn(REGIONS,arrival)?arrival:region);modeView('third');setLoading(false);
   return {canvas,input,update,showError,setLoading,setCaptureState,destroy(){unlockLook();lifetime.abort();clear();if(consolePanel.open)consolePanel.close();}};
 }

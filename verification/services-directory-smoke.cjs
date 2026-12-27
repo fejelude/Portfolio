@@ -80,6 +80,7 @@ async function check(browser,profile,name,url){
   await page.waitForFunction(()=>!document.querySelector('[data-svc-row-active]'),null,{polling:100});
   assert.equal(await rows.first().locator('.svc-game-block').evaluate(e=>getComputedStyle(e).animationName),'none');
   assert.equal(await samples.first().locator('[data-frame="0"]').evaluate(e=>getComputedStyle(e).opacity),'1');
+  await page.locator('#services[data-svc-ambient-active]').waitFor({state:'detached'});
   assert.equal(await page.locator('#services').getAttribute('data-svc-ambient-active'),null);
   await cta.click();assert.equal(new URL(page.url()).hash,'#contact');
   await page.emulateMedia({reducedMotion:'no-preference'});

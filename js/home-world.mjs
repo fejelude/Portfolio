@@ -3,6 +3,7 @@ import { COLLECTION, collectibleAt } from './home-world-catalogue.mjs';
 const stage=document.querySelector('#world-stage');
 if(stage){
   const $=id=>document.getElementById(id);
+  const district=$('fj-dialog');
   const host=$('world-canvas-host'), launch=$('world-launch'), controls=$('world-controls'), instructions=$('world-instructions');
   const motionQuery=matchMedia('(prefers-reduced-motion: reduce)'), coarse=matchMedia('(pointer: coarse)');
   const exhibitVisibility=matchMedia('(any-pointer: coarse), (width > 900px) and (any-hover: hover) and (any-pointer: fine)');
@@ -80,7 +81,7 @@ if(stage){
     buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.worldView===key)));request();
   };
   const stop=()=>{if(frame)cancelAnimationFrame(frame);frame=0;last=0;};
-  const usable=()=>renderer&&visible&&!document.hidden&&stage.dataset.state==='live';
+  const usable=()=>renderer&&visible&&!document.hidden&&!district?.open&&stage.dataset.state==='live';
   function request(){if(usable()&&!frame)frame=requestAnimationFrame(tick);}
   function tick(now){
     frame=0;if(!usable())return;
@@ -167,6 +168,8 @@ if(stage){
   listen($('world-motion'),'click',()=>{paused=!paused;if(paused)setShowcase(false);updateMotion();request();});
   listen(launch,'click',start);
   listen(window,'resize',request);
+  listen(document,'feje:drive',stop);
+  if(district)listen(district,'close',request);
   listen(document,'visibilitychange',()=>{if(document.hidden)stop();else{warm();request();}});
   listen(motionQuery,'change',e=>{paused=e.matches;if(paused)setShowcase(false);$('world-showcase').disabled=e.matches;updateMotion();warm();request();});
   // The legacy smooth-scroll handler doesn't focus its destination; keep the

@@ -401,6 +401,7 @@ async function nextGenEvidence(browser){
 (async()=>{
   await fs.mkdir(output,{recursive:true});
   await Promise.all(routes.map(server=>new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))));
+  const shard=process.env.WORKSHOP_SHARD;
   const engines=cross?{chromium,firefox,webkit}:{chromium};
   if(process.argv.includes('--local-cross'))delete engines.webkit;
   const results=[],failures=[];
@@ -416,17 +417,20 @@ async function nextGenEvidence(browser){
       }}finally{await browser.close();}
     }
     for(const [engine,launcher] of (process.argv.includes('--cycle-only')||process.argv.includes('--nextgen-only')?[]:Object.entries(engines))){
+      if(shard&&engine!==shard.split('-')[0])continue;
       const browser=await launcher.launch(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:engine==='firefox'?{firefoxUserPrefs:{'webgl.disabled':false,'webgl.force-enabled':true,'webgl.disable-fail-if-major-performance-caveat':true,'gfx.webrender.software':true}}:{});
       try{
-        if(!process.argv.includes('--record-only')){
+        if(!process.argv.includes('--record-only')&&shard!=='chromium-recordings'){
           const selected=engine==='chromium'?Object.entries(profiles):Object.entries(profiles).slice(0,2);
           for(const [name,profile] of selected){
+            if(shard==='chromium-desktop'&&name!=='desktop')continue;
+            if(shard==='chromium-touch'&&name==='desktop')continue;
             try{results.push(await verify(browser,name,profile,engine));console.log(JSON.stringify(results.at(-1)));}
             catch(e){failures.push(engine+' '+name+': '+e.stack);console.error(failures.at(-1));}
             await fs.writeFile(path.join(output,'metrics.json'),JSON.stringify(results,null,2)+'\n');
           }
         }
-        if(record&&engine==='chromium'){
+        if(record&&engine==='chromium'&&(!shard||shard==='chromium-recordings')){
           for(const [name,fn] of [['desktop recording',()=>scrollRecording(browser,'desktop',profiles.desktop)],['phone recording',()=>scrollRecording(browser,'phone',profiles.phone)],['prototypes',()=>prototypeEvidence(browser)],['fallback/wireframe',()=>specialEvidence(browser)]]){
             try{await fn();}catch(e){failures.push(name+': '+e.stack);console.error(failures.at(-1));}
           }

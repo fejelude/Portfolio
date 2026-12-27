@@ -1,0 +1,297 @@
+/* The hand-built district and the garage share the original terminal palette. */
+.feje-world-home #home {
+  display:block; width:100%; max-width:none; padding:0; text-align:left;
+}
+.feje-world-home .premium-nav .nav-container {width:min(88%,1470px);max-width:none}
+.feje-world-home .premium-nav {background:#100e1ce8;backdrop-filter:blur(18px)}
+.feje-world-home .desktop-nav-popover {max-height:calc(100svh - 100px);overflow:auto;overscroll-behavior:contain}
+.fj-intro,.fj-garage {
+  width:min(88%,1470px); margin-inline:auto; display:grid; position:relative;
+  grid-template-columns:minmax(0,40fr) minmax(0,60fr); align-items:center;
+}
+.fj-intro {
+  min-height:max(700px,100svh);
+  padding:calc(var(--nav-height) + 30px) 0 65px;
+  isolation:isolate;
+}
+.fj-intro::before,.fj-dialog::before {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse 47% 62% at 73% 53%,#593b9366 0%,#41287533 54%,transparent 100%),
+    radial-gradient(ellipse 41% 59% at 2% 23%,#34215957,transparent 85%);
+  mask-image:linear-gradient(black 83%,transparent);
+}
+.fj-intro::before{left:calc(50% - 50vw);right:calc(50% - 50vw)}
+.feje-world-home #home .fj-intro .hero-content{
+  display:flex; align-items:flex-start;align-self:center; margin:0; z-index:1;
+  width:100%; opacity:1; filter:none; transform:none;
+}
+.feje-world-home #home .fj-intro .world-kicker {margin:0 0 clamp(20px,3.3vh,34px)}
+.feje-world-home #home .fj-intro .hero-terminal {
+  min-height:28px; border:0; background:none; box-shadow:none; font:600 12px/1.4 ui-monospace,Consolas,monospace;
+  color:#d3baff;letter-spacing:.08em; gap:10px;padding:0;
+}
+#home .fj-intro .hero-terminal-icon {display:none}
+#home .fj-intro .hero-terminal::before{
+  content:"";width:7px;height:7px;background:#6af3c1;border-radius:100%;
+  box-shadow:0 0 0 4px #6af3c115,0 0 14px #61eab87a;margin-left:4px;
+}
+.feje-world-home #home .fj-intro .feje-title-row {
+  display:block; position:relative; margin:0 0 22px; width:100%;container-type:inline-size;
+}
+.feje-world-home #home .fj-intro .feje-title-row .world-title{
+  font-family:'Space Grotesk',Inter,Arial,sans-serif; font-weight:700;
+  font-size:clamp(3.35rem,6.9vw,7.25rem);font-size:min(19.5cqw,7.25rem);
+  line-height:.975;letter-spacing:-.067em;
+}
+.feje-world-home #home .fj-intro .world-title .blur-text{display:block;color:#fbf8ff}
+.feje-world-home #home .fj-intro .world-title .blur-text:last-child{color:#c3a2ff}
+.feje-world-home #home .fj-intro .feje-pixel-companion{
+  --pixel-size:clamp(60px,18cqw,100px);position:absolute;top:-9px;left:min(78%,460px);
+}
+.feje-world-home #home .fj-intro .world-subtitle{font-size:clamp(16px,1.4vw,22px);line-height:1.45;letter-spacing:-.02em;margin:0 0 12px;}
+.feje-world-home #home .fj-intro .world-intro{font-size:clamp(15px,1.13vw,18px);color:#c0b6d4;max-width:39ch;line-height:1.65;margin:0}
+.fj-actions{display:flex;min-height:53px;align-items:center;gap:clamp(18px,2vw,34px);margin-top:28px}
+.fj-actions a,.fj-primary,.fj-secondary,.fj-strip button,.fj-dialog button,.fj-dialog a{
+  font:700 15px/1.2 'Space Grotesk',Inter,sans-serif;letter-spacing:-.01em;
+  color:#f8f4ff;text-decoration:none;background:none;border:0;cursor:pointer;
+  display:inline-flex;gap:10px;align-items:center;justify-content:center;min-height:44px;
+  transition:transform .18s ease,color .18s ease,background-color .18s ease;
+}
+.fj-actions .fj-primary,.fj-dialog .fj-primary{
+  border:1px solid #ecdfff;border-radius:10px;color:#23153d;
+  background:#c6a9ff;padding:0 23px;min-height:53px;
+  box-shadow:inset 0 -2px 0 #ac87ec,0 6px 40px #a477ff26;
+}
+.fj-primary:hover,.fj-dialog .fj-primary:hover{background:#e3d2ff;transform:translateY(-2px)}
+.fj-actions .fj-secondary span{font:400 22px/1 Arial;color:#caaaff}
+.fj-actions .fj-secondary:hover{color:#d3b6ff}
+.feje-world-home #home .fj-intro .profile-action-cluster {display:flex;gap:12px;margin-top:30px;justify-content:flex-start}
+.feje-world-home #home .fj-intro .profile-action-cluster .pixel-shortcut{
+  flex:0 0 52px;width:52px;height:52px;box-shadow:none;background:#211935;border-color:#55466c;border-radius:9px;
+}
+.feje-world-home #home .fj-intro .pixel-shortcut::before{display:none}
+.feje-world-home #home .fj-intro .pixel-shortcut-art{width:30px;height:30px}
+.fj-stage {position:relative; margin:0 -5vw 0 -2vw;min-width:0;isolation:isolate;}
+.fj-stage::before{
+  content:"";position:absolute;left:11%;right:9%;bottom:1%;height:54%;
+  background:radial-gradient(closest-side,#06031585 24%,#5f3ead44 60%,transparent);z-index:-1;
+}
+.fj-view{width:100%;height:clamp(500px,min(54vw,79svh),840px);position:relative}
+#fj-canvas{display:block;position:relative;width:100%;height:100%;touch-action:pan-y pinch-zoom;cursor:grab;outline:none;pointer-events:auto}
+#fj-canvas:active{cursor:grabbing}
+.fj-strip,.fj-scroll{
+  display:flex;align-items:center;gap:12px;color:#c1b4d3;
+  font:500 12px/1.4 'Space Grotesk',Inter,sans-serif;letter-spacing:.018em;
+}
+.fj-strip{position:absolute;max-width:calc(100vw - 16px);bottom:-8px;left:50%;transform:translateX(-50%);white-space:nowrap;gap:6px;}
+.fj-strip #fj-hint{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fj-strip button{flex-shrink:0;min-width:40px;padding:0 7px;font-size:13px;color:#e4dafa;gap:7px}
+.fj-strip button:hover,.fj-scroll:hover,.fj-dialog button:not(.fj-primary):hover{color:#fff}
+.fj-divider{width:1px;height:13px; background:#817490;margin:0 7px}
+.fj-scroll{position:absolute;left:0;bottom:30px;text-decoration:none}
+.fj-scroll span{font-size:19px;color:#c7a3ff}
+.fj-garage{align-items:start;gap:4%;padding:105px 0 50px;scroll-margin-top:26px;border-top:1px solid #c5a9fe26;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr)}
+.fj-garage-copy{padding-top:clamp(35px,6vw,94px)}
+.fj-eyebrow{font:600 12px/1.3 ui-monospace,monospace;text-transform:uppercase;color:#c8a7ff;letter-spacing:.13em;margin:0 0 22px}
+.fj-garage-copy h2,.fj-card h2{font:700 clamp(40px,4.6vw,76px)/1.03 'Space Grotesk',sans-serif;letter-spacing:-.06em;color:#f6f1fb;margin:0 0 19px}
+.fj-garage-copy h2 span{color:#c097ff}
+.fj-garage-copy h2+p,.fj-card h2+p{font-size:16px;color:#cfc2e1;line-height:1.65;margin-bottom:20px;max-width:36ch}
+.feje-world-home #home .fj-garage .world-viewport {max-height:68svh;}
+/* Keep the optional entrance in the sky away from text and controls. */
+body.feje-world-home .home-entrance{mask-image:linear-gradient(100deg,transparent 39%,#0005 60%,#0008);opacity:.74}
+body:has(.fj-dialog[open]){overflow:hidden}
+.fj-dialog {
+  width:100%;height:100%;max-height:none;max-width:none;position:fixed;inset:0;margin:0;
+  background:radial-gradient(ellipse at center,#372557,#110e20 83%);color:#fff;isolation:isolate;
+  padding:0;border:none;overflow:hidden;overscroll-behavior:contain;font-family:Inter,sans-serif;
+}
+.fj-dialog::backdrop{background:#100e19}
+.fj-road,.fj-dialog .fj-view {width:100%;height:100%;position:absolute;inset:0;}
+.fj-dialog #fj-canvas{touch-action:none;cursor:crosshair}
+.fj-dialog .fj-road .fj-view{height:100%;width:100%}
+.fj-dialog:not([open]){display:none}
+.fj-hud,.fj-bottom,.fj-card {position:absolute;display:flex;align-items:center;gap:8px;}
+.fj-hud{top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right))}
+.fj-score,.fj-hud button,.fj-bottom>*{
+  padding:0 16px;min-height:45px;border-radius:13px;background:#130e24ee;
+  border:1px solid #8773aa88;box-shadow:0 8px 20px #0a071341;font-size:14px;display:flex;align-items:center;gap:9px
+}
+.fj-score {margin-right:auto;font:700 16px/1 monospace}
+.fj-score span{color:#ffdd69;text-shadow:0 0 13px #ffb24c}
+.fj-card {
+  padding:30px;display:block;left:50%;top:calc(50% + 26px);transform:translate(-50%,-50%);
+  max-height:calc(100% - 100px);width:min(444px,92vw);overflow:auto;
+  background:#141026f7;border:1px solid #665184;border-radius:20px;box-shadow:0 0 0 150vmax #0e0a1e80;
+}
+.fj-card h2{font-size:37px;margin-bottom:10px}
+.fj-card h2+p{font-size:14px;line-height:1.5;max-width:none;margin:0 0 12px}
+.fj-card .fj-eyebrow{margin:0 0 9px}
+.fj-card nav{margin:12px 0 20px}
+.fj-card a {display:flex;justify-content:space-between;min-height:44px;gap:9px;border-top:1px solid #c2aced42;font-size:15px;text-align:left}
+.fj-card a::before{content:'◆';color:var(--gate)}
+.fj-card a::after{content:'↗';margin-left:auto}
+.fj-card a:hover,.fj-card a[data-selected]{color:var(--gate)}
+.fj-card a[data-selected]{background:#ffffff0d;box-shadow:0 0 0 2px var(--gate);border-radius:6px;padding:0 8px}
+.fj-card #fj-reset{margin-left:12px;color:#e0d0fb;font-size:14px}
+.fj-bottom{left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:93vw;}
+.fj-bottom p{margin:0;line-height:1.4;justify-content:center;text-align:center;padding-block:9px;pointer-events:none;}
+.fj-bottom #fj-visit,.fj-bottom #fj-again{color:#201431;background:#d5baff;font-weight:700;white-space:nowrap}
+.fj-dialog :focus-visible,.fj-intro :focus-visible{outline:3px solid #92edff;outline-offset:3px}
+@media(max-width:1050px){
+  .fj-intro,.fj-garage,.feje-world-home .premium-nav .nav-container{width:91%}
+  .fj-actions .fj-primary{padding-inline:16px}
+  .fj-stage{margin-right:-4vw}
+}
+@media(max-width:900px){
+  .fj-stage{margin-left:1vw;}
+  .feje-world-home #home .fj-intro .feje-title-row .world-title{font-size:min(17cqw,6rem)}
+  .fj-intro .hero-content{padding-right:6px}
+  .feje-world-home #home .fj-intro .world-subtitle{font-size:16px}
+  .fj-intro{min-height:max(610px,87svh);grid-template-columns:minmax(0,42fr) minmax(0,58fr)}
+  .fj-view{height:min(58vw,64svh)}
+  .fj-garage{display:block;padding:75px 0 0}
+  .fj-garage-copy{padding:0;margin:0 0 34px}
+  .fj-garage-copy h2+p{max-width:52ch}
+  .feje-world-home #home .fj-garage .action-buttons {width:100%}
+  .fj-actions{gap:14px;flex-wrap:wrap}
+  .fj-actions .fj-primary,.fj-actions .fj-secondary{font-size:14px}
+  .fj-strip{bottom:-35px}
+  .feje-world-home .nav-links.active{overflow-y:auto;max-height:calc(100dvh - var(--nav-height));overscroll-behavior:contain}
+}
+@media(max-width:740px){
+  .fj-intro .hero-content{padding-right:0}
+  .fj-intro{display:flex;flex-direction:column;justify-content:center;min-height:0;padding:calc(var(--nav-height) + 32px) 0 50px; width:min(89%,520px)}
+  .fj-intro::before{background:radial-gradient(ellipse 69% 40% at 50% 68%,#55399066,transparent);}
+  .feje-world-home #home .fj-intro .feje-title-row{margin-bottom:16px}
+  .feje-world-home #home .fj-intro .feje-title-row .world-title{font-size:min(16cqw,74px)}
+  .feje-world-home #home .fj-intro .feje-pixel-companion{left:min(76%,345px);top:-6px;--pixel-size:clamp(60px,17cqw,72px)}
+  .feje-world-home #home .fj-intro .world-kicker{margin-bottom:22px;width:100%}
+  .feje-world-home #home .fj-intro .hero-terminal{max-width:calc(100% - 174px);overflow:hidden}
+  .feje-world-home #home .fj-intro .world-subtitle{margin-bottom:7px}
+  .feje-world-home #home .fj-intro .world-intro{max-width:42ch;font-size:14px;line-height:1.55}
+  .fj-actions{min-height:48px;margin-top:19px;gap:20px}
+  .fj-actions .fj-primary{min-height:48px}
+  .feje-world-home #home .fj-intro .profile-action-cluster{position:absolute;right:0;top:-13px;gap:5px;margin-top:0}
+  .feje-world-home #home .fj-intro .profile-action-cluster .pixel-shortcut{flex-basis:52px;width:52px;height:52px;border-radius:6px}
+  .feje-world-home #home .fj-intro .pixel-shortcut-art{width:24px;height:24px}
+  .feje-world-home #home .fj-intro .hero-terminal-line{overflow:hidden;text-overflow:ellipsis}
+  .fj-stage{width:min(100vw,620px);margin:3px 0 0}
+  .fj-view{height:min(88vw,530px)}
+  .fj-scroll{display:none}
+  .fj-strip{bottom:-23px}
+  .fj-garage{width:89%}
+  body.feje-world-home .home-entrance{mask-image:linear-gradient(transparent 44%,#0005 67%,#0007)}
+  .fj-hud{gap:5px}
+  .fj-score,.fj-hud button{padding-inline:10px;font-size:13px}
+  .fj-card{padding:21px}
+  .fj-bottom{flex-direction:column;gap:5px}
+  .fj-bottom>*{font-size:13px}
+}
+@media(max-width:389px){
+  .fj-strip{gap:2px}
+  .fj-strip button{font-size:12px;padding:0 4px}
+  .fj-strip #fj-hint{font-size:11px;max-width:87px}
+  .fj-divider{margin-inline:4px}
+  .fj-actions{gap:12px}
+  .fj-actions .fj-primary{padding-inline:12px}
+  .fj-actions .fj-primary,.fj-actions .fj-secondary{font-size:13px;gap:6px}
+  .feje-world-home #home .fj-intro .hero-terminal{font-size:10px;letter-spacing:0;max-width:calc(100% - 174px);white-space:nowrap;overflow:hidden}
+  .feje-world-home #home .fj-intro .hero-terminal-line{min-width:0;overflow:hidden}
+  .feje-world-home #home .fj-intro .world-kicker{width:100%}
+  .fj-hud{left:6px;right:6px}.fj-hud button,.fj-score{padding-inline:7px;font-size:12px}
+  .fj-card #fj-reset{margin:6px 0 0 6px}
+  .fj-card .fj-primary{padding-inline:12px;font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  .fj-intro *,.fj-dialog *{transition:none!important;animation:none!important}
+}
+
+/* Street camera and the navigable departure chart */
+.fj-telemetry,.fj-drive-tools,#fj-radar{position:absolute;z-index:1;}
+.fj-telemetry{top:max(74px,calc(env(safe-area-inset-top) + 60px));left:max(19px,env(safe-area-inset-left));display:grid;gap:4px;color:white;text-shadow:0 2px 8px #0e1022,0 0 4px #111;pointer-events:none;}
+.fj-telemetry strong{max-width:calc(100vw - 61px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(21px,2.3vw,34px);letter-spacing:-.045em}
+.fj-telemetry span{font:700 12px/1.4 monospace;letter-spacing:.095em;color:#e8d8ff}
+.fj-drive-tools{right:max(18px,env(safe-area-inset-right));bottom:max(23px,env(safe-area-inset-bottom));display:flex;gap:8px;}
+.fj-drive-tools button,.fj-routes button,.fj-booking select{display:flex;align-items:center;justify-content:center;color:#f5efff;font:600 14px/1.25 Inter,system-ui,sans-serif;border:1px solid #8879ad80;border-radius:12px;background:#19132be8;padding:0 14px;min-height:45px;max-width:100%;cursor:pointer}
+.fj-drive-tools #fj-boost[aria-pressed=true],.fj-routes #fj-depart{color:#1e113a;background:#91fee2}
+.fj-drive-tools #fj-boost[aria-pressed=true]:hover,.fj-routes #fj-depart:hover{color:#140b26;background:#d1fff3}
+#fj-radar{left:max(19px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:134px;height:134px;border-radius:50%;background:#150e2cce;border:1px solid #c5b5ed7a;box-shadow:0 6px 23px #14112a66;pointer-events:none}
+.fj-card{width:min(810px,94vw);padding:25px 26px;overflow:auto;overscroll-behavior:contain;}
+.fj-card h2{font-size:30px;}
+.fj-card #fj-help{font-size:13px;line-height:1.5;color:#ddd2ed;max-width:340px;}
+.fj-card #fj-stamps{padding:0;margin-bottom:8px;font-size:12px;letter-spacing:.085em;}
+.fj-routes{margin-bottom:15px;}
+#fj-coast{display:block;width:100%;height:auto;aspect-ratio:5/3;border-radius:12px;border:1px solid #79689796;cursor:crosshair;background:#120e21;}
+#fj-quick{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+#fj-quick button{font-size:12px;padding:0 10px;min-height:36px;}
+#fj-quick button[aria-pressed=true]{background:#664697;color:white;}
+.fj-booking{display:grid;grid-template-columns:1fr 1.25fr auto;gap:6px}
+.fj-booking select{min-width:0;padding:0 6px;width:100%;background:#2b2140;text-overflow:ellipsis}
+.fj-card #fj-route-info{font:500 12px/1.5 monospace;color:#c9bddb;margin:9px 0 0;}
+.fj-dialog #fj-bottom{max-width:min(530px,calc(100vw - 400px))}
+.fj-dialog #fj-status{font-size:13px;}
+
+@media(min-width:790px){
+ .fj-dialog .fj-card{display:grid;grid-template-columns:minmax(0,44fr) minmax(0,54fr);gap:0 26px;align-items:start}
+ .fj-routes{grid-column:2;grid-row:1/6;margin:0}
+ .fj-card h2,.fj-card #fj-stamps,.fj-card #fj-help,.fj-card nav,.fj-trip{grid-column:1}
+ .fj-card #fj-links{margin-top:0}
+ .fj-card #fj-reset{height:52px;font-size:13px;margin-left:8px}
+}
+@media(max-width:789px){
+ .fj-dialog #fj-bottom{width:max-content;max-width:calc(100vw - 18px);bottom:max(96px,calc(env(safe-area-inset-bottom) + 77px));gap:4px}
+ .fj-dialog #fj-status{max-width:min(315px,95vw);font-size:12px;min-height:35px;padding:5px 10px}
+ .fj-drive-tools{right:max(11px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));}
+ .fj-drive-tools button{font-size:13px}
+ .fj-telemetry{left:14px}
+ #fj-radar{left:12px;bottom:max(12px,env(safe-area-inset-bottom));width:82px;height:82px}
+ .fj-card{padding:18px;max-width:480px}
+ .fj-card #fj-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;}
+ .fj-card #fj-links a{font-size:13px;gap:4px;}
+ .fj-card #fj-help{font-size:12px;}
+ .fj-booking select{font-size:13px;}
+ #fj-quick button{min-height:38px;flex:1;padding:0 8px;}
+ .fj-card #fj-reset{margin-left:5px}
+ .fj-card h2{font-size:25px}
+}
+@media (max-height:510px){
+ .fj-hud{top:max(6px,env(safe-area-inset-top))}
+ .fj-telemetry{top:56px}
+ .fj-telemetry strong{font-size:18px}
+ #fj-radar{width:72px;height:72px;bottom:8px}
+ .fj-drive-tools{bottom:9px}
+ .fj-dialog #fj-bottom{max-width:calc(100% - 358px);bottom:8px;}
+ .fj-dialog #fj-status{font-size:11px;}
+ .fj-card{max-height:calc(100% - 70px)}
+}
+@media (max-width:549px) and (max-height:510px){
+ .fj-dialog #fj-bottom{bottom:72px;max-width:92vw}
+ .fj-card #fj-reset{font-size:12px}
+}
+.fj-hud,.fj-bottom,.fj-card{z-index:2}
+.fj-trip{display:flex;align-items:center}
+.fj-card #fj-heading:focus{outline:none}
+.fj-telemetry{padding:6px 12px;border-radius:12px;background:linear-gradient(90deg,#160e29a6,#11092600)}
+.fj-card .fj-booking option{color:white;background:#211c36}
+.fj-dialog [hidden]{display:none!important}
+
+#fj-route{float:right;font-size:12px;min-height:37px;margin:9px 0 0 9px;color:#9dffe9}
+.fj-bottom #fj-cancel{background:#a3ffe8;color:#15112a;white-space:nowrap;cursor:pointer}
+.fj-card #fj-route-info{padding:3px 0;min-height:39px}
+.fj-drive-tools button:hover,.fj-routes button:hover{border-color:#cbb3ff;background-color:#392b54}
+
+.fj-card #fj-walk{clear:both;display:flex;align-items:center;padding-top:5px;margin-top:9px;font-size:13px;color:#98fee6}
+.fj-card #fj-walk::before{content:"↳"}
+.fj-card #fj-walk:hover{color:white}
+
+@media(max-width:370px){
+ .fj-extended{display:none}
+ .fj-dialog #fj-menu{padding:15px}
+ #fj-quick{display:grid;grid-template-columns:repeat(6,1fr)}
+ #fj-quick button{grid-column:span 2;min-width:0}
+ #fj-quick button:nth-child(n+4){grid-column:span 3}
+ .fj-booking{grid-template-columns:1fr auto}
+ #fj-region{grid-column:1/-1}
+ .fj-trip{flex-wrap:wrap}
+ .fj-trip #fj-reset{margin-top:0}
+}

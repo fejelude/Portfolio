@@ -9,6 +9,7 @@ const targets = [
   ['.ix-cta, .ix-details summary, .iw-progress, .iw-intro-copy', 'stars'],
   ['.ft-astrolabe, .ft-stage[data-ft-mode="preview"]', 'dial'],
   ['.sofra-feature-mascot, .sofra-feature-primary', 'petals'],
+  ['[data-about-passengers]', 'stars'],
   ['.rc-garage .rc-image-frame', 'film', '--rc-accent'],
   ['.rc-build .rc-image-frame', 'blocks', '--rc-accent'],
   ['[data-svc-wizard]', 'spell'],

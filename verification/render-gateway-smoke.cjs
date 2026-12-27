@@ -80,7 +80,7 @@ async function run(browser,engine,profileName,profile,host,baseline){
  assert.equal(await back.count(),1,'one directory return link, independent of city exercise links');
  await back.click();await page.waitForURL('**/#render-gateway');
  await page.emulateMedia({reducedMotion:'reduce'});await position(page,stage);
- await page.waitForFunction(()=>!document.querySelector('[data-render-stage]').hasAttribute('data-render-playing'));
+ await page.waitForFunction(()=>!document.querySelector('[data-render-stage]').hasAttribute('data-render-playing')&&document.querySelector('[data-render-video]').paused);
  assert.equal((await snapshot(page)).paused,true);await shot('reduced');
  result.errors=errors;
  // Existing homepage has independent integrations; surface, don't suppress errors.
@@ -94,10 +94,10 @@ async function special(browser,engine,host){
  const p=await ctx.newPage(),rec=p.video(),label=engine+'-cold-reload',observations=[];
  let release,gate,blocked=true;const reset=()=>{gate=new Promise(r=>release=r);blocked=true;};reset();
  await ctx.route('**/*',async r=>{if(!r.request().url().startsWith(host))return r.abort();if(blocked&&r.request().url().endsWith('/assets/render/render-preview.mp4'))await gate;return r.continue();});
- const show=async()=>{await position(p,stage);await p.locator('.render-poster').evaluate(i=>i.decode());assert.equal((await snapshot(p)).revealed,false);assert.equal(await p.locator(video).evaluate(v=>getComputedStyle(v).opacity),'0');};
+ const show=async()=>{await p.evaluate(()=>document.fonts.ready);await position(p,stage);await p.locator('.render-poster').evaluate(i=>i.decode());assert.equal((await snapshot(p)).revealed,false);assert.equal(await p.locator(video).evaluate(v=>getComputedStyle(v).opacity),'0');};
  try{
  await p.goto(host+'/#render-gateway',{waitUntil:'domcontentloaded'});await show();
- await p.screenshot({path:path.join(out,label+'-poster.png')});blocked=false;release();
+ await p.screenshot({path:path.join(out,label+'-poster.png')});await position(p,stage);blocked=false;release();
  const support=await p.locator(video).evaluate(v=>!!v.canPlayType('video/mp4; codecs="avc1.42E01E"'));
  if(support){await p.waitForFunction(()=>document.querySelector('[data-render-stage]').hasAttribute('data-render-playing'),null,{timeout:25000});observations.push(await snapshot(p));
  // Visibility-event simulation complements actual viewport suspension: browser
@@ -105,7 +105,7 @@ async function special(browser,engine,host){
  await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));});assert.equal((await snapshot(p)).paused,true);
  await p.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));});await p.waitForFunction(()=>!document.querySelector('[data-render-video]').paused);
  }
- reset();await p.reload({waitUntil:'domcontentloaded'});await show();await p.screenshot({path:path.join(out,label+'-refresh.png')});blocked=false;release();
+ reset();await p.reload({waitUntil:'domcontentloaded'});await show();await p.screenshot({path:path.join(out,label+'-refresh.png')});await position(p,stage);blocked=false;release();
  if(support){await p.waitForFunction(()=>document.querySelector('[data-render-stage]').hasAttribute('data-render-playing'),null,{timeout:25000});observations.push(await snapshot(p));}
  }finally{blocked=false;release();await ctx.close();await rec.saveAs(path.join(out,label+'.webm'));await rec.delete();}
  const denied=await browser.newContext({viewport:{width:390,height:844}});try{

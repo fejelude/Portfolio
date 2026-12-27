@@ -38,6 +38,7 @@ export function mountTourbillon(root){
   back:'Turn the case over to see the engraved plate, inset winding bows and folding clasp.'
  };
  const defaultNote='Drag to orbit. Pinch or use + and − to zoom.';
+ let reduceMotion=reduced.matches;
  let visible=alwaysVisible,onStage=alwaysVisible,suspended=false,mode='preview';
  let observer,resizer,model,canvasEvents,selected='',clock=0,astroTimer=0,frame=0,clockParts,skySeconds=0,last=0,lastPaint=-Infinity,dirty=true;
  let epoch=0,painted=false,videoRequested=false,videoFailed=false,videoWanted=false,ratio='landscape',astroStart=performance.now();
@@ -45,8 +46,8 @@ export function mountTourbillon(root){
  const pointers=new Map();
  const live=()=>visible&&!document.hidden&&!suspended;
  const inView=()=>live()&&onStage&&mode!=='preview';
- const moving=()=>inView()&&!reduced.matches;
- const previewVisible=()=>live()&&onStage&&mode!=='live'&&!reduced.matches;
+ const moving=()=>inView()&&!reduceMotion;
+ const previewVisible=()=>live()&&onStage&&mode!=='live'&&!reduceMotion;
  function setReady(ready){
   stage.toggleAttribute('data-ft-live',ready);
   interactive.forEach(node=>node.hidden=!ready);
@@ -82,12 +83,12 @@ export function mountTourbillon(root){
   const date=new Date();clockParts=manilaParts(date);
   output.textContent=[clockParts.hour,clockParts.minute,clockParts.second].map(v=>String(v).padStart(2,'0')).join(':');
   output.dateTime=date.toISOString();
-  if(!reduced.matches)skySeconds=((performance.now()-astroStart)/1000)%SKY_PERIOD;
+  if(!reduceMotion)skySeconds=((performance.now()-astroStart)/1000)%SKY_PERIOD;
   astrolabe(clockParts,skySeconds);invalidate();
   clock=setTimeout(updateTime,1000-date.getUTCMilliseconds());
  }
  function animateAstro(){
-  if(!live()||reduced.matches||mode==='live')return;
+  if(!live()||reduceMotion||mode==='live')return;
   skySeconds=((performance.now()-astroStart)/1000)%SKY_PERIOD;
   astrolabe(clockParts,skySeconds);
   astroTimer=setTimeout(animateAstro,125);
@@ -124,7 +125,7 @@ export function mountTourbillon(root){
   stage.toggleAttribute('data-ft-preview-motion',wanted);
   if(!wanted){
    videoWanted=false;++videoAttempt;cancelVideoFrame();video.pause();
-   if(reduced.matches)stage.removeAttribute('data-ft-video-playing');
+   if(reduceMotion)stage.removeAttribute('data-ft-video-playing');
    return;
   }
   if(videoFailed)return;
@@ -206,8 +207,8 @@ export function mountTourbillon(root){
    if(dirty||!animate||now-lastPaint>=interval){
     if(!model.canDraw()){frame=requestAnimationFrame(tick);return;}
     const seconds=movementSeconds(animate?manilaParts(new Date()):{...clockParts,millisecond:0});
-    if(!reduced.matches)skySeconds=((now-astroStart)/1000)%SKY_PERIOD;
-    dirty=model.draw(seconds,delta,reduced.matches,skySeconds,Number.isFinite(lastPaint)?(now-lastPaint)/1000:0);
+    if(!reduceMotion)skySeconds=((now-astroStart)/1000)%SKY_PERIOD;
+    dirty=model.draw(seconds,delta,reduceMotion,skySeconds,Number.isFinite(lastPaint)?(now-lastPaint)/1000:0);
     astrolabe(clockParts,skySeconds);lastPaint=now;painted=true;
    }
    if(mode==='loading'||dirty||animate)frame=requestAnimationFrame(tick);
@@ -220,7 +221,7 @@ export function mountTourbillon(root){
  }
  function resize(){model?.resize(stage.clientWidth,stage.clientHeight);invalidate();}
  function sync(){
-  root.toggleAttribute('data-ft-card-motion',live()&&!reduced.matches);
+  root.toggleAttribute('data-ft-card-motion',live()&&!reduceMotion);
   clearTimeout(clock);clearTimeout(astroTimer);
   if(live()){updateTime();animateAstro();}
   stage.toggleAttribute('data-running',moving());
@@ -279,7 +280,7 @@ export function mountTourbillon(root){
  }
  if(!('ResizeObserver' in window))on(window,'resize',resize);
  on(document,'visibilitychange',sync);
- on(reduced,'change',sync);
+ on(reduced,'change',e=>{reduceMotion=e.matches;sync();});
  on(window,'pageshow',()=>{suspended=false;sync()});
  on(window,'pagehide',event=>{suspended=true;sync();if(!event.persisted)dispose()});
  function dispose(){controller.abort();observer?.disconnect();clearTimeout(clock);clearTimeout(astroTimer);cancelVideoFrame();video.pause();release();}
