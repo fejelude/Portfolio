@@ -35,7 +35,7 @@ async function verify(browserType,name,viewport,base){
       window.renderAt=t=>renderer.draw(t,layout);
       window.disposeScene=()=>{renderer.dispose();canvas.remove();};
     });
-    for(const t of [1.5,3.6,4.8,6.7,8.8,10.4,11.8,13.5,16.4]){
+    for(const t of [1.5,3.6,4.8,6.7,8.8,10.4,11.8,12.4,12.75,13.5,16.4]){
       await page.evaluate(t=>window.renderAt(t),t);
       await page.screenshot({path:path.join(output,name+'-'+t+'.png')});
     }

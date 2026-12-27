@@ -63,7 +63,9 @@ async function run(browser,engine,profileName,profile,host,baseline){
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal overflow');
  await shot('gateway');result.stationary=await metrics(page);
  await page.emulateMedia({reducedMotion:'reduce'});
- await page.waitForFunction(()=>document.querySelector('[data-render-video]').paused);
+ // The video may already be paused before the media query change is dispatched.
+ await page.waitForFunction(()=>document.querySelector('[data-render-video]').paused&&
+   !document.querySelector('#render-gateway').hasAttribute('data-render-active'));
  assert.equal((await snapshot(page)).paused,true);assert.equal(await page.locator('#render-gateway').getAttribute('data-render-active'),null);
  await page.emulateMedia({reducedMotion:'no-preference'});
  // Record continuous natural scroll in both directions at the three chapters.

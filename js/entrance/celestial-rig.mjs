@@ -8,11 +8,11 @@ export function ease(t, start, end) {
 const TAU=Math.PI*2;
 export function composition(width,height) {
   const portrait=height>width;
-  const x=width*(portrait?.49:.60);
+  const x=width*(portrait?.50:.65);
   // Keep the original bloom's scale; reserve space for both wings at the
   // narrowest portrait viewport and at the desktop focal point.
-  const scale=Math.min(width*(portrait?.225:.135),height*.155,144);
-  return {width,height,scale,x,y:height*(portrait?.53:.40),
+  const scale=Math.min(width*(portrait?.21:.142),height*(portrait?.13:.165),158);
+  return {width,height,scale,x,y:height*(portrait?.696:.46),
     flightSpan:Math.min(1.12,(Math.min(x,width-x)/scale-.86)*.83)};
 }
 export function starPoint(progress,frame) {
@@ -120,13 +120,14 @@ export function makeButterfly(pink,count) {
 
 // Authored approach, circling and hover. Piecewise smooth curves preserve
 // velocity at each key with a Catmull-Rom interpolation, never teleport.
+export const impact = 12.4;
 const tracks={
-  pink:[[4.1,0,0,-.12],[5.5,-.75,-.18,-.22],[6.5,-.98,-.58,.12],
-    [7.7,-.65,-.90,.27],[8.8,.13,-.60,.16],[9.7,.82,-.13,-.15],
-    [10.5,.58,.30,-.30],[11.4,-.43,.18,.13],[12.3,-.47,.03,.12],[13,-.45,-.03,.12]],
-  blue:[[5.25,1.13,.37,-.22],[6.5,.90,.35,-.20],[7.7,.67,.52,-.30],
-    [8.8,-.13,.50,-.13],[9.7,-.82,-.03,.17],[10.5,-.58,-.46,.29],
-    [11.4,.43,-.24,-.13],[12.3,.47,-.06,-.12],[13,.45,-.02,-.12]]
+  pink:[[4.1,0,0,-.12],[5.5,-.73,-.18,-.26],[6.5,-.96,-.62,.16],
+    [7.55,-.58,-.97,.42],[8.6,.17,-.64,.24],[9.5,.91,-.04,-.18],
+    [10.28,.51,.62,-.43],[11.12,-.53,.38,-.15],[11.8,-.91,.03,.42],[impact,0,0,1.12]],
+  blue:[[5.25,1.04,.47,-.24],[6.5,.92,.24,-.26],[7.55,.69,.67,-.42],
+    [8.6,-.13,.63,-.26],[9.5,-.91,-.04,.24],[10.28,-.54,-.64,.38],
+    [11.12,.57,-.46,.06],[11.8,.91,-.03,-.46],[impact,0,0,-1.12]]
 };
 function track(keys,t) {
   let i=0;
@@ -139,20 +140,27 @@ function track(keys,t) {
 }
 export function butterflyPose(t,frame,pink) {
   const [x,y,roll]=track(tracks[pink?'pink':'blue'],t);
-  const settle=ease(t,10.8,12.1);
-  const beat=t*(pink?2.05:2.55)*TAU+.30*Math.sin(t*2.1)+(pink?.3:1.6);
-  const flap=.24+.73*(.5+.5*Math.cos(beat))*(1-.59*settle);
-  const size=(pink?.85:.83)*mix(.94,1.05,ease(t,8.4,10.7));
-  return {x:x*frame.flightSpan,y:y+.035*Math.sin(t*3+(pink?0:1.1))*(1-.7*settle),
-    roll,flap,size,yaw:.22*Math.sin(t*1.5+(pink?0:2))*(1-.6*settle)};
+  const gather=ease(t,11.6,impact);
+  const hover=ease(t,10.3,11.48)*(1-gather);
+  const beat=t*(pink?1.68:1.93)*TAU+.56*Math.sin(t*2.1)+(pink?.3:1.6)-hover*1.8;
+  // A cupped upstroke, a faster opening stroke and a short glide before contact.
+  const stroke=beat+.34*Math.sin(beat);
+  const pulse=Math.sin(stroke);
+  const flap=mix(.10+1.12*(.5+.5*Math.cos(stroke)),1.3,gather);
+  const size=(pink?.89:.87)*(1+.065*Math.sin(t*2.5))*(1-.93*ease(t,12.04,impact));
+  const bob=(.06*Math.sin(t*3+(pink?0:1.1))+.025*pulse)*(1-gather);
+  return {x:x*frame.flightSpan,y:y+bob,roll,flap,size,
+    yaw:.33*Math.sin(t*1.5+(pink?0:2))*(1-gather),
+    flex:pulse*(1-gather),tilt:Math.sin(beat*.45)*.15*(1-gather)};
 }
 export function projectButterfly(p,pose,t) {
   const wing=p.lobe>=0;
-  const lag=wing?(p.lobe===1?.16:0):0;
-  const a=wing?Math.max(.08,pose.flap-lag+p.x*.07*Math.sin(t*3.1)):0;
+  const bend=wing?pose.flex*p.x:0;
+  const a=wing?pose.flap+bend*.21+(p.lobe===1?.13*pose.flex:0)+p.side*pose.tilt:0;
   const x=p.side*p.x*Math.cos(a);
-  const z=p.z+(wing?p.x*Math.sin(a):0);
-  const y=p.y+(p.role==='tail'?.04*p.u*Math.sin(t*3.2-p.u*2):0);
+  const z=p.z+(wing?p.x*Math.sin(a)+bend*(1-p.x)*.38:0);
+  const y=p.y+bend*p.x*.09+(p.role==='tail'?.062*p.u*Math.sin(t*6.2-p.u*2):0);
+
   const xx=x*Math.cos(pose.yaw)+z*Math.sin(pose.yaw);
   const zz=z*Math.cos(pose.yaw)-x*Math.sin(pose.yaw);
   const perspective=1/(1-.12*zz);

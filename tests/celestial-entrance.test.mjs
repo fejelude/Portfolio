@@ -50,6 +50,8 @@ test('flight stays continuous and the butterfly centers converge without telepor
     }
     const distance=t=>{const a=butterflyPose(t,f,true),b=butterflyPose(t,f,false);return Math.hypot(a.x-b.x,a.y-b.y)};
     assert.ok(distance(12.3)<distance(6.5));
+    assert.ok(distance(11.8)>distance(11.1));
+    assert.equal(distance(12.4),0);
   }
 });
 test('all six tepals retain independent floral lanes, curled tips and stable morph IDs', () => {

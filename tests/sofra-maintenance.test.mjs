@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {conversation} from '../js/sofra-maintenance.mjs';
+import {scene} from '../js/sofra-maintenance.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('maintenance takes over both public routes but preserves original files',()=>{
  const config=JSON.parse(read('vercel.json'));
@@ -26,11 +26,18 @@ test('Sofra profile and preview keep the private panel isolated',()=>{
  assert.doesNotMatch(html+read('js/sofra-maintenance.mjs'),/api\/sofra|sofra-panel|fetch\(|<iframe|<video/);
  assert.match(read('js/sofra-feature.mjs'),/prefers-reduced-motion/);
 });
-test('role preview routes locally and handles unknown roles',()=>{
- for(const server of ['TwinShift Studios','Itsmefeje Studios']){
-  for(const [role,channel] of [['Builder','builds'],['Scripter','scripting'],['Artist','art'],['constructor','welcome'],[null,'welcome']]){
-   const [room,message]=conversation(server,role);
-   assert.equal(room,channel);assert.ok(message.includes(server));
-  }
+test('simulated moderation remembers warnings, rejects self-bans and respects removal',()=>{
+ const run=(cmd,state)=>scene('TwinShift Studios','Mochi',cmd,state);
+ const warning=run('warn');
+ assert.equal(warning.state.warnings,1);
+ assert.match(run('warn',warning.state).reply,/#2/);
+ assert.ok(run('timeout',warning.state).state.quiet);
+ for(const command of ['kick','ban']){
+  const result=run(command,warning.state);
+  assert.ok(result.state.removed);
+  assert.match(run('warn',result.state).line,/skipped/);
+  const denied=scene('Itsmefeje Studios','Sofra',command);
+  assert.match(denied.line,/denied/);assert.deepEqual(denied.state,{});
  }
+ assert.equal(scene('TwinShift Studios','Pip','role',{},'Scripter').channel,'scripting');
 });

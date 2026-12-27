@@ -1,5 +1,5 @@
 import { flowerSurface, makeDust, makeParticles, mix } from './lilium-shapes.mjs';
-import { butterflyPose, clamp, composition, ease, makeButterfly, projectButterfly, starPoint } from './celestial-rig.mjs';
+import { butterflyPose, wingSurface, impact, clamp, composition, ease, makeButterfly, projectButterfly, starPoint } from './celestial-rig.mjs';
 
 export { composition };
 export const duration = 18;
@@ -144,18 +144,123 @@ function wingStyle(p,point,cool,release) {
   return {color,opacity:(bright?.59:constellation?.57:.27)+.29*p.seed+.10*depth,
     size:p.size*(bright?1.05:.86),line:rim||vein||fine};
 }
-// The release is monotone and seeded, with a common final violet field.
-// No particles return to the lily or travel back to the opening star.
-function disperse(p, t, f, x, y, delay) {
-  const start = 12.05 + delay + .65 * p.exit + .36 * (1 - p.u);
-  const release = ease(t, start, 15.35 + .46 * p.seed);
-  const angle = p.phase + release * (.35 + .42 * p.seed);
-  const dx = Math.cos(angle), dy = Math.sin(angle);
-  const travel = release * (.22 + .65 * p.radius / 2.3);
-  const outX = x + dx * travel * f.width + Math.sin(release * Math.PI) * p.dy * f.scale * .19;
-  const outY = y + (dy * .68 - .33) * travel * f.height;
-  return {x:outX,y:outY,release,fade:1-ease(t,14.00 + 1.02*p.seed,17.64 + .22*p.exit)};
+// The wing samples carry their original hue into the expansion. Integrating
+// velocity with linear drag gives a fast launch and a long weightless coast.
+export function disperse(p,t,f,x,y,delay) {
+  const age=t-impact-delay*.34-p.exit*.14;
+  if(age<=0)return {x,y,release:0,fade:1};
+  const expansion=1-Math.exp(-age*1.42);
+  const release=1-Math.exp(-age*.92);
+  const angle=p.phase+(delay?.32:-.32)*expansion+.065*Math.sin(p.phase*9+age);
+  const depth=.46+.54*p.seed;
+  const speed=p.radius*.41*depth;
+  const span=Math.hypot(f.width,f.height)*.76;
+  const radius=span*expansion*speed;
+  // A travelling compression front pushes grains out of the first ring.
+  const gap=(radius-span*(1-Math.exp(-age*.94)))/(.052*span);
+  const warp=gap/(1+gap*gap*gap*gap)*span*.045;
+  const shell=p.exit>.72;
+  const u=Math.cos(angle)*(radius+warp);
+  const v=Math.sin(angle)*(radius+warp)*(shell?.32:1);
+  return {x:x+u+.19*v,y:y+v-.19*u+age*age*(p.seed-.7)*3,release,
+    fade:1-ease(t,13.48+p.seed*1.9,17.2+p.exit*.6)};
 }
+
+// Transparent membranes use the same bent surfaces as the veins and tips.
+// Bands and eyespots are generated in wing coordinates, so the pattern folds
+// around the body on every upstroke.
+function silk(ctx,t,f,pose,pink,lightweight){
+  const alpha=ease(t,pink?4.95:5.72,pink?5.75:6.45)*(1-ease(t,12.08,impact));
+  if(alpha<.01)return;
+  const tone=pink?'#ff8fcb':'#78ccff',tip=pink?'#ffe4c6':'#94fbff';
+  const cx=f.x+pose.x*f.scale,cy=f.y+pose.y*f.scale;
+  const r=f.scale*pose.size;
+  ctx.save();
+  ctx.globalCompositeOperation='lighter';
+  for(const side of [-1,1])for(const lobe of [1,0]){
+    const at=(u,v)=>{
+      const q=projectButterfly({...wingSurface(pink,lobe,u,v),lobe,side},pose,t);
+      return [f.x+q.x*f.scale,f.y+q.y*f.scale];
+    };
+    const outline=new Path2D();
+    const n=lightweight?18:36;
+    for(let j=0;j<=n;j++)outline.lineTo(...at(j/n,1));
+    outline.closePath();
+    const fill=ctx.createRadialGradient(cx,cy,0,cx,cy,r*1.35);
+    fill.addColorStop(0,tip+'d0');fill.addColorStop(.36,tone+'78');
+    fill.addColorStop(.64,pink?'#a238be52':'#445aff58');
+    fill.addColorStop(.85,tone+'ba');fill.addColorStop(1,tip+'dc');
+    ctx.globalAlpha=alpha*.79;ctx.fillStyle=fill;ctx.fill(outline);
+    ctx.strokeStyle=tip;ctx.lineWidth=.95;ctx.globalAlpha=alpha*.85;ctx.stroke(outline);
+    ctx.fillStyle=tip;
+    for(let j=0;j<9;j++){
+      const [x,y]=at(.21+j*.047,.82+.03*Math.sin(j));
+      const a=(j+.5)*.31;
+      ctx.globalAlpha=alpha*(.71+.28*Math.sin(a*2+t*4));
+      ctx.beginPath();ctx.arc(x,y,Math.max(.45,r*.014*Math.sin(a)),0,tau);ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function shock(ctx,t,f,low){
+  const age=t-impact;
+  if(age< -1.34||age>4.9)return;
+  const {x,y,scale:r}=f,span=Math.hypot(f.width,f.height)*.77;
+  const charge=ease(age,-1.34,-.04);
+  const flash=charge*Math.exp(-Math.max(age,0)*3.6);
+  ctx.save();ctx.translate(x,y);
+  ctx.globalCompositeOperation='lighter';
+  // Light is drawn in linear layers. The narrow caustic follows a thicker
+  // front, and a tilted equatorial wave travels behind the main shell.
+  if(age>0){
+    for(let i=0;i<3;i++){
+      const u=age-i*.115;
+      if(u<=0)continue;
+      const radius=span*(1-Math.exp(-u*(i===1?1.38:.89)))*(i===2?.72:1);
+      const alpha=ease(u,0,.09)*(1-ease(u,.12,i===1?1.45:2.3));
+      if(alpha<.005)continue;
+      ctx.save();ctx.rotate(-.19);ctx.scale(1,i===1?.29:.94);
+      const gradient=ctx.createRadialGradient(0,0,radius*.65,0,0,radius*1.12);
+      const ink=i===0?'#b58aff':i===1?'#ff85ca':'#6be7ff';
+      for(const [at,a] of [[0,'00'],[.52,'10'],[.71,'66'],[.74,'aa'],[.76,'2e'],[1,'00']])gradient.addColorStop(at,ink+a);
+      ctx.fillStyle=gradient;ctx.globalAlpha=alpha*(i?.58:.84);
+      ctx.fillRect(-1.13*radius,-1.13*radius,radius*2.26,radius*2.26);
+      ctx.strokeStyle=ink;
+      for(let j=0;j<(low?2:5);j++){
+        ctx.beginPath();
+        const a=j*1.27+i+u*.25;
+        ctx.arc(0,0,radius*(1-.008*j),a,a+.84+.27*Math.sin(j));
+        ctx.lineWidth=.65+j*.34;ctx.globalAlpha=alpha*.78;ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  // A contraction before impact reverses into a fan of elongated star trails.
+  const ramp=age<0?charge:1-ease(age,.05,1.8);
+  for(let i=0;i<(low?54:116)&&ramp>.01;i++){
+    const p=stars[i],a=p.phase+charge*.36;
+    const v=span*(.12+p.z*.79);
+    const distance=age<0?v*.47*(1-charge):v*(1-Math.exp(-age*1.7));
+    const tail=age<0?distance*.13:-distance*.25*Math.exp(-age*2);
+    ctx.strokeStyle=i%2?pinkInk:blueInk;ctx.lineWidth=.5+p.z;
+    ctx.globalAlpha=ramp*(.16+p.z*.68);
+    ctx.beginPath();ctx.moveTo(Math.cos(a)*distance,Math.sin(a)*distance);
+    ctx.lineTo(Math.cos(a)*(distance+tail),Math.sin(a)*(distance+tail));ctx.stroke();
+  }
+  ctx.rotate(-.19);
+  if(flash>.003){
+    const body=r*(.34+flash*1.1);
+    light(ctx,0,0,body,orchid,.82*flash);
+    light(ctx,0,0,body*.58,pearl,.98*flash);
+    ctx.scale(1,.028);
+    light(ctx,0,0,span*.83,blush,flash);
+    light(ctx,0,0,span*.56,cyan,flash);
+  }
+  ctx.restore();
+}
+
+
 function environment(lightCtx,ctx,t,f,falling,cast) {
   const season=ease(t,1.37,1.9)*(1-ease(t,16.1,duration));
   const pink=ease(t,2.16,3.75)*(1-ease(t,13.0,15.4));
@@ -193,6 +298,7 @@ function drawDust(ctx, t, f, falling, count) {
   const intro = ease(t, .1, 1.21);
   const alpha = intro * (1 - ease(t, 15.2, duration));
   const focus = (1 - ease(t, 1.50, 1.9)) * intro;
+  const front=Math.hypot(f.width,f.height)*.77*(1-Math.exp(-Math.max(0,t-impact)*.89));
   const excursion = ease(t, 1.65, 2.6) * (1 - ease(t, 3.95, 8.2));
   for (let i = 0; i < count; i++) {
     const p = stars[i];
@@ -202,6 +308,12 @@ function drawDust(ctx, t, f, falling, count) {
     const pull = near * focus * (i % 3 ? .24 : -.21);
     x = mix(x, falling.x, pull) + (x - f.x) * excursion * p.z * .25;
     y = mix(y, falling.y, pull) + (y - f.y) * excursion * p.z * .25;
+    if(front>0){
+      const d=Math.hypot(x-f.x,y-f.y)||1;
+      const wave=(d-front)/(f.scale*.44);
+      const lens=f.scale*.34/(1+wave*wave)*p.z/d;
+      x+=(x-f.x)*lens;y+=(y-f.y)*lens;
+    }
     ctx.fillStyle = roseRamp[Math.min(16, Math.round(near * focus * 15 + excursion * 5))];
     ctx.globalAlpha = alpha * (.13 + p.z * .38 + near * focus * .33);
     ctx.fillRect(x, y, p.size, p.size);
@@ -304,6 +416,10 @@ export function createLilium(ctx, lowQuality = false) {
       lightLayout = f;
     }
     lightCtx.clearRect(0, 0, f.width, f.height);
+    // Fade the city locally, preserving the silhouettes against lit windows.
+    const veil=ease(t,.06,1.44)*(1-ease(t,12.58,16.18));
+    light(lightCtx,f.x,f.y,f.scale*4.1,[7,3,21],veil);
+    light(lightCtx,f.x,f.y,f.scale*3.2,[10,4,27],veil);
     environment(lightCtx, ctx, t, f, falling, cast);
     ctx.globalAlpha = 1;
     ctx.drawImage(atmosphere, 0, 0, f.width, f.height);
@@ -341,6 +457,8 @@ export function createLilium(ctx, lowQuality = false) {
       }
       wingPrevious.set(key,{x:px,y:py,k:p.k});
     }
+    silk(ctx,t,f,cast.pink,true,lowQuality||detail>1);
+    silk(ctx,t,f,cast.blue,false,lowQuality||detail>1);
     flightTrails(ctx,t,f,true,lowQuality||detail>1,Math.round(dustCount*.18));
     flightTrails(ctx,t,f,false,lowQuality||detail>1,Math.round(dustCount*.16));
 
@@ -422,7 +540,7 @@ export function createLilium(ctx, lowQuality = false) {
     // The morph order is floral, not wing order. Render the wing veins
     // separately in their actual lane order, avoiding accidental cross-links.
     if(t>5.15&&t<13.05) {
-      const wingAlpha=ease(t,5.15,5.65)*(1-ease(t,12.05,13.05));
+      const wingAlpha=ease(t,5.15,5.65)*(1-ease(t,12.05,impact));
       for(const p of pinkWings){
         if(p.lane===undefined)continue;
         const q=projectButterfly(p,cast.pink,t);
@@ -449,7 +567,7 @@ export function createLilium(ctx, lowQuality = false) {
         if(form>.93&&exit.release<.04&&style.line)wingLine(p,exit.x,exit.y,true);
       }
       ctx.strokeStyle=blueInk;ctx.lineWidth=.53;
-      ctx.globalAlpha=.35*ease(t,6.0,6.6)*(1-ease(t,12.05,13.05));
+      ctx.globalAlpha=.35*ease(t,6.0,6.6)*(1-ease(t,12.05,impact));
       ctx.stroke(wingPaths.blue);
     }
 
@@ -483,6 +601,7 @@ export function createLilium(ctx, lowQuality = false) {
     ctx.stroke(stamenLines);
     driftingPetals(ctx, t, f, trails);
     leadingStars(ctx, t, f, falling);
+    shock(ctx,t,f,lowQuality||detail>1);
     ctx.globalAlpha = 1;
   }
 
