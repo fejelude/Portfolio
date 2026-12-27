@@ -15,7 +15,7 @@
   pointer-events: none;
   mask-image: linear-gradient(transparent, #000 100px, #000 calc(100% - 180px), transparent);
 }
-.dw-city {
+.dw-field {
   position: sticky;
   top: 0;
   height: 100vh;
@@ -24,23 +24,6 @@
   isolation: isolate;
 }
 .dw-workshop[data-dw-enhanced] .dw-scenery { mask-image: none; }
-.dw-city-paint,.dw-city-still,.dw-city-canvas,.dw-city-vignette{
-  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
-}
-/* Dawn is the shared fallback and first WebGL phase. This lightweight sky
-   also covers the interval before the generated still has decoded. */
-.dw-city-paint{background:linear-gradient(180deg,#39465f 0%,#905c66 42%,#312b40 76%,#181b2a 100%)}
-.dw-city-still{background:center center/cover no-repeat url('../assets/digital-workshop/city-32026-wide.png?phase=dawn')}
-.dw-city-canvas{display:block;opacity:0}
-.dw-city-paint[data-city-ready] .dw-city-canvas{opacity:1}
-.dw-city-paint[data-city-ready] .dw-city-still{visibility:hidden;background-image:none}
-.dw-city-vignette{
-  background:linear-gradient(90deg,#080b1620,transparent 38%,transparent 76%,#080b1629),
-    linear-gradient(180deg,transparent 43%,#080b1630 70%,#080b1680);
-}
-@media(max-aspect-ratio:4/5){
-  .dw-city-still{background-image:url('../assets/digital-workshop/city-32026-portrait.png?phase=dawn')}
-}
 .dw-content { position: relative; width: min(92%,1116px); }
 .dw-entrance {
   display: grid;
@@ -71,17 +54,6 @@
   font-size: clamp(1rem,1.8vw,1.21rem);
   line-height: 1.55;
   text-shadow: 0 2px 12px #040816, 0 2px 3px #040816;
-}
-.dw-motion {
-  margin-top: 16px;
-  min-height: 42px;
-  padding: 7px 12px;
-  border: 1px solid #7091ac;
-  border-radius: 5px;
-  color: #e9f7ff;
-  background: #0b1929ee;
-  font: inherit;
-  cursor: pointer;
 }
 .dw-exhibits { display: grid; gap: clamp(44px,9vw,120px); }
 .dw-exhibit {
@@ -174,7 +146,7 @@
   border-color: var(--dw-accent);
   background: #253652;
 }
-.dw-choices button:active, .dw-motion:active { translate: 0 1px; }
+.dw-choices button:active { translate: 0 1px; }
 .dw-choices button:disabled { cursor: default; }
 .dw-choices img { width: 19px; height: 19px; object-fit: contain; flex: none; }
 .dw-experiment-mark {
@@ -182,8 +154,7 @@
   background: var(--dw-accent);
   clip-path: polygon(0 0,65% 0,100% 35%,100% 100%,35% 100%,0 65%);
 }
-.dw-choices button:focus-visible,.dw-motion:focus-visible { outline: 2px solid var(--dw-accent,#82eaff); outline-offset: 3px; }
-.dw-motion[hidden], .dw-stage canvas[hidden] { display:none; }
+.dw-choices button:focus-visible { outline: 2px solid var(--dw-accent,#82eaff); outline-offset: 3px; }
 @media (max-width: 650px) {
   .dw-content { width: min(91%, 540px); }
   .dw-entrance { min-height: clamp(380px,70svh,600px); padding-bottom: 49px; }
@@ -215,10 +186,6 @@
 /* Hand-built instrument bezels. Product marks remain separate, unanimated references. */
 .dw-entrance-line{display:flex;align-items:center;gap:9px;min-height:44px;margin-bottom:9px}
 .dw-entrance-line .dw-kicker{margin:0}
-.dw-motion{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;margin:0;border:0;border-radius:0;color:#a5c9dc;background:transparent;flex:none;touch-action:manipulation}
-.dw-motion:hover,.dw-motion[aria-pressed="true"]{color:#fff1d7;background:#15233d}
-.dw-motion .dw-motion-play,.dw-motion[aria-pressed="true"] .dw-motion-pause{display:none}
-.dw-motion[aria-pressed="true"] .dw-motion-play{display:block}
 .dw-exhibit{border-radius:0;border-inline-start-width:1px;background:linear-gradient(122deg,#101b2bf2,#121729ed);box-shadow:inset 0 0 0 3px #101727,0 18px 38px #03081935}
 .dw-exhibit::before,.dw-exhibit::after{content:"";position:absolute;width:18px;height:18px;pointer-events:none;border-color:var(--dw-accent);border-style:solid}
 .dw-exhibit::before{left:3px;top:3px;border-width:2px 0 0 2px}
@@ -239,7 +206,7 @@
 .dw-choice-art{width:36px;height:36px;display:block;pointer-events:none;image-rendering:pixelated;flex:none}
 .dw-choices button:has(.dw-reference-mark){grid-template-columns:36px minmax(0,1fr) 18px}
 .dw-choices img.dw-reference-mark{width:16px;height:16px;object-fit:contain;justify-self:center;margin:0;opacity:1;pointer-events:none}
-.dw-choices button:focus-visible,.dw-motion:focus-visible{outline:2px solid var(--dw-identity,var(--dw-cyan));outline-offset:3px;z-index:2}
+.dw-choices button:focus-visible{outline:2px solid var(--dw-identity,var(--dw-cyan));outline-offset:3px;z-index:2}
 .dw-choices button:active{translate:0 1px;box-shadow:inset 0 2px #070e1c}
 .dw-credit{margin:-12px 0 0;padding-top:8px;border-top:1px solid #3c4c65;color:#aebbd0;font-size:.76rem}
 .dw-icon-move,.dw-spark{transform-box:view-box;transform-origin:50% 50%}
@@ -269,12 +236,12 @@
  .dw-choice-art{width:32px;height:32px}
 }
 @media(max-width:360px){.dw-choices button{font-size:.69rem;gap:4px;padding-inline:4px;grid-template-columns:28px minmax(0,1fr)}.dw-choices button:has(.dw-reference-mark){grid-template-columns:28px minmax(0,1fr)}.dw-choice-art{width:28px;height:28px}}
-@media(prefers-reduced-motion:reduce){.dw-choices button,.dw-motion{transition:none}.dw-choices button:active,.dw-motion:active{translate:none}}
+@media(prefers-reduced-motion:reduce){.dw-choices button{transition:none}.dw-choices button:active{translate:none}}
 
 /* Living Metropolis: retain the accessible motion toggle beside the heading. */
 .dw-entrance .dw-entrance-line{align-items:center;gap:10px;max-width:100%;margin:0;min-height:0}
 .dw-entrance .dw-entrance-line h2{max-width:16ch;font-size:clamp(3rem,6.4vw,6.4rem);line-height:.98;color:#edf7fb;text-shadow:0 2px 4px #060b15,0 3px 20px #060b15,0 0 45px #060b15}
-.dw-entrance .dw-motion{align-self:flex-end;color:#e0f5ff;background:#0a1525b3;box-shadow:0 2px 10px #060b1566}
+
 .dw-entrance .dw-intro{text-shadow:0 2px 3px #040816,0 0 12px #040816,0 0 24px #040816}
 @media(max-width:650px){.dw-entrance .dw-entrance-line{gap:4px}.dw-entrance .dw-entrance-line h2{font-size:clamp(2.65rem,10.8vw,4.3rem);max-width:12ch}}
 
@@ -311,3 +278,47 @@
 .dw-lang-inspect pre{max-width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#091222;border:1px solid #34435c;color:#e1e9f6;font:400 .83rem/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
 @media(max-width:850px){.dw-lang-workspace{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dw-lang-sidebar{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;padding:8px;border-right:0;border-bottom:1px solid #34435c}.dw-lang-sidebar span:last-child{display:none}}
 @media(max-width:600px){#dw-languages .dw-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.dw-lang-workspace{grid-template-columns:minmax(0,1fr)}.dw-lang-editor{border-right:0}.dw-lang-code{font-size:.75rem;height:11.1rem}.dw-lang-top,.dw-lang-status,.dw-lang-tab{font-size:.7rem}.dw-lang-top span:last-child,.dw-lang-status span:last-child{font-size:.61rem}.dw-lang-output{border-top:1px solid #34435c}.dw-lang-sidebar{gap:6px}.dw-lang-sidebar span{font-size:.64rem}}
+
+.dw-ground{
+ position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse at 75% 46%,#21577852,transparent 47%),
+   radial-gradient(ellipse at 12% 68%,#48317940,transparent 45%);
+}
+.dw-ground::before{
+ content:'';position:absolute;inset:0;
+ background:repeating-linear-gradient(26deg,#a4dcff18 0 1px,transparent 1px 44px),
+            repeating-linear-gradient(-26deg,#a4dcff18 0 1px,transparent 1px 44px);
+ mask-image:radial-gradient(ellipse 55% 58% at 77% 48%,black,transparent)
+}
+.dw-workshop .dw-entrance{
+ grid-template-columns:1fr 1fr;align-items:center;align-content:center;gap:2%;
+ min-height:clamp(470px,70svh,710px);padding:clamp(94px,9vw,142px) 0 44px
+}
+.dw-entrance .dw-overview{min-width:0}
+.dw-entrance .dw-entrance-line h2{max-width:10ch;font-size:clamp(3.45rem,6.25vw,6.2rem);line-height:.96;text-shadow:none;color:#f3f6ff;letter-spacing:-.066em}
+.dw-entrance .dw-entrance-line h2 span{display:block;color:#9addff}
+.dw-entrance .dw-intro{max-width:40ch;text-shadow:none;color:#ced9eb;line-height:1.62;font-size:clamp(1rem,1.4vw,1.16rem)}
+.dw-board{
+ position:relative;display:block;width:100%;aspect-ratio:1/.84;border:0;padding:0;margin:0;background:transparent;
+ touch-action:pan-y;cursor:grab;border-radius:24px;isolation:isolate;color:#bfe5fc;
+}
+.dw-board[hidden]{display:none}
+.dw-board:focus-visible{outline:2px solid #a6ecff;outline-offset:4px}
+.dw-board:active{cursor:grabbing}
+.dw-board canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dw-board::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse closest-side,#467ca999,transparent);z-index:-1}
+.dw-board span{position:absolute;bottom:0;right:6%;font:600 11px/1.5 monospace;letter-spacing:.12em;text-transform:uppercase}
+.dw-board span::after{content:" + Assemble"}
+.dw-board[aria-pressed=true] span::after{content:" − Separate"}
+.dw-exhibits .dw-exhibit{border-radius:20px;overflow:hidden;box-shadow:0 18px 80px #0208153b,inset 0 1px #a8d7ff12;background:linear-gradient(120deg,#111e31f5,#141329e8);border-color:#a8d4ff36}
+.dw-exhibits .dw-exhibit:is(:hover,:focus-within){border-color:color-mix(in srgb,var(--dw-accent) 64%,transparent)}
+.dw-exhibit::before,.dw-exhibit::after{display:none}
+.dw-exhibits .dw-display{border-radius:11px;overflow:hidden}
+@media(max-width:720px){
+ .dw-workshop .dw-entrance{grid-template-columns:1fr;gap:6px;min-height:0;padding:88px 0 36px}
+ .dw-entrance .dw-entrance-line h2{font-size:clamp(48px,11.7vw,68px)}
+ .dw-entrance .dw-intro{margin-top:16px}
+ .dw-board{max-width:390px;justify-self:center}
+ .dw-ground::before{mask-image:radial-gradient(ellipse 83% 43% at 50% 66%,black,transparent)}
+}
+@media(prefers-reduced-motion:reduce){.dw-exhibits .dw-exhibit{transition:none}}

@@ -54,7 +54,7 @@ const server=createServer(async(req,res)=>{
      assert.equal(await section.locator('.rc-play-link').count(),2);
      assert.equal(await section.locator('.rc-image-frame img').first().evaluate(el=>getComputedStyle(el).objectFit),'contain');
      assert.ok(await section.locator('.rc-image-frame img').first().evaluate(el=>parseFloat(getComputedStyle(el).borderTopLeftRadius)>0));
-     if(mode==='reduced'||mode==='no-js'){assert.equal(await section.locator('[data-animate]').count(),0);assert.equal(await section.locator('.rc-motion-toggle').isDisabled(),true);assert.equal(await section.locator('.rc-motion-toggle').isVisible(),true);assert.equal(await page.locator('body').getAttribute('data-rc-scene'),null);}
+     if(mode==='reduced'||mode==='no-js'){assert.equal(await section.locator('[data-animate]').count(),0);assert.equal(await section.locator('.rc-motion-toggle').count(),0);assert.equal(await section.locator('.rc-emblem').isVisible(),true);assert.equal(await page.locator('body').getAttribute('data-rc-scene'),null);}
      else{
       for(const [name,selector] of [['rc-garage','.rc-car'],['rc-build','.rc-house-upper']]){
        const icon=section.locator('.'+name+' .rc-motif');
@@ -76,12 +76,12 @@ const server=createServer(async(req,res)=>{
        });
        assert.notEqual(frames.first,frames.finished);assert.equal(frames.first,frames.repeat);
       }
-      const toggle=section.locator('.rc-motion-toggle');await toggle.click();
-      assert.equal(await toggle.getAttribute('aria-pressed'),'true');
-      await logo.scrollIntoViewIfNeeded();assert.equal(await logo.locator('.rc-roblox-logo-body').evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await page.waitForFunction(()=>!document.querySelector('#roblox-creations [data-animate]'));
+      await logo.scrollIntoViewIfNeeded();assert.equal(await logo.locator('.rc-roblox-logo-body').evaluate(el=>getComputedStyle(el).animationName),'none');
       const first=section.locator('.rc-garage .rc-motif');await first.scrollIntoViewIfNeeded();
-      assert.equal(await first.locator('.rc-car').evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
-      await toggle.click();assert.equal(await toggle.getAttribute('aria-pressed'),'false');
+      assert.equal(await first.locator('.rc-car').evaluate(el=>getComputedStyle(el).animationName),'none');
+      await page.emulateMedia({reducedMotion:'no-preference'});
       await logo.scrollIntoViewIfNeeded();await page.waitForFunction(()=>getComputedStyle(document.querySelector('.rc-roblox-logo-body')).animationPlayState==='running');
      }
      if(mode==='normal'){

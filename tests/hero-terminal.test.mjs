@@ -31,10 +31,10 @@ test('terminal lifecycle pauses and restores correctly',()=>{
   mountTerminal(button,doc,win);
   assert.equal(timers.size,0);observer([{isIntersecting:true}]);assert.equal(timers.size,1);
   now=2000;const [id,task]=[...timers][0];timers.delete(id);task.fn();assert.equal(classes.has('is-glitching'),true);assert.equal(timers.size,1);
-  button.events.click();assert.equal(timers.size,0);assert.equal(button['aria-pressed'],'true');
-  button.events.click();assert.equal(timers.size,1);doc.hidden=true;doc.events.visibilitychange();assert.equal(timers.size,0);
+  assert.equal(button.events.click,undefined);
+  assert.equal(timers.size,1);doc.hidden=true;doc.events.visibilitychange();assert.equal(timers.size,0);
   doc.hidden=false;doc.events.visibilitychange();assert.equal(timers.size,1);observer([{isIntersecting:false}]);assert.equal(timers.size,0);
-  observer([{isIntersecting:true}]);motion.matches=true;motion.events.change();assert.equal(timers.size,0);assert.equal(output.textContent,'ITSMEFEJE.EXE');assert.equal(button.disabled,true);
+  observer([{isIntersecting:true}]);motion.matches=true;motion.events.change();assert.equal(timers.size,0);assert.equal(output.textContent,'ITSMEFEJE.EXE');
   motion.matches=false;motion.events.change();assert.equal(timers.size,1);
   win.events.pagehide({persisted:true});assert.equal(timers.size,0);win.events.pageshow();assert.equal(timers.size,1);
   win.events.pagehide({persisted:false});assert.equal(timers.size,0);

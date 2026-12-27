@@ -18,3 +18,8 @@ body.feje-world-home[data-home-atmosphere] #services .svc-aura{display:none}
 body.feje-world-home[data-home-atmosphere] #contact{background-image:none}
 /* Canvas defaults in style.css otherwise make descendants pointer-active. */
 .feje-world-home :is(.daedalus-scroll-sky,.sofra-sakura-sky) canvas{pointer-events:none}
+
+body.feje-world-home{isolation:isolate}
+.feje-world-home #chapter-art{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none;mask-image:linear-gradient(90deg,#000 0%,#0008 20%,#0002 42%,#0002 58%,#0008 80%,#000)}
+.feje-world-home #chapter-art[hidden]{display:none}
+@media(max-width:740px){.feje-world-home #chapter-art{opacity:.68}}

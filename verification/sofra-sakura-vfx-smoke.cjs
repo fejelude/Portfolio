@@ -49,9 +49,9 @@ async function verify(browser,url,engine,mobile){
    pixels:[...e.querySelectorAll('canvas')].reduce((n,c)=>n+c.width*c.height,0)
   }));
   assert.equal(stage.aria,'true');assert.equal(stage.pointer,'none');assert.ok(stage.pixels<=1150004);
-  assert.equal(await card.locator('h2').innerText(),'The Best Free\nDiscord Bot.');
-  assert.equal(await card.getByRole('status').count(),1);
-  const link=card.locator('a[href="/sofra/about"]');await link.scrollIntoViewIfNeeded();
+  assert.match(await card.locator('h2').innerText(),/Meet\s+Sofra\./);
+  assert.match(await card.locator('.sf-mini-status').innerText(),/Private for now.*2 servers/);
+  const link=card.locator('.sofra-feature-primary');await link.scrollIntoViewIfNeeded();
   assert.ok(await link.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}));
   await position('#sofra-project','top',.20);await waitStrength(.85,1);
   const still=await digest();await page.waitForTimeout(350);assert.equal(await digest(),still);

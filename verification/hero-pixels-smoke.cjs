@@ -62,12 +62,9 @@ const server=createServer(async(req,res)=>{
           assert.ok(await terminal.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.closest('.hero-content').getBoundingClientRect();return a.left>=b.left-1&&a.right<=b.right+1&&el.scrollWidth<=el.clientWidth+1;}));
           if(mode==='normal'){
             await page.waitForFunction(()=>document.querySelector('#hero-terminal').classList.contains('is-running'));
-            await terminal.click();assert.equal(await terminal.getAttribute('aria-pressed'),'true');
-            const text=await terminal.locator('[data-terminal-text]').textContent();
-            await page.waitForTimeout(150);assert.equal(await terminal.locator('[data-terminal-text]').textContent(),text);
-            await terminal.click();assert.equal(await terminal.getAttribute('aria-pressed'),'false');
+            assert.equal(await terminal.getAttribute('aria-hidden'),'true');
           }else{
-            assert.equal(await terminal.isDisabled(),true);
+            assert.equal(await terminal.getAttribute('aria-pressed'),null);
             assert.equal(await terminal.locator('[data-terminal-text]').textContent(),'ITSMEFEJE.EXE');
             assert.equal(await terminal.locator('.hero-terminal-cursor').evaluate(el=>getComputedStyle(el).animationName),'none');
           }
@@ -75,7 +72,7 @@ const server=createServer(async(req,res)=>{
           assert.equal(await sprite.locator('[data-pixel-scene]').count(),6);
           assert.equal(await sprite.isVisible(),true);
           const bounds=await row.evaluate(el=>{
-            const b=el.getBoundingClientRect(),a=el.querySelector('button').getBoundingClientRect(),h=el.querySelector('h1').getBoundingClientRect();
+            const b=el.getBoundingClientRect(),a=el.querySelector('#feje-pixel-companion').getBoundingClientRect(),h=el.querySelector('h1').getBoundingClientRect();
             const text=Array.from(el.querySelectorAll('h1 .blur-text')).map(s=>{const r=document.createRange();r.selectNodeContents(s);const box=r.getBoundingClientRect();return box.bottom>a.top && box.top<a.bottom ? box.right : 0;});
             return {rowLeft:b.left,rowRight:b.right,artLeft:a.left,artRight:a.right,artWidth:a.width,headingRight:h.right,textRight:Math.max(...text),docWidth:document.documentElement.scrollWidth,viewport:innerWidth};
           });
@@ -84,13 +81,12 @@ const server=createServer(async(req,res)=>{
           assert.ok(bounds.artRight<=bounds.rowRight+1&&bounds.rowRight<=width+1,JSON.stringify(bounds));
           if(mode==='normal'){
             await page.waitForFunction(()=>document.querySelector('#feje-pixel-companion').classList.contains('is-running'));
-            assert.equal(await sprite.isEnabled(),true);
+            assert.equal(await sprite.getAttribute('aria-hidden'),'true');
             const duration=await sprite.locator('.feje-pixel-developer').evaluate(el=>getComputedStyle(el).animationDuration);
             assert.equal(duration,'12s');
             // Seek the real CSS animations to the center of every slot, then
             // verify one dominant scene and a crossfade near a boundary.
-            await sprite.click();
-            assert.equal(await sprite.getAttribute('aria-pressed'),'true');
+            await sprite.evaluate(el=>el.getAnimations({subtree:true}).forEach(a=>a.pause()));
             const sequence=await sprite.evaluate(el=>{
               const scenes=[...el.querySelectorAll('[data-pixel-scene]')];
               const animations=scenes.map(s=>s.getAnimations()[0]);
@@ -111,18 +107,17 @@ const server=createServer(async(req,res)=>{
             assert.ok(sequence.crossing[0]>.05&&sequence.crossing[0]<.95&&sequence.crossing[1]>.05&&sequence.crossing[1]<.95,JSON.stringify(sequence));
             assert.ok(sequence.wrapCrossing[5]>.05&&sequence.wrapCrossing[5]<.95&&sequence.wrapCrossing[0]>.05&&sequence.wrapCrossing[0]<.95,JSON.stringify(sequence));
             assert.ok(sequence.wrap[0]>.99);
-            assert.equal(await sprite.locator('.feje-pixel-developer').evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
+            assert.equal(await sprite.locator('.feje-pixel-developer').evaluate(el=>el.getAnimations()[0].playState),'paused');
             if(width===390||width===1440){
               for(let i=0;i<6;i++){
                 await sprite.evaluate((el,slot)=>{for(const s of el.querySelectorAll('[data-pixel-scene]'))s.getAnimations()[0].currentTime=slot*2000+1000;},i);
                 await row.screenshot({path:path.join(out,'hero-pixels-'+name+'-'+width+'-scene-'+i+'.png')});
               }
             }
-            await sprite.focus();await page.keyboard.press('Space');
-            assert.equal(await sprite.getAttribute('aria-pressed'),'false');
+            await sprite.evaluate(el=>el.getAnimations({subtree:true}).forEach(a=>a.play()));
             assert.equal(await sprite.locator('.feje-pixel-developer').evaluate(el=>getComputedStyle(el).animationPlayState),'running');
           }else{
-            assert.equal(await sprite.isEnabled(),false);
+            assert.equal(await sprite.getAttribute('aria-hidden'),'true');
             assert.equal(await sprite.locator('.feje-pixel-developer').evaluate(el=>getComputedStyle(el).opacity),'1');
             assert.equal(await sprite.locator('.feje-pixel-cat').evaluate(el=>getComputedStyle(el).opacity),'0');
             assert.equal(await sprite.locator('.feje-pixel-developer').evaluate(el=>getComputedStyle(el).animationName),'none');

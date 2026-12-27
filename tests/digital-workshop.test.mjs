@@ -12,7 +12,7 @@ test('the workshop preserves its anchor, position and the three approved sequenc
   const section=html.match(/<section id="learning"[\s\S]+?<\/section>/)[0];
   assert.ok(html.indexOf('id="services"')<html.indexOf(section));
   assert.ok(html.indexOf(section)<html.indexOf('id="goals"'));
-  assert.match(section,/What I Build With\./);
+  assert.match(section.replace(/<[^>]+>/g,""),/What I Build With\./);
   assert.doesNotMatch(section,/Current Curriculum|About LuaU|UI Architecture/);
   assert.equal([...section.matchAll(/<article\b/g)].length,4);
   const expected=[
@@ -116,15 +116,18 @@ test('portrait has its own perspective and city quality limits backing buffers',
   }
   assert.deepEqual([0,50,100,150,200,400].map(n=>chapterProgress(n,[50,100,200,400])),[0,0,1,1.5,2,3]);
 });
-test('only a real canvas and generated stills replace the old scenery',()=>{
-  const html=read('index.html'),scenery=html.slice(html.indexOf('<div class="dw-scenery"'),html.indexOf('<div class="container dw-content"'));
-  assert.match(scenery,/class="dw-city-canvas"/);
-  assert.doesNotMatch(scenery,/dw-flight|dw-skyline|city-wide\.webp|city-portrait\.webp/);
-  for(const n of ['wide','portrait']){
-    const p='assets/digital-workshop/city-32026-'+n+'.png';
-    assert.ok(statSync(new URL('../'+p,import.meta.url)).size>1000);
-    assert.match(read('css/digital-workshop.css'),new RegExp('city-32026-'+n+'\\.png'));
-  }
+import {layers} from '../js/chapter-art.mjs';
+test('chapter art crossfades throughout each boundary',()=>{
+ const anchors=[0,110,220].map(start=>({start,range:40}));
+ for(const y of [110,220]){
+  const weights=[-40,-1,0,1,40].map(d=>layers(y+d,anchors).find(([a])=>a.start===y)?.[1]||0);
+  assert.deepEqual(weights.slice(0,5).filter((_,i)=>i%2===0),[0,.5,1]);
+  assert.ok(weights[1]>.47&&weights[1]<.5&&weights[3]>.5&&weights[3]<.53);
+ }
+});
+test('a projected board replaces city imagery and renderer',()=>{
+ assert.match(read('index.html'),/class="dw-board"/);
+ for(const file of ['index.html','js/digital-workshop.mjs','css/digital-workshop.css'])assert.doesNotMatch(read(file),/digital-workshop-city|dw-city-canvas|city-32026/);
 });
 
 
@@ -137,13 +140,13 @@ test('all twenty-four choices have unique original decorative artwork and unchan
  assert.ok(shapes.every(s=>s.includes('aria-hidden="true"')&&s.includes('viewBox="0 0 36 36"')));
  assert.doesNotMatch(section,/dw-experiment-mark|marks\/vscode\.png|>Pause workshop motion</);
  assert.match(section,/Random Experiments/);
- assert.match(section,/aria-label="Pause workshop motion"/);
+ assert.doesNotMatch(section,/aria-label="Pause workshop motion"/);
  assert.match(section,/not sponsored by or affiliated with Unity Technologies/);
  assert.match(section,/I like making random stuff and figuring out how things work/);
  const css=read('css/digital-workshop.css'),js=read('js/digital-workshop.mjs');
  assert.match(css,/data-dw-running\].*data-dw-active\].*aria-pressed="true"/);
  assert.match(css,/prefers-reduced-motion:no-preference/);
- assert.match(js,/motion\.title=paused/);
+ assert.match(js,/prefers-reduced-motion/);
 });
 test('refinement reduces low and balanced triangle budgets while preserving real geometry',()=>{
  assert.ok(buildCity(0).length/30<27000);

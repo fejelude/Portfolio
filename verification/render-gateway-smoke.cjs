@@ -62,9 +62,10 @@ async function run(browser,engine,profileName,profile,host,baseline){
  }else{await page.waitForTimeout(600);assert.equal((await snapshot(page)).revealed,false);}
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal overflow');
  await shot('gateway');result.stationary=await metrics(page);
- await position(page,'#render-gateway .render-motion');await page.locator('#render-gateway .render-motion').click();
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.waitForFunction(()=>document.querySelector('[data-render-video]').paused);
  assert.equal((await snapshot(page)).paused,true);assert.equal(await page.locator('#render-gateway').getAttribute('data-render-active'),null);
- await page.locator('#render-gateway .render-motion').click();
+ await page.emulateMedia({reducedMotion:'no-preference'});
  // Record continuous natural scroll in both directions at the three chapters.
  for(const reverse of [false,true]){
  const selectors=reverse?['#sofra-project','#tourbillon']:['#tourbillon','#sofra-project'];

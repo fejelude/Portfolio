@@ -30,7 +30,7 @@
   color: inherit;
   box-shadow: none;
   appearance: none;
-  cursor: pointer;
+  cursor: default;
   line-height: 0;
   -webkit-tap-highlight-color: transparent;
 }

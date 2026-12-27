@@ -6,7 +6,7 @@
 }
 
 [data-living-desktop] :is(.feje-title-row, .desktop-nav-item, .ix-cta, .ft-top,
-  .sofra-feature-mascot, .profile-header, .method-card, .iw-art-stage, .iw-progress) {
+  .sf-mini, .profile-header, .method-card, .iw-art-stage, .iw-progress) {
   position: relative;
 }
 
@@ -60,7 +60,6 @@
 }
 
 [data-living-desktop] .feje-pixel-art,
-[data-living-desktop] .sofra-kitty {
   transition: transform 270ms var(--living-ease);
 }
 
@@ -182,7 +181,7 @@
 
 .living-decoration[data-living-effect="petals"][data-lit]::before { transform: translate(34px, -24px); }
 .living-decoration[data-living-effect="petals"][data-lit]::after { transform: translate(-26px, 2px); }
-[data-living-mouse] .sofra-feature-mascot:has([data-lit]) .sofra-kitty { transform: translateY(-4px); }
+[data-living-mouse] .sf-mini:has([data-lit]) .sofra-kitty { transform: translateY(-4px); }
 
 .living-decoration[data-living-effect="motto"] { --light: #eda2c5; --beam-width: 110px; --beam-height: 1px; }
 .living-decoration[data-living-effect="motto"]::after {

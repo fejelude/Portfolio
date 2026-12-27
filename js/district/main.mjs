@@ -17,7 +17,6 @@ let nearby=false,visible=false,still=reduceMotion,suspended=false,driving=false,
 let time=0,yaw=.5,goalYaw=.5,drag=null,frame=0,last=0,needsSize=true;
 let quality=1,slow=0,previous='',hover=-1,pointer=null,opener=null;
 const isMoving=()=>driving && !paused;
-const pauseIcon=$('motion').firstElementChild;
 const abort=new AbortController();
 function on(el,event,fn,opts={}){
   el.addEventListener(event,fn,{...opts,signal:abort.signal});
@@ -29,16 +28,9 @@ function clear(){drag=null;held.clear();car.turn=null;}
 function resize(){needsSize=true;request();}
 function setHover(i){
   hover=i;
-  $('hint').textContent=i===-1?(limited?'Pick a block':'Drag to rotate'):STOPS[i].label+' ↗';
+  $('hint').hidden=i<0;
+  $('hint').textContent=i<0?'':STOPS[i].label+' ↗';
   canvas.style.cursor=i!==-1?'pointer':'';
-}
-function syncMotion(){
-  const button=$('motion');
-  button.setAttribute('aria-pressed',String(still));
-  button.setAttribute('aria-label',still?'Resume city animation':'Pause city animation');
-  if(!still && !button.querySelector('svg'))button.replaceChildren(pauseIcon);
-  if(still)button.textContent='▶';
-  request();
 }
 let street=!reduceMotion,boost=false,sampled=-1,stamp='',notice='',until=0;
 const chasing=()=>street&&!limited;
@@ -228,7 +220,6 @@ on(dialog,'cancel',e=>{e.preventDefault();close();});
 on(dialog,'close',()=>{if(!dialog.open)close();});
 on(play,'click',()=>open());
 on($('destinations'),'click',()=>open(true));
-on($('motion'),'click',()=>{still=!still;syncMotion();});
 on($('exit'),'click',close);
 on($('map'),'click',()=>showMenu('World map'));
 on($('resume'),'click',resume);
@@ -310,7 +301,7 @@ async function start(){
     }
   }catch{useMap();}
   play.hidden=false;$('strip').hidden=false;
-  syncMotion();resize();
+  resize();
 }
 const observer=new IntersectionObserver(([entry])=>{
   visible=entry.isIntersecting;
@@ -331,7 +322,7 @@ on(document,'visibilitychange',()=>{
   if(document.hidden){clear();if(isMoving())showMenu('Paused',false);stop();}
   else{start();request();}
 });
-on(motion,'change',e=>{reduceMotion=e.matches;still=reduceMotion;if(reduceMotion)street=false;syncMotion();});
+on(motion,'change',e=>{reduceMotion=e.matches;still=reduceMotion;if(reduceMotion)street=false;request();});
 on(window,'pageshow',()=>{suspended=false;start();resize();});
 on(window,'pagehide',e=>{
   suspended=true;clear();stop();

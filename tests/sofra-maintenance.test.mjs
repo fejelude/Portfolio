@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {mountMascot} from '../js/sofra-maintenance.mjs';
+import {conversation} from '../js/sofra-maintenance.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('maintenance takes over both public routes but preserves original files',()=>{
  const config=JSON.parse(read('vercel.json'));
@@ -20,39 +20,17 @@ test('maintenance takes over both public routes but preserves original files',()
  assert.match(read('SofraPanel.html'),/sofra-panel-core.js" defer/);
  assert.match(read('SofraMaintenance.html'),/name="robots" content="noindex, nofollow"/);
 });
-test('exact approved copy, native home link and independent pixel animation are present',()=>{
- const html=read('SofraMaintenance.html'),css=read('css/sofra-maintenance.css');
- assert.equal(html.match(/<h1[^>]*>(.*?)<\/h1>/s)[1].replace(/<br[^>]*>/g,'').trim(),'Sofra will be back soon.');
- assert.ok(html.includes('Unfortunately, Sofra is currently experiencing a problem and has been temporarily shut down because Feje is busy with other things right now. Hopefully, she will be back soon.'));
- assert.match(html,/class="sm-home" href="\/"/);
- assert.doesNotMatch(html,/\/api\/sofra|sofra-panel(?:-core)?\.js|<iframe|<video/);
- assert.match(html,/viewBox="0 0 66 62" shape-rendering="crispEdges"/);
- assert.match(css,/animation:sm-teardrop 1\.2s steps\(1,end\) infinite/);
- assert.match(css,/prefers-reduced-motion:no-preference/);
+test('Sofra profile and preview keep the private panel isolated',()=>{
+ const html=read('SofraMaintenance.html');
+ for(const name of ['Sofra#0986','TwinShift Studios','Itsmefeje Studios','avatar.webp','garden.webp'])assert.ok(html.includes(name),name);
+ assert.doesNotMatch(html+read('js/sofra-maintenance.mjs'),/api\/sofra|sofra-panel|fetch\(|<iframe|<video/);
+ assert.match(read('js/sofra-feature.mjs'),/prefers-reduced-motion/);
 });
-test('animation lifecycle respects visibility, manual pause, reduced motion and page suspension',()=>{
- const target=()=>({events:{},addEventListener(k,fn){this.events[k]=fn;}});
- const motion={...target(),matches:false},doc={...target(),hidden:false};
- let listener,disconnected=false;const classes=new Set();
- const mascot={...target(),classList:{toggle(k,v){v?classes.add(k):classes.delete(k);}},setAttribute(k,v){this[k]=v;}};
- const win={...target(),matchMedia:()=>motion,IntersectionObserver:class{constructor(cb){listener=cb;}observe(){}disconnect(){disconnected=true;}}};
- mountMascot(mascot,doc,win);assert.ok(!classes.has('is-running'));
- listener([{isIntersecting:true}]);assert.ok(classes.has('is-running'));
- mascot.events.click();assert.equal(mascot['aria-pressed'],'true');assert.ok(!classes.has('is-running'));
- mascot.events.click();assert.ok(classes.has('is-running'));
- doc.hidden=true;doc.events.visibilitychange();assert.ok(!classes.has('is-running'));
- doc.hidden=false;doc.events.visibilitychange();assert.ok(classes.has('is-running'));
- motion.matches=true;motion.events.change();assert.equal(mascot.disabled,true);assert.ok(!classes.has('is-enhanced'));
- motion.matches=false;motion.events.change();assert.ok(classes.has('is-running'));
- listener([{isIntersecting:false}]);assert.ok(!classes.has('is-running'));
- listener([{isIntersecting:true}]);win.events.pagehide({persisted:true});assert.ok(!classes.has('is-running'));
- win.events.pageshow();assert.ok(classes.has('is-running'));win.events.pagehide({persisted:false});assert.ok(disconnected);
-});
-
-test('offline status uses a round red indicator and a motion-aware pulse',()=>{
- const css=read('css/sofra-maintenance.css');
- const dot=css.match(/\.sm-status>span\{([^}]+)\}/)?.[1]||'';
- assert.match(dot,/width:8px;height:8px;background:#ff453a;border-radius:50%/);
- assert.match(css,/@media\(prefers-reduced-motion:no-preference\)\{\s*\.sm-content:has\(\.sm-mascot\.is-running\) \.sm-status>span\{animation:sm-status-breathe 1\.8s ease-in-out infinite\}/);
- assert.match(css,/@keyframes sm-status-breathe/);
+test('role preview routes locally and handles unknown roles',()=>{
+ for(const server of ['TwinShift Studios','Itsmefeje Studios']){
+  for(const [role,channel] of [['Builder','builds'],['Scripter','scripting'],['Artist','art'],['constructor','welcome'],[null,'welcome']]){
+   const [room,message]=conversation(server,role);
+   assert.equal(room,channel);assert.ok(message.includes(server));
+  }
+ }
 });

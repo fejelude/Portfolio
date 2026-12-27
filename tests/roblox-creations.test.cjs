@@ -40,14 +40,14 @@ test('Owner-supplied links, full screenshot proportions and continuous motion ar
     assert.match(entry,/width="360" height="(?:351|341)"/);
   }
   assert.doesNotMatch(section,/active players|live players|approval rating/i);
-  assert.match(section,/rc-motion-toggle/);
+  assert.match(section,/rc-emblem/);
   assert.match(read('css/roblox-creations.css').toString(),/animation:rc-car-roll 6s steps\(1,end\) infinite/);
   assert.match(read('css/roblox-creations.css').toString(),/animation:rc-build-upper 6s steps\(1,end\) infinite/);
   assert.match(read('css/roblox-creations.css').toString(),/prefers-reduced-motion:no-preference/);
 });
 
 test('Pixel Roblox brand artwork and title colors are scoped to the creations section',()=>{
-  assert.match(section,/<h2 id="roblox-creations-title"[^>]*>\s*<button class="rc-motion-toggle"[^>]*>\s*<svg class="rc-roblox-logo"[^>]*aria-hidden="true"[^>]*shape-rendering="crispEdges"/);
+  assert.match(section,/<h2 id="roblox-creations-title"[^>]*>\s*<span class="rc-emblem"[^>]*>\s*<svg class="rc-roblox-logo"[^>]*aria-hidden="true"[^>]*shape-rendering="crispEdges"/);
   assert.match(section,/<span id="rc-title-text">My Roblox Creations\.<\/span>/);
   assert.equal((html.match(/class="rc-roblox-logo"/g)||[]).length,1);
   const css=read('css/roblox-creations.css').toString();
@@ -77,10 +77,10 @@ test('Both game motifs use a real 54 by 42 pixel grid, not gradients or smooth v
   assert.match(css,/\.rc-entry\[data-animation-paused\] \.rc-motif \*\{animation-play-state:paused\}/);
 });
 
-test('chromatic showcase is scoped, motion-aware and uses the logo as its control',()=>{
+test('chromatic showcase is scoped, motion-aware and preserves the decorative logo',()=>{
  const css=read('css/roblox-creations.css').toString();
- assert.equal((section.match(/class="rc-motion-toggle"/g)||[]).length,1);
- assert.match(section,/class="rc-motion-toggle" type="button" disabled aria-pressed="false"/);
+ assert.equal((section.match(/class="rc-emblem"/g)||[]).length,1);
+ assert.doesNotMatch(section,/rc-motion-toggle/);
  assert.equal((section.match(/class="rc-particles"/g)||[]).length,4);
  assert.match(section,/class="rc-note-mark" viewBox="0 0 24 24" shape-rendering="crispEdges"/);
  for(const [scene,color] of [['intro','#20142f'],['garage','#301824'],['build','#112921'],['note','#21162f']]){

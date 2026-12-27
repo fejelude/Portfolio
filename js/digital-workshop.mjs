@@ -1,3 +1,4 @@
+import {mountBoard} from './workshop-board.mjs';
 import {STUDIES,drawStudy} from './digital-workshop-art.mjs';
 import {LANGUAGES,LANGUAGE_SECONDS,drawLanguage,updateLanguageEditor} from './digital-workshop-languages.mjs';
 
@@ -32,9 +33,8 @@ export function chapterProgress(line,anchors){
 
 export function mountWorkshop(section){
   const doc=section.ownerDocument,win=doc.defaultView;
-  const sky=section.querySelector('.dw-city');
-  const backdrop=sky.querySelector('.dw-city-paint');
-  const motion=section.querySelector('.dw-motion');
+  const sky=section.querySelector('.dw-field');
+  const backdrop=sky.querySelector('.dw-ground');
   const entrance=section.querySelector('.dw-entrance');
   const motionPreference=win.matchMedia('(prefers-reduced-motion: reduce)');
   const pointerPreference=win.matchMedia('(hover: hover) and (pointer: fine)');
@@ -46,10 +46,11 @@ export function mountWorkshop(section){
       key:el.dataset.dwExhibit,index:-1,seconds:0,manual:false};
   });
   const pointer={x:0,y:0},pan={x:0,y:0};
-  let visible=false,paused=false,departing=false,frame=0,previous=null,drawAt=-Infinity;
-  let budget=16.7,slowFor=0,fastFor=0,economy=false,lastScroll=-Infinity,maskValue='';
+  let visible=false,departing=false,frame=0,previous=null,drawAt=-Infinity;
+  let budget=16.7,slowFor=0,fastFor=0,economy=false,maskValue='';
   let scene=null,needsMeasure=true,intersection,resize;
-  let city=null,cityLoading=false,cityFailed=false,cityView=null,cityDirty=true;
+  let boardTime=0;
+  const board=mountBoard(section.querySelector('.dw-board'),signal,request);
   function draw(entry,index,time,resting){
     if(!entry.ctx&&entry.key!=='languages')return;
     if(entry.index!==index){
@@ -65,13 +66,7 @@ export function mountWorkshop(section){
     if(entry.ctx)entry.canvas.hidden=false;
   }
   function refreshMotion(){
-    motion.hidden=motionPreference.matches;
-    motion.setAttribute('aria-pressed',String(paused));
-    motion.title=paused?'Resume workshop motion':'Pause workshop motion';
-    previous=null;drawAt=-Infinity;
-    cityDirty=true;
-    if(motionPreference.matches){cityView=null;}
-    request();
+    previous=null;drawAt=-Infinity;request();
   }
   function measure(){
     const viewport=win.innerHeight;
@@ -92,10 +87,8 @@ export function mountWorkshop(section){
       const gap=Math.abs(anchors[i+1]-viewport*.53);
       if(gap<distance){nearest=entry;distance=gap;}
     }
-    const progress=chapterProgress(viewport*.53,anchors);
-    // Preserve the existing city domain [0,3].
-    const chapter=entries.some(e=>e.key==='languages')&&progress>2?2+(progress-2)*.5:progress;
-    scene={nearest,choiceNearest,top,viewport,width:box.width,height:box.height,chapter};
+    const header=entrance.getBoundingClientRect();
+    scene={nearest,choiceNearest,width:box.width,board:header.bottom>0&&header.top<viewport};
     const entry=Math.max(0,Math.round(top-box.top+100));
     const exit=Math.max(0,Math.round(box.bottom-bottom+180));
     // Mask only one viewport-sized layer near the boundaries. Middle scenes
@@ -111,7 +104,7 @@ export function mountWorkshop(section){
     for(const entry of entries)entry.el.removeAttribute('data-dw-active');
     if(frame)win.cancelAnimationFrame(frame);
     frame=0;previous=null;
-    delete section.dataset.dwRunning;city?.stop();
+    delete section.dataset.dwRunning;
   }
   function request(){
     if(!frame&&visible&&!doc.hidden&&!departing&&!signal.aborted)frame=win.requestAnimationFrame(tick);
@@ -121,14 +114,7 @@ export function mountWorkshop(section){
     frame=0;
     const measured=needsMeasure;
     if(measured)measure();
-    if(!city&&!cityLoading&&!cityFailed){
-      cityLoading=true;
-      import('./digital-workshop-city.mjs').then(({mountCity})=>{
-        if(signal.aborted)return;
-        city=mountCity(sky,win,()=>{cityDirty=true;invalidate();});cityDirty=true;request();
-      }).catch(error=>{cityFailed=true;console.warn('Workshop city module unavailable',error);});
-    }
-    const animate=!paused&&!motionPreference.matches;
+    const animate=!motionPreference.matches;
     const dt=previous===null?0:Math.min(.5,(now-previous)/1000);
     previous=now;
     const entry=scene.nearest;
@@ -146,22 +132,14 @@ export function mountWorkshop(section){
     }else{
       delete section.dataset.dwRunning;
     }
-    // City and foreground share the owning scheduler but retain independent paint budgets.
-    if(!cityView)cityView={chapter:scene.chapter,px:0,py:0,width:0,height:0};
-    if(animate){
-      pan.x=mix(pan.x,pointer.x*.095,.12);pan.y=mix(pan.y,pointer.y*.12,.12);
-      cityView.chapter=scene.chapter;cityView.px=pan.x;cityView.py=pan.y;
-    }
-    const resized=cityView.width!==scene.width||cityView.height!==scene.height;
-    cityView.width=scene.width;cityView.height=scene.height;
-    if(city&&(animate||cityDirty||resized)){
-      city.draw(now,{...cityView,scrolling:now-lastScroll<180},animate,budget,cityDirty||resized);cityDirty=false;
-    }
-    if(!animate)city?.stop();
     // Keep the foreground art sharp on any display. Constrain work by paint cadence.
     const interval=economy?58:scene.width<=650?39:32;
     if(!animate||now-drawAt>=interval){
       drawAt=now;
+      if(scene.board){
+        pan.x=mix(pan.x,pointer.x*.095,.16);pan.y=mix(pan.y,pointer.y*.12,.16);
+        board(Math.min(.09,(now-boardTime)*.001),pan,animate);boardTime=now;
+      }
       if(entry && (animate||entry.index<0||(entry.key==='languages'&&entry.lastTime!==LANGUAGE_SECONDS))){
         const count=entry.buttons.length;
         const language=entry.key==='languages',duration=language?LANGUAGE_SECONDS:STUDY_SECONDS;
@@ -183,7 +161,7 @@ export function mountWorkshop(section){
     if(language){
       draw(entry,0,LANGUAGE_SECONDS,true);
       const replay=entry.el.querySelector('[data-lang-replay]');replay.hidden=false;
-      replay.addEventListener('click',()=>{entry.manual=true;entry.seconds=0;entry.lastTime=-1;draw(entry,entry.index,0,paused||motionPreference.matches||!entry.ctx);request();},{signal});
+      replay.addEventListener('click',()=>{entry.manual=true;entry.seconds=0;entry.lastTime=-1;draw(entry,entry.index,0,motionPreference.matches||!entry.ctx);request();},{signal});
       const inspector=entry.el.querySelector('details');
       inspector.addEventListener('toggle',()=>{if(inspector.open){entry.manual=true;entry.seconds=LANGUAGE_SECONDS;entry.lastTime=-1;draw(entry,entry.index,LANGUAGE_SECONDS,true);}invalidate();},{signal});
     }
@@ -191,7 +169,7 @@ export function mountWorkshop(section){
       button.disabled=false;
       button.addEventListener('click',()=>{
         entry.manual=true;
-        const play=scene?.nearest===entry&&!paused&&!motionPreference.matches&&!!entry.ctx;
+        const play=scene?.nearest===entry&&!motionPreference.matches&&!!entry.ctx;
         entry.seconds=play ? (language?0:.3) : (language?LANGUAGE_SECONDS:3.2);
         entry.lastTime=-1;
         draw(entry,index,entry.seconds,!play);
@@ -200,7 +178,6 @@ export function mountWorkshop(section){
       },{signal});
     });
   }
-  motion.addEventListener('click',()=>{paused=!paused;refreshMotion();},{signal});
   if(win.IntersectionObserver){
     intersection=new win.IntersectionObserver(([entry])=>{
       visible=entry.isIntersecting;
@@ -220,7 +197,7 @@ export function mountWorkshop(section){
     pointer.y=(event.clientY/win.innerHeight-.5)*12;
   },{passive:true,signal});
   section.addEventListener('pointerleave',()=>{pointer.x=pointer.y=0;},{signal});
-  win.addEventListener('scroll',()=>{lastScroll=win.performance.now();invalidate();},{passive:true,signal});
+  win.addEventListener('scroll',()=>{invalidate();},{passive:true,signal});
   win.addEventListener('resize',invalidate,{passive:true,signal});
   win.visualViewport?.addEventListener('resize',invalidate,{passive:true,signal});
   doc.addEventListener('visibilitychange',()=>doc.hidden?stop():invalidate(),{signal});
@@ -231,7 +208,7 @@ export function mountWorkshop(section){
   win.addEventListener('pageshow',()=>{departing=false;invalidate();},{signal});
   motionPreference.addEventListener('change',refreshMotion,{signal});
   function dispose(){
-    life.abort();stop();intersection?.disconnect();resize?.disconnect();city?.dispose();
+    life.abort();stop();intersection?.disconnect();resize?.disconnect();
     delete section.dataset.dwEnhanced;
     backdrop.style.removeProperty('mask-image');
   }

@@ -10,7 +10,7 @@ const chapterTargets = [
   ['.ix-cta', 'constellation'],
   ['.ft-top', 'engraving'],
   ['.ft-stage', 'watch'],
-  ['.sofra-feature-mascot', 'petals'],
+  ['.sf-mini', 'petals'],
   ['.profile-header', 'motto'],
   ['.rc-garage .rc-image-frame', 'preview'],
   ['.rc-build .rc-image-frame', 'preview'],
@@ -66,10 +66,7 @@ async function desktop(browser, profile, engine, comprehensive = false) {
     await page.waitForFunction(() => document.querySelector('#collection-name').textContent === 'Bugatti Tourbillon');
     await page.locator('.ix-details summary').click();
     assert.equal(await page.locator('.ix-details').getAttribute('open'), '');
-    await page.locator('#sofra-feature-mascot').click();
-    assert.equal(await page.locator('#sofra-feature-mascot').getAttribute('aria-pressed'), 'true');
-    await page.locator('#sofra-feature-mascot').click();
-    assert.equal(await page.locator('#sofra-feature-mascot').getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.locator('.sf-mini').getAttribute('href'),'/sofra/about');
     await page.waitForFunction(() => [...document.querySelectorAll('.sofra-sakura-sky canvas')].some(
       canvas => !canvas.hidden && canvas.style.transform.startsWith('translate(')
     ));
@@ -116,7 +113,8 @@ async function desktop(browser, profile, engine, comprehensive = false) {
     await page.locator('body[data-living-desktop]').waitFor({ state: 'attached' });
     await react(page, '.iw-card .iw-art-stage', 'world');
     assert.equal(await page.locator('a[data-iw-card]').count(), 6);
-    await page.locator('#iw-motion').click();
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.waitForFunction(()=>document.body.hasAttribute('data-motion-paused'));
     assert.equal(await page.locator('body').getAttribute('data-motion-paused'), '');
     assert.equal(await page.locator('.living-decoration:visible').count(), 0);
     await page.locator('a[data-iw-card="room"]').click();

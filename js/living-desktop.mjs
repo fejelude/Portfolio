@@ -8,7 +8,7 @@ const surfaces = [
   ['.ix-cta', 'constellation', 'inside'],
   ['.ft-top', 'engraving', 'bottom'],
   ['.ft-stage[data-ft-mode="preview"]', 'watch', 'inside'],
-  ['.sofra-feature-mascot', 'petals', 'inside'],
+  ['.sf-mini', 'petals', 'inside'],
   ['.profile-header', 'motto', 'bottom'],
   ['.rc-image-frame', 'preview', 'inside'],
   ['.svc-row', 'workbench', 'bottom'],
@@ -90,8 +90,7 @@ export function mountLivingDesktop(doc = document, win = window) {
     if (!latest || doc.hidden || suspended) return rest();
     const { target, clientX, clientY } = latest;
     const host = target.closest?.(selectors);
-    if (!host?.isConnected || host.closest('[data-rc-paused]') ||
-      host.matches('.sofra-feature-mascot[aria-pressed="true"]')) {
+    if (!host?.isConnected || host.closest('[data-rc-paused]')) {
       latest = undefined;
       deactivate();
       return;

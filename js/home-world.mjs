@@ -37,7 +37,6 @@ if(stage){
     }
   }
   const showLaunch=(label='Explore my collectibles XD ↗')=>{launch.textContent=label;launch.hidden=false;};
-  const updateMotion=()=>{const b=$('world-motion');b.textContent=paused?'Resume motion':'Pause motion';b.setAttribute('aria-pressed',String(paused));};
   const setShowcase=value=>{showcase=Boolean(value)&&!motionQuery.matches;$('world-showcase').setAttribute('aria-pressed',String(showcase));};
   const updateCollection=()=>{
     const car=collectibleAt(selected),n=String(selected+1).padStart(2,'0');
@@ -125,7 +124,7 @@ if(stage){
       host.append(canvas);renderer=new api.TerminalRenderer(canvas,false,selected);
       current=api.copyView(api.STATIONS[active]);goal=api.copyView(current);
       renderer.draw(current,lights,time);
-      makeMarkers();updateMarkers();stage.dataset.state='live';launch.hidden=true;controls.hidden=false;instructions.hidden=false;updateMotion();select(active);
+      makeMarkers();updateMarkers();stage.dataset.state='live';launch.hidden=true;controls.hidden=false;instructions.hidden=false;select(active);
       if('ResizeObserver' in window){sizeObserver=new ResizeObserver(request);sizeObserver.observe(host);}
       sceneListen(canvas,'webglcontextlost',e=>{e.preventDefault();fallback('Oops, graphics stopped. Try again ↗');});
       sceneListen(canvas,'pointerdown',e=>{if(e.button!==0)return;setShowcase(false);drag={x:e.clientX,y:e.clientY,originX:e.clientX,originY:e.clientY,id:e.pointerId,moved:false};canvas.setPointerCapture?.(e.pointerId);});
@@ -160,18 +159,17 @@ if(stage){
   choiceButtons.forEach(b=>listen(b,'click',()=>changeCollectible(Number(b.dataset.collectibleChoice))));
   listen($('collection-prev'),'click',()=>changeCollectible(queued-1));
   listen($('collection-next'),'click',()=>changeCollectible(queued+1));
-  listen($('world-showcase'),'click',()=>{if(motionQuery.matches)return;if(showcase){setShowcase(false);return;}select('arrival');setShowcase(true);paused=false;updateMotion();request();});
+  listen($('world-showcase'),'click',()=>{if(motionQuery.matches)return;if(showcase){setShowcase(false);return;}select('arrival');setShowcase(true);paused=false;request();});
   $('world-showcase').disabled=motionQuery.matches;
   // Markers have equivalent keyboard-operable destination buttons.
   buttons.forEach(b=>listen(b,'click',()=>select(b.dataset.worldView)));
   listen($('world-lights'),'click',()=>{lights=!lights;$('world-lights').setAttribute('aria-pressed',String(lights));request();});
-  listen($('world-motion'),'click',()=>{paused=!paused;if(paused)setShowcase(false);updateMotion();request();});
   listen(launch,'click',start);
   listen(window,'resize',request);
   listen(document,'feje:drive',stop);
   if(district)listen(district,'close',request);
   listen(document,'visibilitychange',()=>{if(document.hidden)stop();else{warm();request();}});
-  listen(motionQuery,'change',e=>{paused=e.matches;if(paused)setShowcase(false);$('world-showcase').disabled=e.matches;updateMotion();warm();request();});
+  listen(motionQuery,'change',e=>{paused=e.matches;if(paused)setShowcase(false);$('world-showcase').disabled=e.matches;warm();request();});
   // The legacy smooth-scroll handler doesn't focus its destination; keep the
   // skip link useful for keyboard users without touching shared main.js.
   listen(document.querySelector('.skip-link'),'click',e=>{

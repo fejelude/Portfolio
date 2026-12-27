@@ -57,16 +57,7 @@ async function journey(browser,name,base,profile){
   }
   await stage(page,'sakura');assert.notEqual(await emblem.getAttribute('data-memory-scene'),'intro');
   await photograph(page,prefix+'-loop-restarted');
-  const toggle=page.locator('#garden-motion');
-  const audioState=()=>page.locator('#play').getAttribute('aria-label');
-  const beforeAudio=await audioState();
-  if(touch)await toggle.tap();else{await toggle.focus();await page.keyboard.press('Space');}
-  assert.equal(await toggle.getAttribute('aria-pressed'),'true');
-  const getFrozen=()=>page.evaluate(()=>({phase:document.querySelector('.emblem').dataset.memoryPhase,art:document.querySelector('#blossom').toDataURL(),grove:document.querySelector('#grove').toDataURL()}));
-  const frozen=await getFrozen();await page.waitForTimeout(900);assert.deepEqual(await getFrozen(),frozen);
-  assert.equal(await audioState(),beforeAudio);await photograph(page,prefix+'-paused');
-  if(touch)await toggle.tap();else await page.keyboard.press('Space');
-  assert.equal(await toggle.getAttribute('aria-pressed'),'false');assert.equal(await audioState(),beforeAudio);
+  assert.equal(await page.locator('#garden-motion').count(),0);
   if(touch){
    await page.setViewportSize({width:844,height:390});await page.waitForTimeout(250);
    assert.notEqual(await emblem.getAttribute('data-memory-scene'),'intro');await photograph(page,prefix+'-rotated');
@@ -79,16 +70,15 @@ async function journey(browser,name,base,profile){
   await page.waitForFunction(()=>!document.hidden&&!document.documentElement.hasAttribute('data-garden-paused'));
   console.log(prefix,'hidden-tab visibility exposed by browser:',hidden);
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches&&document.querySelector('#garden-motion').disabled&&document.documentElement.hasAttribute('data-garden-paused'),null,{polling:50,timeout:10000});
+  await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches&&document.documentElement.hasAttribute('data-garden-paused'),null,{polling:50,timeout:10000});
   await stage(page,'sakura');
-  assert.equal(await toggle.isDisabled(),true);assert.equal(await toggle.getAttribute('aria-pressed'),'true');
   const staticFrame=await page.locator('#blossom').evaluate(c=>c.toDataURL());
   await page.waitForTimeout(700);
   assert.equal(await page.locator('#blossom').evaluate(c=>c.toDataURL()),staticFrame);
   assert.equal(await page.locator('.garden-fleck').first().evaluate(e=>getComputedStyle(e).display),'none');
   assert.deepEqual(errors,[]);await photograph(page,prefix+'-reduced-motion');
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.waitForFunction(()=>!document.querySelector('#garden-motion').disabled&&!document.documentElement.hasAttribute('data-garden-paused'));
+  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-garden-paused'));
   console.log(prefix,'full story, loop, interactions, layout and reduced motion PASS');
  }finally{await ctx.close();if(video){await video.saveAs(path.join(out,prefix+'-full-sequence.webm'));await video.delete();}}
 }
@@ -102,7 +92,7 @@ async function shortProfile(browser,name,base,profile){
    await stage(page,reducedMotion==='reduce'?'sakura':'holding');
    await page.waitForTimeout(750);
    if(reducedMotion==='reduce'){
-    assert.equal(await page.locator('#garden-motion').isDisabled(),true);
+    assert.equal(await page.locator('#garden-motion').count(),0);
     assert.ok(await page.locator('html').getAttribute('data-garden-paused')!==null);
     assert.equal(await page.locator('.garden-fleck').first().evaluate(e=>getComputedStyle(e).display),'none');
    }

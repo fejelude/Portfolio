@@ -101,7 +101,7 @@ const server=createServer(async(req,res)=>{
         assert.equal(await updateDate.textContent(),SITE_LAST_UPDATED_LABEL);
         assert.equal(await updateDate.getAttribute('datetime'),SITE_LAST_UPDATED);
         assert.equal(await page.locator('#surprise-trigger').count(),1);
-        assert.equal(await page.locator('a[href="/sofra"]').count()>=1,true);
+        assert.equal(await page.locator('.sofra-feature-primary[href="/sofra/about"]').count()>=1,true);
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
         if(mode==='reduced')assert.equal(await page.locator('.brand-code-left').evaluate(el=>getComputedStyle(el).animationName),'none');
         assert.match(await page.locator('.world-view-label').textContent(),/FEJE'S COLLECTIBLES/);
@@ -178,7 +178,7 @@ const server=createServer(async(req,res)=>{
         if(state==='live'){
           const canvas=page.locator('#world-canvas-host canvas');
           await canvas.focus();await page.keyboard.press('ArrowLeft');
-          if(mode==='reduced')assert.equal(await page.locator('#world-motion').getAttribute('aria-pressed'),'true');
+          assert.equal(await page.locator('#world-motion').count(),0);
           await page.locator('[data-world-view="workshop"]').click();
           assert.equal(await page.locator('#world-status').textContent(),'03 / WORKSHOP');
           assert.equal(await page.locator('#world-destination').getAttribute('href'),'#learning');
@@ -187,7 +187,8 @@ const server=createServer(async(req,res)=>{
           await page.locator('[data-world-view="gallery"]').click();
           assert.equal(await page.locator('#world-destination').getAttribute('href'),'Gallery.html');
           await page.locator('[data-world-view="arrival"]').click();
-          if(await page.locator('#world-motion').getAttribute('aria-pressed')==='false')await page.locator('#world-motion').click();
+          await page.emulateMedia({reducedMotion:'reduce'});
+          await page.waitForFunction(()=>document.querySelector('#world-showcase').disabled);
           // A paused scene must switch immediately, with no extra canvas.
           const expected=['Aspark Owl','Bugatti Tourbillon','Koenigsegg Jesko Attack','Aston Martin Valkyrie','Lotus Evija','Ferrari F80','Pagani Utopia','McLaren W1','Rimac Nevera R','Czinger 21C'];
           const slots=name==='chromium'&&mode==='desktop'?[1,2,3,4,5,6,7,8,9,0]:[4,9,0];
@@ -206,11 +207,11 @@ const server=createServer(async(req,res)=>{
           assert.equal(await stage.getAttribute('data-collectible'),'0');
           if(mode==='reduced')assert.equal(await page.locator('#world-showcase').isDisabled(),true);
           else{
+            await page.emulateMedia({reducedMotion:'no-preference'});
             await page.locator('#world-showcase').click();assert.equal(await page.locator('#world-showcase').getAttribute('aria-pressed'),'true');
             await canvas.focus();await page.keyboard.press('ArrowLeft');assert.equal(await page.locator('#world-showcase').getAttribute('aria-pressed'),'false');
             await page.evaluate(()=>{document.querySelector('[data-collectible-choice="1"]').click();document.querySelector('[data-collectible-choice="7"]').click();});
             await page.waitForFunction(()=>document.querySelector('#world-stage').dataset.collectible==='7');
-            await page.locator('#world-motion').click();
             await page.locator('[data-collectible-choice="0"]').click();
           }
           // Paused movement still updates the camera; verify the actual context and visible frame.
