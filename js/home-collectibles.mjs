@@ -61,10 +61,17 @@ function sculptSkin(batch,profile,color,material,body=false){
  for(const side of [-1,1]){
   const surface=rows.map(([z,w,bottom,top])=>{
    const axle=Math.min(...axlePositions.map(position=>Math.abs(position-z)));
-   const opening=body&&axle<.477?Math.max(0,axleHeight+Math.sqrt(.477**2-axle**2)-bottom)*.98:0;
-   const shoulder=body?.14*Math.exp(-((axle/.54)**2)):0;
-   return contour.map(([,x,y])=>[side*(w+shoulder*.43)*x,bottom+(top-bottom)*y+opening*(1-y)**4
-    +shoulder*Math.sin(Math.PI*y)*x,z]);
+   // Widen the shoulder around each tire and crown the fender above its
+   // actual radius. The old folded sidewall let the tires pierce the hood.
+   const shoulder=body?Math.exp(-((axle/.55)**2)):0;
+   const arch=body&&axle<.51?axleHeight+Math.sqrt(.51**2-axle**2):bottom;
+   return contour.map(([,x,y])=>{
+     const outer=body&&x>.84?Math.min(1,(x-.84)*11):0;
+     const width=w*x+shoulder*(Math.max(0,1.39-w)*x+.11*outer);
+     const skin=bottom+(top-bottom)*y+shoulder*.19*x;
+     const lift=arch+.07*y+.016*(1-x);
+     return [side*width,body&&x>.58?Math.max(skin,lift):skin,z];
+   });
   });
   const normal=(i,j)=>{
    const along=sub(surface[Math.min(i+1,rows.length-1)][j],surface[Math.max(0,i-1)][j]);
@@ -166,8 +173,20 @@ export function buildCar(solid,lamps,index){
  const roof=c.cabin[5],cabin=[[-1.56,c.cabin[0],.74,.80],[-.79,c.cabin[1],.74,roof-.10],[.10,c.cabin[2],.72,roof],[.84,c.cabin[3],.70,roof-.23],[1.32,c.cabin[4],.68,.76]];
  sculptSkin(solid,profile,paint,9,true);sculptSkin(solid,cabin,glass,7);
  for(const s of [-1,1]){
-  box(s*1.015,.27,-.05,.16,.10,2.35,trim,7);box(s*.94,.83,.57,.26,.085,.28,paint,4);
-  for(const zz of axlePositions)buildWheel(solid,index,s,zz,paint);
+  box(s*1.015,.27,-.05,.16,.10,2.35,trim,7);
+  for(const zz of axlePositions){
+    const start=solid.data.length;
+    buildWheel(solid,index,s,zz,paint);
+    for(let i=start+9;i<solid.data.length;i+=10)solid.data[i]+=32;
+  }
+  // Cabin surround, belt line and swept splitter edges.
+  for(let j=0;j<cabin.length-1;j++){
+    const rail=([z,w,base,roof])=>[s*w*.86,base+.74*(roof-base),z];
+    beam(rail(cabin[j]),rail(cabin[j+1]),.027,paint,9);
+  }
+  const tip=c.widths.at(-1);
+  beam([s*tip*.82,.216,nose+.038],[s*(tip+.13),.23,nose-.48],.048,trim,13);
+  beam([s*.24,.25,nose+.036],[s*tip*.81,.25,nose+.036],.018,accent,10);
   const hood=profile[6];
   beam([s*c.cabin[4],.782,1.29],[s*hood[1]*.51,hood[3]+.008,hood[0]],.012,trim,13);
   // Slim sill, mirror with a reflective face, and brake duct trim.
@@ -191,7 +210,7 @@ export function buildCar(solid,lamps,index){
   if(index===3){beam([s*.91,.33,-1.84],[s*.78,.30,.72],.065,silver,4);box(s*.75,.35,-.83,.14,.13,1.25,trim,7);}
   lamps.beam([s*.95,.25,-.65],[s*.95,.25,.70],.018,accent,3);
  }
- box(0,.24,nose-.18,1.87,.075,.60,trim,13);box(0,.23,tail+.15,1.86,.09,.55,trim,13);
+ box(0,.232,nose-.18,c.widths.at(-1)*1.78,.047,.49,trim,13);box(0,.23,tail+.15,1.86,.09,.55,trim,13);
  for(let j=-3;j<=3;j++)box(j*.24,.26,tail+.06,.045,.19,.42,trim,13);
  const wing=(height,span,z,split=false)=>{
   // Swept airfoil with a rounded leading edge and an actual trailing lip.
@@ -266,7 +285,8 @@ export function buildEnvironment(solid,lamps,ambient,index,low){
  else for(let i=0;i<(low?25:57);i++){const x=(rng()-.5)*37,z=(rng()-.5)*37,y=1+rng()*14,size=index===1?.055:index===4?.09:.045,color=index===1?hex(0xc2eaff):index===2?hex(0xc68b62):index===3?hex(0x91d6ad):index===4?hex(0x6fd6dc):index===5?hex(0xe7a17a):index===6?hex(0xf4d49d):neon;ambient.box(x,y,z,size,size*(index===8?4:1),size,color,1);}
 }
 export function ambientOffset(index,t){
- if(index===0||index===7||index===9)return [Math.sin(t*.09)*21,7+Math.sin(t*.4)*.3,-18+Math.cos(t*.09)*5];
+ if(index===0)return [(t*4.5+28)%78-39,5,-14.2];
+ if(index===7||index===9)return [Math.sin(t*.09)*21,7+Math.sin(t*.4)*.3,-18+Math.cos(t*.09)*5];
  if(index===1||index===8)return [Math.sin(t*.47)*1.6,-1.8+Math.cos(t*.62)*1.8,Math.sin(t*.24)*1.4];
  if(index===4||index===5)return [Math.sin(t*.3)*.8,Math.sin(t*.48)*1.9,0];
  return [Math.sin(t*.43)*2,Math.sin(t*.25)*.7,Math.cos(t*.35)*1.2];

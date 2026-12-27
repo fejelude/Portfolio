@@ -40,6 +40,7 @@ on:
       - verification/sofra-feature-smoke.cjs
       - js/home-world*.mjs
       - js/home-collectibles.mjs
+      - js/garage-*.mjs
       - assets/home-world/**
       - tests/home-world.test.mjs
       - verification/home-world-smoke.cjs
