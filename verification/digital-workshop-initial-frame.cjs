@@ -76,7 +76,11 @@ async function run(browser,origin,label,profile,enhanced,slow=false){
   assert.ok(resumed.time>=frozen.time&&resumed.time-frozen.time<2,JSON.stringify({frozen:frozen.time,resumed:resumed.time}));
   assert.equal(await page.evaluate(()=>window.firstCityFrames.length),1);
   await shot('reentry');
-  await page.reload({waitUntil:'domcontentloaded'});await jump('#learning');await reveal();const refreshed=await first();
+  await page.reload({waitUntil:'load'});
+  // WebKit can restore the previous scroll position after DOMContentLoaded.
+  // Let pageshow and the first layout complete before re-entering the section.
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  await jump('#learning');await reveal();const refreshed=await first();
   if(enhanced){assert.equal(refreshed.time,0);assert.equal(refreshed.cycleTime,0);assert.equal(refreshed.frames,1);}
   await shot('refresh');await page.waitForTimeout(500);
   assert.deepEqual(errors,[]);

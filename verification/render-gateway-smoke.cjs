@@ -80,7 +80,7 @@ async function run(browser,engine,profileName,profile,host,baseline){
  assert.equal(await back.count(),1,'one directory return link, independent of city exercise links');
  await back.click();await page.waitForURL('**/#render-gateway');
  await page.emulateMedia({reducedMotion:'reduce'});await position(page,stage);
- await page.waitForFunction(()=>!document.querySelector('[data-render-stage]').hasAttribute('data-render-playing'));
+ await page.waitForFunction(()=>!document.querySelector('[data-render-stage]').hasAttribute('data-render-playing')&&document.querySelector('[data-render-video]').paused);
  assert.equal((await snapshot(page)).paused,true);await shot('reduced');
  result.errors=errors;
  // Existing homepage has independent integrations; surface, don't suppress errors.

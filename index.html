@@ -131,7 +131,7 @@
         <div class="fj-actions">
           <button class="fj-primary" type="button" id="fj-play" aria-haspopup="dialog" hidden>
             <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h8c3 0 4 2 5 6l1 5c.6 3.5-2.8 4.4-4.4 2.6L15 16H9l-2.6 2.6C4.8 20.4 1.4 19.5 2 16l1-5c1-4 2-6 5-6Z"/><path d="M6 10.6h4m-2-2v4m7.2-.8h.1m2-2.4h.1"/></svg>
-            Drive the city
+            Drive East Asia
           </button>
           <a class="fj-secondary" href="#garage">Explore work <span aria-hidden="true">↘</span></a>
         </div>
@@ -170,7 +170,7 @@
             </button>
             <span id="fj-hint">Drag to rotate</span>
             <span class="fj-divider"></span>
-            <button id="fj-destinations" type="button" aria-haspopup="dialog"><svg width="17" height="17" fill="none" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m2 5 5-2 6 2 5-2v12l-5 2-6-2-5 2V5zM7 3v12m6-10v12"/></svg> City map</button>
+            <button id="fj-destinations" type="button" aria-haspopup="dialog"><svg width="17" height="17" fill="none" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m2 5 5-2 6 2 5-2v12l-5 2-6-2-5 2V5zM7 3v12m6-10v12"/></svg> World map · 562 cities</button>
           </div>
           <noscript><a class="fj-secondary" href="/interactives">Visit my interactives ↗</a></noscript>
         </div>
@@ -1173,25 +1173,48 @@ void main() {
     </section>
 
   </main>
-  <dialog id="fj-dialog" class="fj-dialog" aria-label="Feje City night drive" aria-describedby="fj-help">
+  <dialog id="fj-dialog" class="fj-dialog" aria-label="East Asia night drive" aria-describedby="fj-help">
     <div class="fj-road" id="fj-road"></div>
     <div class="fj-hud">
       <div class="fj-score"><span aria-hidden="true">◆</span> <output id="fj-score">0 / 12</output></div>
-      <button type="button" id="fj-map">City map</button>
+      <button type="button" id="fj-map">World map</button>
       <button type="button" id="fj-pause" aria-pressed="false">Pause</button>
       <button type="button" id="fj-exit" aria-label="Exit city">Exit <span aria-hidden="true">×</span></button>
     </div>
+    <div id="fj-meters" hidden>
+      <div class="fj-telemetry"><strong id="fj-location"></strong><span id="fj-speed"></span></div>
+      <canvas id="fj-radar" width="240" height="240" aria-label="Nearby streets and crystal locations"></canvas>
+      <div class="fj-drive-tools">
+        <button type="button" id="fj-camera" aria-keyshortcuts="C">Camera</button>
+        <button type="button" id="fj-boost" aria-pressed="false">Boost</button>
+      </div>
+    </div>
     <div class="fj-card" id="fj-menu" hidden>
-      <p class="fj-eyebrow">Feje City</p>
-      <h2 id="fj-heading">City map</h2>
-      <p id="fj-help">Steer with WASD, the arrow keys, or press and hold on the road. Collect all 12 gold crystals. The colored rings lead to my projects.</p>
+      <p class="fj-eyebrow" id="fj-stamps">East Asia • Night drive</p>
+      <h2 tabindex="-1" id="fj-heading">World map</h2>
+      <p id="fj-help">Drive with WASD, arrows, or hold the road. Shift boosts and C switches cameras. Jump there with Go or take a scenic auto drive. Steer to take over. Find a crystal to stamp a city. All 12 unlock the gold coupe.</p>
+      <div class="fj-routes">
+        <canvas id="fj-coast" width="800" height="480" aria-hidden="true"></canvas>
+        <div id="fj-quick" aria-label="Featured departures"></div>
+        <div class="fj-booking">
+          <select id="fj-region" aria-label="Region"></select>
+          <select id="fj-destination" aria-label="Departure city"></select>
+          <button type="button" id="fj-depart">Go ↗</button>
+        </div>
+        <button type="button" id="fj-route">Auto drive</button>
+        <p id="fj-route-info"></p>
+        <a id="fj-walk" hidden></a>
+      </div>
       <nav aria-label="City destinations" id="fj-links"></nav>
+      <div class="fj-trip">
       <button type="button" id="fj-resume" class="fj-primary">Start driving</button>
-      <button type="button" id="fj-reset">Back to center</button>
+      <button type="button" id="fj-reset">City center</button>
+      </div>
     </div>
     <div class="fj-bottom" id="fj-bottom">
       <p id="fj-status" role="status"></p>
       <a id="fj-visit" hidden></a>
+      <button id="fj-cancel" type="button" hidden>End route</button>
       <button id="fj-again" hidden type="button">New run</button>
     </div>
   </dialog>

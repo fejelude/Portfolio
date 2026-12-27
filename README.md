@@ -3,10 +3,13 @@ Roblox Developer Portfolio
 
 ## Feje City
 
-The homepage renders a small Three.js district on the device. Drag to orbit, select a building, or choose **Drive the city**. Steer with WASD, arrow keys, or by holding the road in the desired direction. Press P to pause and Escape to leave. The four colored stops lead to projects. Collecting all twelve crystals unlocks a gold car. Progress stays in this browser. The city map, normal navigation and original garage remain independent of the challenge.
+The homepage opens on a rotatable 3D model of four Tokyo blocks. Select a building for project links, or choose **Drive East Asia** to enter the world. Use WASD, arrow keys or hold the road to steer. Shift or Boost accelerates, C switches cameras, P pauses and Escape exits. Drive through a colored ring to open a project. Collect a crystal to stamp a city. Collect all twelve there to unlock the gold coupe. Progress stays in the browser.
 
-The district lives in `js/district/`. Both the WebGL scene and the playable Canvas 2D overhead view use the same movement, collision and pickup logic. No image downloads, new production packages, external scripts or backend are required by the scene.
+Open **World map** for 562 destinations. Pick a marker, filter by region or choose a departure. **Go** jumps straight there. **Auto drive** follows the connecting roads until you steer or cancel. Tokyo, Shanghai and Seoul also link to the existing Atlas walking experience with the city preselected.
 
+The geography uses [public-domain Natural Earth data](https://www.naturalearthdata.com/about/terms-of-use/) from the 1:50m land and 1:10m populated places layers. The game projects and simplifies coastlines, snaps city centers to a compressed 12-unit grid, and separates close neighbors so each circuit has room. Roads, bridges, distances, landmarks and buildings are fictional. The map covers selected destinations in Japan, South Korea, China, Taiwan, Hong Kong, Macau and the Philippines. It is a game, unsuitable for navigation.
+
+The WebGL renderer generates nearby blocks in a bounded 5 × 5 tile cache. A second camera renders the road reflections on supported hardware. The street renderer loads on entry. A playable Canvas 2D projection shares movement, collision, auto drive and progress when WebGL is unavailable or Data Saver is on. The drive requires no image downloads, external maps service or additional production packages.
 ### Development and verification
 
 Use Node 24 and a local static server from the repository root. Vercel resolves extensionless paths using `vercel.json`. Run `node render-integration/build.mjs` to build the two pinned third-party Render exhibits, including their posters and license notices. This step requires Git, npm and network access.

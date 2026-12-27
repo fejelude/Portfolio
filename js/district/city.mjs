@@ -19,35 +19,37 @@ export function town(){
   }
   const block=(x,z,w,d,h,c)=>{B(x,.25+h/2,z,w,h,d,c);shade(x,.262,z,w*1.9,d*1.9);};
   // A cutaway island, with a lit seam all the way round the plinth.
-  B(0,-1.48,0,26.6,1.7,26.6,0x241d43);
-  B(0,-.99,0,28.05,.22,28.05,0x8353ed,1.35);
-  B(0,-.51,0,28.4,.9,28.4,0x413067);
-  B(0,-.13,0,28.2,.26,28.2,0x33365a);
+  const base=batch();
+  base.box(0,-1.48,0,26.6,1.7,26.6,0x241d43);
+  base.box(0,-.99,0,28.05,.22,28.05,0x8353ed,1.35);
+  base.box(0,-.51,0,28.4,.9,28.4,0x413067);
+  base.box(0,-.13,0,28.2,.26,28.2,0x33365a);
   for(let i=-12;i<=12;i+=1.5){
     const h=.35+rnd()*.97;
-    B(i,-1.78,13.25,1.32,h,.4,0x574491);
-    B(13.25,-1.78,i,.4,h,1.32,0x574491);
-    if(rnd()>.45)rail(i,-1.58,13.47,.7,.05,aqua);
-    if(rnd()>.45)rail(13.47,-1.58,i,.05,.7,pink);
+    base.box(i,-1.78,13.25,1.32,h,.4,0x574491);
+    base.box(13.25,-1.78,i,.4,h,1.32,0x574491);
+    if(rnd()>.45)base.box(i,-1.58,13.47,.7,.07,.05,aqua);
+    if(rnd()>.45)base.box(13.47,-1.58,i,.05,.07,.7,pink);
   }
+  const barriers=batch();
   for(const side of [-1,1]){
     const edge=side*13.8;
     for(const [y,c] of [[.23,steel],[.45,0xbfa8fc]]){
-      rail(0,y,edge,27.6,.1,c);rail(edge,y,0,.1,27.6,c);
+      barriers.box(0,y,edge,27.6,.07,.1,c,1.4);barriers.box(edge,y,0,.1,.07,27.6,c,1.4);
     }
     for(let i=-13;i<=13;i+=2){
-      B(i,.23,edge,.1,.53,.1,dark);B(edge,.23,i,.1,.53,.1,dark);
+      barriers.box(i,.23,edge,.1,.53,.1,dark);barriers.box(edge,.23,i,.1,.53,.1,dark);
     }
     for(let i=-9.5;i<=9.5;i+=1.3){
       for(const lane of [0,11.9*side]){
         if(Math.abs(i)<2)continue;
-        B(i,.018,lane,.64,.025,.09,0xbbbbe5,1);
-        B(lane,.018,i,.09,.025,.64,0xbbbbe5,1);
+        barriers.box(i,.018,lane,.64,.025,.09,0xbbbbe5,1);
+        barriers.box(lane,.018,i,.09,.025,.64,0xbbbbe5,1);
       }
     }
     for(let i=-1.4;i<1.6;i+=.4){
-      B(i,.018,side*2.45,.2,.026,.87,0xd7cdf7,1);
-      B(side*2.45,.018,i,.87,.026,.2,0xd7cdf7,1);
+      barriers.box(i,.018,side*2.45,.2,.026,.87,0xd7cdf7,1);
+      barriers.box(side*2.45,.018,i,.87,.026,.2,0xd7cdf7,1);
     }
     for(const off of [-1,1])for(const [x,z] of [[2,9.9],[9.9,2],[9.9,9.9]]){
       const X=x*side,Z=z*off;
@@ -213,6 +215,8 @@ export function town(){
     for(let j=-1;j<=1;j++)F(x+j*.29,.73,z,.33,pick([0x39ac9c,0x72ebbb,0x427ead]));
   }
   city.add(solid.finish(),atlas.finish());light.finish(city);
+  city.base=base.finish();city.add(city.base);
+  city.barriers=barriers.finish();city.add(city.barriers);
   return city;
 }
 
@@ -226,13 +230,17 @@ export function coupe(gold=false){
   B(0,.9,-.16,.19,.025,.87,gold?0xa55218:0x7545e8,1.3);
   B(0,.6,.89,.19,.05,.41,gold?0xa55218:0x7545e8,1.3);
   B(0,.36,1.13,1.02,.18,.05,dark);
-  B(0,.88,-1.02,1.33,.092,.25,0xcfa5ff);
+  B(0,.88,-1.02,1.33,.064,.25,0x543fa0);
+  B(0,.92,-1.02,1.33,.025,.25,paint);
   for(const side of [-1,1]){
     L(side*.44,.88,.29,side*.5,.53,.69,.055,paint);
     B(side*.44,.72,-1,.071,.32,.1,dark);
     B(side*.4,.44,1.165,.3,.16,.08,0xb0fcff,2);
-    B(side*.4,.44,-1.14,.31,.14,.08,0xff2941,1.55);
-    light.glow(side*.4,.42,1.29,1.35,aqua,.91);light.glow(side*.4,.42,-1.23,1.14,0xff214f,.88);
+    B(side*.4,.44,-1.145,.38,.18,.09,0x120d21);
+    for(let j=0;j<4;j++)B(side*(.277+j*.079),.44,-1.199,.055,.104,.03,0xff3055,1.74);
+    B(side*.41,.545,-1.151,.355,.021,.024,0xff908a,1.5);
+    B(side*.55,.111,-.74,.184,.2,.435,0x09091e);
+    light.glow(side*.4,.42,1.29,1.35,aqua,.91);light.glow(side*.4,.42,-1.23,1.04,0xff214f,.64);
     light.pool(side*.4,.057,1.49,1.15,3,aqua,.74);
     for(const z of [-.72,.73]){
       W(side*.56,.235,z,.244,.19,0x161125);
@@ -240,8 +248,25 @@ export function coupe(gold=false){
       W(side*.724,.235,z,.081,.034,0x483260);
     }
   }
+  B(0,.36,-1.13,1.12,.24,.05,dark);
+  for(let j=-2;j<=2;j++)B(j*.08,.184,-1.19,.025,.156,.175,0x594f86);
+  B(0,.27,-1.17,1.21,.04,.066,paint);
+  B(0,.705,-.798,.76,.032,.027,0xff3064,1.5);
+  B(0,.43,-1.17,.4,.1,.024,0xffdca5,1);
+  B(0,.17,-1.08,1.25,.12,.18,0x100b28);
+  B(0,.63,-.79,.97,.1,.15,paint);
+  for(const side of [-1,1]){
+    B(side*.5,.8,-1.03,.065,.19,.27,0x5c4c91);
+    B(side*.39,.22,-1.2,.18,.08,.12,0x131631);
+    B(side*.39,.22,-1.268,.11,.042,.04,0x6affef,1);
+    B(side*.61,.2,0,.05,.11,1,0x6c4dbd,1.3);
+    B(side*.63,.61,.41,.22,.13,.16,paint);
+    B(side*.41,.67,-.78,.06,.32,.12,paint);
+    L(side*.46,.84,-.55,side*.52,.54,-.92,.074,paint);
+  }
   light.shade(0,.052,0,2.7,4.3,1);
   light.pool(0,.054,0,3.3,3.7,0x935aff,.57);
-  group.add(mesh.finish());light.finish(group);
+  const plate=signs();plate.label(0,.43,-1.189,.388,.092,'FEJE','#170f2c','#fdf3bc',Math.PI);
+  group.add(mesh.finish(),plate.finish());light.finish(group);
   return group;
 }

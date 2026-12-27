@@ -134,7 +134,9 @@ async function coldPreview(url,{onlyChromium=false}={}){
    assert.deepEqual(initial.poster,initial.video);
    assert.equal(initial.posterFit,'cover');assert.equal(initial.videoFit,'cover');
    assert.equal(initial.revealed,false);assert.ok(initial.ready<2);
-   await stage.screenshot({path:path.join(out,'daedalus-cold-'+name+'-poster.png')});
+   // Capture the exact stage before releasing the held movie response.
+   // WebKit can block element screenshot preparation on that open response.
+   await page.screenshot({clip:{x:initial.stage.x,y:initial.stage.y,width:initial.stage.w,height:initial.stage.h},path:path.join(out,'daedalus-cold-'+name+'-poster.png')});
    // Give the request time to reach the test gate; hold at least 750ms.
    await page.waitForTimeout(750);
    const held=await geometry();assert.equal(held.revealed,false);

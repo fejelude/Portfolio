@@ -1,4 +1,5 @@
 import * as T from '../vendor/three-r160.1.mjs';
+import {district,accessible,home} from './routes.mjs';
 import {town,coupe} from './city.mjs';
 import {random} from './mesh.mjs';
 import {SPARKS,STOPS,ALL} from './drive.mjs';
@@ -8,6 +9,24 @@ export function createView(canvas){
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-20,20,20,-20,.1,145);
   const city=town(),car=coupe(),goldCar=coupe(true),target=new T.Vector3(),coords=new T.Vector3();
   scene.add(city,car,goldCar);
+  const streetCamera=new T.PerspectiveCamera(62,1,.055,180);
+  const mirrorCamera=new T.PerspectiveCamera(),look=new T.Vector3();
+  const haze=new T.Fog(0x594071,14,52);
+  let sector,loading=false,previousRun,focus=0,activeCamera=camera,invalidated,fail;
+  const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info');
+  const software=debug&&/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
+  const load=()=>{
+    if(loading||sector)return;
+    loading=true;
+    Promise.all([import('./streets.mjs'),import('./sky.mjs'),import('./transit.mjs')]).then(([{streets},{sky,boulevard},{transit}])=>{
+      if(!invalidated)return;
+      const blocks=streets(),dome=sky(),road=boulevard(),rail=transit();
+      const mirror=!software?new T.WebGLRenderTarget(256,144,{depthBuffer:true}):null;
+      scene.add(blocks.root,dome,road,rail.root);
+      sector={blocks,dome,road,mirror,rail};
+      invalidated();
+    }).catch(()=>{if(invalidated)fail();});
+  };
   const stone=new T.OctahedronGeometry(.4);
   // Shade each face once. The glint moves with the actual crystal rotation.
   const faceted=[];
@@ -51,41 +70,83 @@ export function createView(canvas){
     ratio=Math.min(window.devicePixelRatio||1,2,Math.sqrt(1550000/(w*h)))*quality;
     renderer.setSize(Math.max(1,Math.floor(w*ratio)),Math.max(1,Math.floor(h*ratio)),false);
   }
-  function draw(run,time,yaw,playing,reduced,dt){
+  function draw(run,time,yaw,playing,reduced,dt,chase=false){
+    if(playing&&!sector&&!loading)load();
+    const tour=playing&&!!sector,street=tour&&chase;
+    const start=previousRun!==run||activeCamera!==(street?streetCamera:camera);
+    previousRun=run;activeCamera=street?streetCamera:camera;
+    city.visible=!playing||Math.hypot(run.x,run.z)<87;
+    city.barriers.visible=city.base.visible=!tour;
+    if(sector){
+      const {blocks,road,dome}=sector;
+      blocks.root.visible=road.visible=tour;dome.visible=sector.rail.root.visible=street;
+      if(street)sector.rail.update(run,time);
+      if(tour){
+        const pending=blocks.update(run.x,run.z,time);
+        if(pending)invalidated?.();
+        road.position.set(run.x,.005,run.z);
+        road.material.uniforms.reflecting.value=0;
+      }
+    }
+    scene.fog=street?haze:null;
     const ease=first||reduced?1:1-Math.exp(-dt*6);
     first=false;
     zoom+=((playing?1:0)-zoom)*ease;
-    const follow=zoom*(reduced?0:Math.min(1,.77+Math.max(0,1-aspect)*.37));
+    const follow=playing?1:0;
     target.set(run.x*follow,1.65-zoom*.66,run.z*follow);
-    horizon.lerp(target,ease);
+    horizon.lerp(target,start?1:ease);
     const span=Math.max(33,41.4/aspect);
-    const half=T.MathUtils.lerp(span,Math.max(21,17/aspect),reduced?0:zoom)*.5;
+    const half=T.MathUtils.lerp(span,Math.max(24,16/aspect),playing?1:zoom)*.5;
     camera.left=-half*aspect;camera.right=half*aspect;
     camera.top=half;camera.bottom=-half;
     camera.updateProjectionMatrix();
-    // Rise above the skyline on the back street so towers cannot hide the car.
-    const rise=T.MathUtils.smoothstep(-run.z,3,10);
-    const pitch=.65+zoom*((reduced?1.52:1.04+rise*.46)-.65);
+    const pitch=playing?1.53:.65;
     camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(60).add(horizon);
     camera.lookAt(horizon);
+    if(street){
+      const diff=run.heading-focus;
+      focus+=Math.atan2(Math.sin(diff),Math.cos(diff))*(start||reduced?1:1-Math.exp(-dt*9));
+      const dx=Math.sin(focus),dz=Math.cos(focus);
+      const boom=aspect<.8?4.65:4.48;
+      let behind=boom;
+      for(let r=.55;r<boom;r+=.13){
+        if(!accessible(run.x-r*dx,run.z-r*dz,2.08)){behind=r-.17;break;}
+      }
+      const blocked=1-behind/boom;
+      const y=1.72+blocked*3.6;
+      const cam=streetCamera;
+      cam.aspect=aspect;
+      cam.fov=(aspect<.8?77:62)+Math.min(9,Math.hypot(run.vx,run.vz)*.39);
+      cam.updateProjectionMatrix();
+      cam.position.set(run.x-behind*dx,y,run.z-behind*dz);
+      look.set(run.x+dx*(2.9-2.75*blocked),1.34-blocked*.69,run.z+dz*(2.9-2.75*blocked));
+      cam.lookAt(look);
+      const row=Math.round(run.z/6),column=Math.round(run.x/6);
+      if(sector.row!==row||sector.column!==column){
+        sector.row=row;sector.column=column;sector.area=district(column*6,row*6);
+      }
+      sector.dome.update(cam.position,time,sector.area);
+    }
     const gold=run.found===ALL;
     car.visible=!gold;goldCar.visible=gold;
     const vehicle=gold?goldCar:car;
-    vehicle.position.set(run.x,.03,run.z);vehicle.rotation.y=run.angle;
+    vehicle.position.set(playing?run.x:0,.03,playing?run.z:0);vehicle.rotation.y=playing?(chase?run.heading:run.angle):1.95;
     vehicle.rotation.z=-Math.min(.06,Math.hypot(run.vx,run.vz)*.004)*Math.sin(run.distance*3);
-    ring.position.set(run.x,.078,run.z);ring.visible=playing;
+    ring.position.set(run.x,.078,run.z);ring.visible=playing&&!street;
     ring.material.color.set(run.found===ALL?0xffd864:0xe4e7ff);
     for(let i=0;i<gems.length;i++){
       const item=gems[i];item.visible=!(run.found&(1<<i));
+      item.position.x=SPARKS[i][0]+(playing?run.city[2]:0);
+      item.position.z=SPARKS[i][1]+(playing?run.city[3]:0);
       item.position.y=.86+.14*Math.sin(time*2+i);item.rotation.y=time*1.8+i;
     }
     for(let i=0;i<markers.length;i++){
-      const marker=markers[i];
+      const marker=markers[i];marker.visible=!playing||run.city===home;
       marker.rotation.y=-time*1.6;
       marker.position.y=1.45+.2*Math.sin(time*2.4+i);
       marker.scale.setScalar(run.nearby===i?1.5:1);
     }
-    if(picked!==undefined&&run.found>picked&&!reduced){
+    if(!start&&picked!==undefined&&run.found>picked&&!reduced){
       burstAt=time;originX=run.x;originZ=run.z;
     }
     picked=run.found;
@@ -105,13 +166,27 @@ export function createView(canvas){
       attr.setXYZ(i,seeds[n]+Math.sin(a)*1.26,(seeds[n+1]+time*(gold?2.8:.39))%15,seeds[n+2]+Math.cos(a)*.6);
     }
     attr.needsUpdate=true;
-    renderer.render(scene,camera);
+    petals.material.sizeAttenuation=false;fountain.material.sizeAttenuation=false;
+    petals.position.set(playing?run.x:0,0,playing?run.z:0);
+    if(street&&sector.mirror&&ratio>.58){
+      const {mirror,road,dome}=sector,uniforms=road.material.uniforms;
+      const s=Math.min(.38,500/width,380/height);
+      mirror.setSize(Math.ceil(width*s),Math.ceil(height*s));
+      mirrorCamera.copy(streetCamera);mirrorCamera.position.y*=-1;
+      look.y*=-1;mirrorCamera.lookAt(look);dome.position.copy(mirrorCamera.position);
+      road.visible=false;renderer.setRenderTarget(mirror);renderer.render(scene,mirrorCamera);
+      renderer.setRenderTarget(null);road.visible=true;dome.position.copy(streetCamera.position);
+      uniforms.mirror.value=mirror.texture;uniforms.reflecting.value=1;
+      uniforms.pixel.value.set(canvas.width,canvas.height);
+    }
+    renderer.render(scene,activeCamera);
   }
   function point(x,y,z){
-    coords.set(x,y,z).project(camera);
+    coords.set(x,y,z).project(activeCamera);
     return [(1+coords.x)*width/2,(1-coords.y)*height/2];
   }
   function dispose(){
+    invalidated=null;sector?.mirror?.dispose();sector?.blocks.dispose();
     const resources=new Set();
     scene.traverse(o=>{
       if(o.geometry)resources.add(o.geometry);
@@ -130,5 +205,5 @@ export function createView(canvas){
     const hit=caster.intersectObject(city.children[0],false)[0]?.point;
     return hit?STOPS.findIndex(s=>Math.abs(hit.x-s.x)<4.3 && Math.abs(hit.z-s.z)<4.3):-1;
   }
-  return {resize,draw,point,pick,dispose};
+  return {resize,draw,point,pick,dispose,connect(fn,onError){invalidated=fn;fail=onError;},prepare:load};
 }
