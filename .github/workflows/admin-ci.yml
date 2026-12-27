@@ -9,6 +9,7 @@ on:
       - js/admin-dashboard.js
       - js/activity-logger.js
       - css/admin.css
+      - tests/admin-session.test.js
       - tests/visitor-summary.test.js
       - tests/activity-store.test.js
       - verification/admin-smoke.cjs
@@ -24,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --check api/admin-page.js && node --check api/activity.js && node --check api/activity-store.js && node --check js/admin-pad.js && node --check js/admin-dashboard.js && node --check js/activity-logger.js && node --test tests/activity-store.test.js tests/visitor-summary.test.js
+      - run: node --check api/admin-page.js && node --check api/activity.js && node --check api/activity-store.js && node --check js/admin-pad.js && node --check js/admin-dashboard.js && node --check js/activity-logger.js && node --test tests/admin-session.test.js tests/activity-store.test.js tests/visitor-summary.test.js
       - run: npm install --no-save --package-lock=false playwright@1.62.1
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: node verification/admin-smoke.cjs

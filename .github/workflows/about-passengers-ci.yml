@@ -1,0 +1,30 @@
+name: About station passengers CI
+on:
+  pull_request:
+    paths:
+      - index.html
+      - css/about-passengers.css
+      - js/about-passengers.mjs
+      - tests/about-passengers.test.mjs
+      - verification/about-passengers-smoke.cjs
+      - .github/workflows/about-passengers-ci.yml
+permissions:
+  contents: read
+jobs:
+  passengers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check js/about-passengers.mjs && node --test tests/about-passengers.test.mjs tests/about-particle-portrait.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: node verification/about-passengers-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: about-passengers-browser-previews
+          path: verification/about-passengers-results/

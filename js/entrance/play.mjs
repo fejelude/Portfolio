@@ -45,7 +45,7 @@ export function playEntrance(loadEffect) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const navigation = performance.getEntriesByType('navigation')[0];
   installControls(motion);
-  const eligible = () => !document.hidden && !motion.matches && !disabled;
+  const eligible = () => !document.hidden && !motion.matches && !disabled && !document.getElementById('fj-dialog')?.open;
   const deepLink = location.hash && location.hash !== '#home';
   if (!hero || deepLink || document[played] || !eligible() || navigation?.type === 'back_forward') return;
   document[played] = true;
@@ -155,6 +155,8 @@ function start(effect, motion) {
     stop();
   }, options);
   canvas.addEventListener('contextlost', stop, options);
+  document.addEventListener('feje:drive', stop, options);
+  window.addEventListener('scroll', () => { if (scrollY > 80) stop(); }, options);
   document.body.append(canvas);
   frame = requestAnimationFrame(tick);
 }

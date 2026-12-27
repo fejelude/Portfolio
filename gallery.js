@@ -115,50 +115,19 @@ function installGalleryImageReliability() {
 installGalleryImageReliability();
 
 window.initGallery = function() {
-  // The gallery remains usable when optional CDN scripts are unavailable.
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const animate = window.gsap && window.ScrollTrigger;
-  if (animate && !motion.matches) {
-    gsap.registerPlugin(ScrollTrigger);
-
-    // Section Headers Fade & Lift
-    gsap.utils.toArray('.section-header.reveal').forEach(header => {
-      gsap.fromTo(header,
-        { autoAlpha: 0, y: 40 },
-        {
-          autoAlpha: 1,
-          y: 0,
-          duration: 1,
-          ease: "power3.out",
-          scrollTrigger: {
-            trigger: header,
-            start: "top 85%",
-            toggleActions: "play none none reverse"
-          }
-        }
-      );
-    });
-
-    // Gallery Grid Stagger Effect
-    gsap.utils.toArray('.gallery-grid').forEach(grid => {
-      const items = grid.querySelectorAll('.gallery-item.reveal');
-
-      gsap.fromTo(items,
-        { autoAlpha: 0, y: 50, scale: 0.95 },
-        {
-          autoAlpha: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.8,
-          stagger: 0.1,
-          ease: "back.out(1.2)",
-          scrollTrigger: {
-            trigger: grid,
-            start: "top 80%",
-            toggleActions: "play none none reverse"
-          }
-        }
-      );
+  // A tile can always be reached by keyboard, even before it intersects.
+  if (!motion.matches && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.remove('awaiting-view');
+        observer.unobserve(entry.target);
+      }
+    }, {rootMargin:'100px'});
+    document.querySelectorAll('.gallery-item').forEach(tile => {
+      if (tile.getBoundingClientRect().top > innerHeight + 100) tile.classList.add('awaiting-view');
+      observer.observe(tile);
     });
   }
 
@@ -179,7 +148,7 @@ window.initGallery = function() {
   // If no gallery items, stop
   if (totalItems === 0) return;
 
-  const openLightbox = (index) => {
+  const openLightbox = (index, source) => {
     currentIndex = index;
     const img = galleryItems[currentIndex];
     if (!img.naturalWidth) return;
@@ -189,7 +158,7 @@ window.initGallery = function() {
     if (lightboxCaption) {
       lightboxCaption.textContent = img.alt;
     }
-    opener = img.closest('.gallery-item');
+    opener = source || img.closest('.gallery-item');
     previousOverflow = document.body.style.overflow;
     lightbox.classList.add('active');
     document.body.style.overflow = 'hidden';
@@ -212,14 +181,8 @@ window.initGallery = function() {
       lightboxImg.alt = img.alt;
       if (lightboxCaption) lightboxCaption.textContent = img.alt;
     };
-    if (!animate || motion.matches) {
-      show();
-      return;
-    }
-    gsap.to(lightboxImg, { opacity: 0.5, duration: 0.1, overwrite: true, onComplete: () => {
-      show();
-      gsap.to(lightboxImg, { opacity: 1, duration: 0.2, overwrite: true });
-    } });
+    show();
+    if (!motion.matches) lightboxImg.animate?.([{opacity:.5},{opacity:1}],{duration:180});
   };
 
   const stepImage = (direction) => {
@@ -237,6 +200,33 @@ window.initGallery = function() {
   };
   const nextImage = () => stepImage(1);
   const prevImage = () => stepImage(-1);
+
+  const index = document.querySelector('.gallery-index');
+  if (index) {
+    index.hidden = false;
+    const random = document.getElementById('shuffle-memory');
+    let last = -1;
+    random.addEventListener('click', async () => {
+      if (random.getAttribute('aria-busy') === 'true') return;
+      const choices = Array.from(galleryItems.keys()).filter(i => i !== last &&
+        !galleryItems[i].closest('.image-unavailable') &&
+        new URL(galleryItems[i].src).origin === location.origin);
+      random.setAttribute('aria-busy', 'true');
+      try {
+        while (choices.length) {
+          const [i] = choices.splice(Math.floor(Math.random()*choices.length),1);
+          const img = galleryItems[i];
+          img.loading = 'eager';
+          try { await img.decode(); } catch { continue; }
+          if (lightbox.classList.contains('active') || !index.isConnected) return;
+          last = i;
+          openLightbox(i, random);
+          return;
+        }
+        random.textContent = 'No local memories available';
+      } finally { random.removeAttribute('aria-busy'); }
+    });
+  }
 
   // Event Listeners
   galleryItems.forEach((img, index) => {

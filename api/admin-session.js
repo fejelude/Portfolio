@@ -4,8 +4,8 @@ const COOKIE_NAME = 'portfolio_admin';
 const MAX_AGE_SECONDS = 60 * 60 * 12;
 const MAX_FAILURES = 5;
 const COOLDOWN_MS = 60 * 1000;
-const DEFAULT_PASSWORD_SALT = 'portfolio-admin-pad-v1';
-const DEFAULT_PASSWORD_HASH = 'X13pwc4_i1dQBpZNVUHz5B6B6JgeOXvEFfftNg8_us8';
+const WINDOW_MS = 5 * 60 * 1000;
+const MAX_CLIENTS = 4096;
 
 function getHeader(request, name) {
   const headers = request.headers || {};
@@ -13,12 +13,14 @@ function getHeader(request, name) {
 }
 
 function parseCookies(cookieHeader = '') {
-  return cookieHeader.split(';').reduce((cookies, pair) => {
+  return String(cookieHeader).split(';').reduce((cookies, pair) => {
     const index = pair.indexOf('=');
     if (index === -1) return cookies;
     const key = pair.slice(0, index).trim();
     const value = pair.slice(index + 1).trim();
-    if (key) cookies[key] = decodeURIComponent(value);
+    if (key === COOKIE_NAME) {
+      try { cookies[key] = decodeURIComponent(value); } catch { cookies[key] = ''; }
+    }
     return cookies;
   }, {});
 }
@@ -28,11 +30,14 @@ function getAdminPassword() {
 }
 
 function getSessionSecret() {
-  return process.env.ADMIN_SESSION_SECRET || getAdminPassword() || DEFAULT_PASSWORD_HASH;
+  return process.env.ADMIN_SESSION_SECRET || '';
 }
 
 function isConfigured() {
-  return true;
+  // A missing deployment secret must never select a public signing key.
+  const password = getAdminPassword();
+  const secret = getSessionSecret();
+  return Boolean(password.trim() && secret.trim() && password !== secret);
 }
 
 function safeEquals(left, right) {
@@ -43,14 +48,7 @@ function safeEquals(left, right) {
 }
 
 function verifyPassword(value) {
-  const configuredPassword = getAdminPassword();
-  if (configuredPassword) return safeEquals(value, configuredPassword);
-
-  const hash = crypto
-    .pbkdf2Sync(String(value || ''), DEFAULT_PASSWORD_SALT, 120000, 32, 'sha256')
-    .toString('base64url');
-
-  return safeEquals(hash, DEFAULT_PASSWORD_HASH);
+  return isConfigured() && typeof value === 'string' && safeEquals(value, getAdminPassword());
 }
 
 function sign(value) {
@@ -58,6 +56,7 @@ function sign(value) {
 }
 
 function createSessionValue() {
+  if (!isConfigured()) throw new Error('Admin access is not configured.');
   const issuedAt = Date.now();
   const nonce = crypto.randomBytes(16).toString('base64url');
   const payload = `${issuedAt}.${nonce}`;
@@ -71,7 +70,7 @@ function readSession(request) {
 
 function isAuthorized(request) {
   const session = readSession(request);
-  if (!session || !getSessionSecret()) return false;
+  if (!session || !isConfigured()) return false;
 
   const parts = session.split('.');
   if (parts.length !== 3) return false;
@@ -80,7 +79,8 @@ function isAuthorized(request) {
   if (!safeEquals(parts[2], sign(payload))) return false;
 
   const issuedAt = Number(parts[0]);
-  return Number.isFinite(issuedAt) && Date.now() - issuedAt <= MAX_AGE_SECONDS * 1000;
+  const age = Date.now() - issuedAt;
+  return Number.isSafeInteger(issuedAt) && age >= 0 && age < MAX_AGE_SECONDS * 1000;
 }
 
 function cookieSecureFlag(request) {
@@ -118,23 +118,26 @@ function getAttemptState(request) {
   const item = failureStore().get(key);
   if (!item) return { key, blocked: false, remainingMs: 0 };
 
-  const remainingMs = item.blockedUntil - Date.now();
-  if (remainingMs <= 0) {
+  const now = Date.now();
+  const remainingMs = item.blockedUntil - now;
+  // An in-progress count has no cooldown yet. Expire it only at its deadline.
+  if (now >= (item.blockedUntil || item.expires)) {
     failureStore().delete(key);
-    return { key, blocked: false, remainingMs: 0 };
   }
-
-  return { key, blocked: true, remainingMs };
+  return { key, blocked: remainingMs > 0, remainingMs: Math.max(0, remainingMs) };
 }
 
 function recordFailedAttempt(request) {
   const key = clientKey(request);
   const store = failureStore();
-  const current = store.get(key) || { count: 0, blockedUntil: 0 };
+  const now = Date.now();
+  const current = store.get(key) || { count: 0, expires: now + WINDOW_MS };
+  if (!current.count && store.size >= MAX_CLIENTS) store.delete(store.keys().next().value);
   const count = current.count + 1;
   store.set(key, {
     count,
-    blockedUntil: count >= MAX_FAILURES ? Date.now() + COOLDOWN_MS : 0
+    expires: current.expires,
+    blockedUntil: count >= MAX_FAILURES ? now + COOLDOWN_MS : 0
   });
 }
 

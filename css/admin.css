@@ -81,3 +81,6 @@ body.admin-page{--bg:#0c0a12;--surface:#15111d;--line:#362e43;--text:#f4effa;--m
 @media(prefers-reduced-motion:reduce){.admin-page *,.admin-page *::before,.admin-page *::after{animation:none!important;transition:none!important}.admin-page button:active{transform:none}}
 
 .admin-page .history-label{font-weight:600;color:var(--text)}
+
+.admin-login-form [data-entry-mode]{color:#dec4ff;background:transparent;border:1px solid #675781;border-radius:8px;padding:11px;min-height:44px;font:inherit;cursor:pointer}
+.admin-login-form [data-entry-mode]:hover{background:#30223f}

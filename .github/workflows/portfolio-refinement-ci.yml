@@ -49,6 +49,8 @@ jobs:
       # Tooling only: this static site does not gain a production dependency.
       - run: npm install --no-save --package-lock=false playwright@1.62.1
       - run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
+      - name: Test driving, fallback, city destinations and gallery controls
+        run: node verification/district-smoke.cjs
       - name: Test desktop, tablet and narrow phone journeys
         run: node verification/portfolio-refinement-smoke.cjs
       - name: Test all six scenes with keyboard and reduced-motion touch

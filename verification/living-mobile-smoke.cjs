@@ -11,7 +11,7 @@ const targets = [
   ['.ix-details summary', 'stars'],
   ['.ft-astrolabe', 'dial'],
   ['#sofra-feature-mascot', 'petals'],
-  ['[data-about-ghost]', 'hearts'],
+  ['[data-about-passengers]', 'stars'],
   ['.rc-garage .rc-image-frame', 'film'],
   ['.rc-build .rc-image-frame', 'blocks'],
   ['[data-svc-wizard]', 'spell'],

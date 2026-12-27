@@ -1,6 +1,23 @@
 # itsmefeje-portfolio
 Roblox Developer Portfolio
 
+## Feje City
+
+The homepage renders a small Three.js district on the device. Drag to orbit, select a building, or choose **Drive the city**. Steer with WASD, arrow keys, or by holding the road in the desired direction. Press P to pause and Escape to leave. The four colored stops lead to projects. Collecting all twelve crystals unlocks a gold car. Progress stays in this browser. The city map, normal navigation and original garage remain independent of the challenge.
+
+The district lives in `js/district/`. Both the WebGL scene and the playable Canvas 2D overhead view use the same movement, collision and pickup logic. No image downloads, new production packages, external scripts or backend are required by the scene.
+
+### Development and verification
+
+Use Node 24 and a local static server from the repository root. Vercel resolves extensionless paths using `vercel.json`. Run `node render-integration/build.mjs` to build the two pinned third-party Render exhibits, including their posters and license notices. This step requires Git, npm and network access.
+
+Run `node --test "tests/*.test.*" "api/sofra/*.test.js"` and `node scripts/sync-site-updated.cjs --check`. With Playwright installed as described in the portfolio regression workflow, run `node verification/district-smoke.cjs`. That test starts a local server, exercises three browser engines and blocks remote traffic. Set `BROWSER` to run a single engine.
+
+### Admin setup
+
+Set **both** a private `ADMIN_ACCESS_PASSWORD` (or the legacy `ADMIN_ACCESS_TOKEN`) and an independent, randomly generated `ADMIN_SESSION_SECRET` in the intended Vercel environments. Keep these values in the deployment secret store. Use a long unique password and at least 32 random bytes for the session secret. Rotate previously used secrets when moving from the older setup. Login supports an 8-digit keypad and a password entry mode. Without both settings, the public site remains available and the admin page returns a setup response. The login cooldown is local to a running instance. Configure rate limiting on the admin endpoint at the edge for enforcement across serverless instances.
+
+
 ## Sofra
 
 The public introduction is at `/sofra/about`; the authenticated control panel
@@ -43,7 +60,7 @@ first tap after a cold load, mute/unmute, replay, scroll, rotation, and tab swit
 
 ## Persistent Admin Logs
 
-Visitor activity is recorded by `/api/activity` on every page view and by custom site events. In production, configure durable Redis storage with `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` so logs survive refreshes, server restarts, deployments, and admin inactivity.
+The visitor summary accepts page views for the homepage, Gallery and Sofra introduction. Do Not Track, Global Privacy Control and signed-in admin visits are excluded. Security events are stored separately from the public page-view counts. In production, configure durable Redis storage with `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` so logs survive refreshes, server restarts, deployments, and admin inactivity.
 
 Optional: set `ACTIVITY_LOG_LIMIT` to control retained historical events. The default is `10000`, with a safe range from `500` to `50000`.
 

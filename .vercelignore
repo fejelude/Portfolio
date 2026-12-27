@@ -1,0 +1,8 @@
+# Production uses render-integration/ during the build. Keep its pins and notices.
+verification/
+tests/
+api/**/*.test.js
+design/
+docs/
+server.log
+.Jules/

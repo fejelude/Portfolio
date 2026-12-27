@@ -19,16 +19,12 @@ async function verify(browser,engine,mobile,url){
  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},deviceScaleFactor:mobile?3:1,hasTouch:mobile,isMobile:mobile});
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.stack||e.message));
- // Use the same pinned GSAP/CDN versions via installed files. Do not substitute
- // generated imagery for any missing real gallery image.
- for(const [name,file] of [['gsap.min.js','gsap/dist/gsap.min.js'],['ScrollTrigger.min.js','gsap/dist/ScrollTrigger.min.js'],['three.min.js','three/build/three.min.js']]){
-  await context.route('**/'+name,route=>route.fulfill({path:require.resolve(file),contentType:'application/javascript'}));
- }
+ // Exercise gallery navigation with local script dependencies only.
  const label=engine+'-'+(mobile?'mobile':'desktop');
  const grid=page.locator('#mario-odyssey-grid'),cards=grid.locator('[data-mario-memory]');
  const lightbox=page.locator('#lightbox');
  const caption=()=>lightbox.locator('.lightbox-caption').textContent();
- // GSAP's reveal initially sets visibility:hidden and transforms the tile.
+ // The viewport observer reveals tiles as they approach the scroll port.
  // Playwright scrollIntoViewIfNeeded waits for an interactable/stable
  // element, which itself needs a real scroll to trigger the reveal.
  const scrollCard=card=>card.evaluate(el=>el.scrollIntoView({behavior:'instant',block:'center'}));

@@ -15,7 +15,7 @@
 </head>
 <body>
   
-  <div id="liquid-ether-bg"></div>
+  <div id="liquid-ether-bg" aria-hidden="true"></div>
 
   <header class="glass-nav">
     <div class="container nav-container">
@@ -59,24 +59,12 @@
     </section>
   </main>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="/liquid-ether.js"></script>
+  <script type="module" src="/js/memory-sky.mjs"></script>
   <script src="/shiny-text.js"></script>
   <script src="/js/activity-logger.js"></script>
   <script src="/main.js"></script>
   
-  <script>
-    // Initialize background with slightly red/somber tones for the "error" vibe
-    document.addEventListener('DOMContentLoaded', () => {
-      if (typeof window.LiquidEther !== 'function') return;
-      new window.LiquidEther(document.getElementById('liquid-ether-bg'), {
-        colors: ['#000000', '#1a0505', '#450a0a', '#7f1d1d'], // Red/Dark Palette
-        mouseForce: 25,
-        cursorSize: 80,
-        autoDemo: true
-      });
-    });
-  </script>
+
 </body>
 </html>
 

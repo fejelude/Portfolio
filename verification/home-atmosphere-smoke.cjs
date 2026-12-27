@@ -53,7 +53,7 @@ async function inspect(browser,profile,label,url,enhanced,record){
    assert.equal(await page.locator('#services .svc-cta').getAttribute('href'),'#contact');
    assert.equal(await page.locator('#tourbillon [data-ft-ratio]').count(),4);
    assert.equal(await page.locator('[data-particle-portrait]').count(),1);
-   assert.equal(await page.locator('[data-about-ghost]').count(),1);
+   assert.equal(await page.locator('[data-about-passengers]').count(),1);
    await page.setViewportSize({width:profile.viewport.width,height:Math.max(500,profile.viewport.height-140)});
    await page.waitForTimeout(200);assert.ok((await sample()).gradient.includes('linear-gradient'));
    await page.setViewportSize(profile.viewport);await page.waitForTimeout(200);
