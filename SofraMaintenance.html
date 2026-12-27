@@ -7,7 +7,11 @@
   <meta name="color-scheme" content="dark">
   <meta name="robots" content="noindex, nofollow">
   <title>Sofra · Itsmefeje</title>
-  <link rel="icon" href="/assets/sofra-profile/avatar.webp" type="image/webp">
+  <meta name="description" content="Meet Sofra, my Discord bot for TwinShift Studios and Itsmefeje Studios. Try her welcome messages, roles and moderation commands in a local demo.">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
   <link rel="stylesheet" href="/css/sofra-feature.css">
   <link rel="stylesheet" href="/css/sofra-maintenance.css">
   <script src="/js/sofra-maintenance.mjs" type="module"></script>
@@ -19,20 +23,22 @@
   </header>
   <main class="sf-profile sf-sheet">
     <div class="sf-garden">
-          <img src="/assets/sofra-profile/garden-small.webp" srcset="/assets/sofra-profile/garden-small.webp 1086w, /assets/sofra-profile/garden.webp 2172w" sizes="(max-width: 1100px) 100vw, 1080px" width="2172" height="724" alt="Moonlit cherry blossoms and white arches reflected in a pink lake">
-          <canvas aria-hidden="true"></canvas>
-        </div>
+      <img src="/assets/sofra-profile/garden-small.webp" srcset="/assets/sofra-profile/garden-small.webp 1086w, /assets/sofra-profile/garden.webp 2172w" sizes="(max-width: 1100px) 100vw, 1080px" width="2172" height="724" alt="Moonlit cherry blossoms and white arches reflected in a pink lake">
+      <canvas aria-hidden="true"></canvas>
+    </div>
     <div class="sf-main">
       <section class="sf-bio" aria-labelledby="sf-title">
         <span class="sf-avatar"><img src="/assets/sofra-profile/avatar.webp" alt="Sofra’s pink pixel Discord icon" width="384" height="384"><span class="sf-dot" aria-hidden="true"></span></span>
+        <span class="sf-aside" aria-hidden="true" id="sf-aside">psst… try /ban on me &gt;:3</span>
         <h1 id="sf-title">Sofra <span class="sf-app">APP</span></h1>
         <div class="sf-handle"><span>Sofra#0986</span>
           <button hidden type="button" id="sf-copy" aria-label="Copy Sofra’s username" title="Copy username">
             <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13H2V2h10v2"/></svg>
           </button><small role="status" id="sf-feedback"></small>
         </div>
-        <p>I built Sofra to help me manage <strong>TwinShift Studios</strong> and <strong>Itsmefeje Studios</strong> on Discord. She says hi to new members and helps me keep both servers organized.</p>
-        <p>I’m the only one running her for now. I’m planning to open her up to everyone again soon :3</p>
+        <p>Sofra’s the first one to say hi when you join my Discord. She’s also the reason you can’t ping everyone 14 times in a row.</p>
+        <p>She hands out roles, warns people and puts them in timeout. Keep testing her and she’ll kick you or bring out the ban hammer. She put a bow on it :3</p>
+        <p>I run her privately in <strong>TwinShift Studios</strong> and <strong>Itsmefeje Studios</strong> for now. I’m planning to make her public again soon.</p>
       </section>
       <section class="sf-demo" aria-labelledby="sf-demo-title">
         <div class="sf-demo-head"><h2 id="sf-demo-title"><svg aria-hidden="true" viewBox="0 0 24 19" width="20" height="16" fill="currentColor"><path fill-rule="evenodd" d="M4 2 9.4.4l.7 1.6a19 19 0 0 1 3.8 0l.7-1.6L20 2c2.8 4.1 4 8.4 3.6 13.5a19 19 0 0 1-6 3l-1.3-2 2.3-1.2-.6-.5a15.6 15.6 0 0 1-12 0l-.6.5 2.3 1.2-1.3 2a19 19 0 0 1-6-3C0 10.4 1.2 6.1 4 2Zm4 5.5a2 2.35 0 1 0 .01 0Zm8 0a2 2.35 0 1 0 .01 0Z"/></svg> Try Sofra</h2><span>Preview</span></div>
@@ -41,16 +47,42 @@
           <button type="button" aria-pressed="false">Itsmefeje Studios</button>
         </div>
         <div class="sf-chat">
-          <p class="sf-channel"><span aria-hidden="true">#</span> <span id="sf-channel">welcome</span></p>
+          <div class="sf-channel">
+            <span aria-hidden="true">#</span> <span id="sf-channel">welcome</span>
+            <button type="button" id="sf-reset" hidden>↺ Restart</button>
+          </div>
+          <div class="sf-event"><span id="sf-who">@Mochi</span> <span id="sf-line">joined the server</span></div>
           <div class="sf-message">
             <img width="44" height="44" src="/assets/sofra-profile/avatar.webp" alt="">
             <div><strong>Sofra</strong> <span class="sf-app">APP</span>
-              <p id="sf-reply" aria-live="polite" aria-atomic="true">Hey, welcome to TwinShift Studios! Grab a role so we know what you like working on :3</p>
+              <p id="sf-reply" aria-live="polite" aria-atomic="true">Hiii Mochi, welcome to TwinShift Studios!! I saved you a seat. You read the rules on your way in, right? ♡</p>
             </div>
           </div>
-          <div id="sf-actions" hidden></div>
+          <div id="sf-controls" hidden>
+            <div class="sf-picker">
+              <label for="sf-member">Try a command on</label>
+              <select id="sf-member">
+                <option value="Mochi">@Mochi</option>
+                <option value="Pip">@Pip</option>
+                <option value="Sofra">@Sofra</option>
+              </select>
+            </div>
+            <div id="sf-actions" role="group" aria-label="Preview commands">
+              <button type="button" data-command="welcome">/welcome</button>
+              <button type="button" data-command="role">/role</button>
+              <button type="button" data-command="warn">/warn</button>
+              <button type="button" data-command="timeout">/timeout</button>
+              <button type="button" data-command="kick">/kick</button>
+              <button type="button" data-command="ban">/ban</button>
+            </div>
+            <div id="sf-roles" role="group" aria-label="Choose a role" hidden>
+              <button type="button">Builder</button>
+              <button type="button">Scripter</button>
+              <button type="button">Artist</button>
+            </div>
+          </div>
         </div>
-        <p class="sf-disclaimer">This demo stays here. Nothing gets sent to Discord.</p>
+        <p class="sf-disclaimer">Just a rehearsal. These members are made up and nothing goes to Discord.</p>
       </section>
     </div>
   </main>

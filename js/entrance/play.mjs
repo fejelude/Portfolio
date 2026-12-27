@@ -1,5 +1,6 @@
 // A document owns at most one entrance. History restores keep their existing view.
 const played = Symbol.for('portfolio.home.entrance');
+const timelineSecondsPerSecond = 1.35;
 const startupBudget = 2400;
 const artworkBudget = 850;
 const preferenceKey = 'portfolio.entrance.disabled';
@@ -86,6 +87,10 @@ function start(effect, motion) {
   let slow = 0;
   let quality = 0;
   let stopped = false;
+  function followScroll() {
+    // Keep the effect anchored to the opening view without blocking navigation.
+    canvas.style.opacity = String(Math.max(0, 1 - scrollY / Math.max(1,innerHeight * .65)));
+  }
 
   function stop() {
     if (stopped) return;
@@ -117,14 +122,14 @@ function start(effect, motion) {
 
   function tick(now) {
     began ??= now;
-    const time = (now - began) / 1000;
+    const time = (now - began) / 1000 * timelineSecondsPerSecond;
     if (time >= effect.duration || (dirty && !resize())) {
       stop();
       return;
     }
     try {
       const paintStart = performance.now();
-      renderer.draw(time, layout);
+      if (canvas.style.opacity !== '0') renderer.draw(time, layout);
       const spent = performance.now() - paintStart;
       const interval = last === undefined ? 0 : now - last;
       const behind = interval > 32 || (interval > 24 && spent > 6);
@@ -156,6 +161,8 @@ function start(effect, motion) {
   }, options);
   canvas.addEventListener('contextlost', stop, options);
   document.addEventListener('feje:drive', stop, options);
+  window.addEventListener('scroll',followScroll,options);
+  followScroll();
   document.body.append(canvas);
   frame = requestAnimationFrame(tick);
 }

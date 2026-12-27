@@ -97,8 +97,6 @@
 .fj-garage-copy h2 span{color:#c097ff}
 .fj-garage-copy h2+p,.fj-card h2+p{font-size:16px;color:#cfc2e1;line-height:1.65;margin-bottom:20px;max-width:36ch}
 .feje-world-home #home .fj-garage .world-viewport {max-height:68svh;}
-/* Keep the optional entrance in the sky away from text and controls. */
-body.feje-world-home .home-entrance{mask-image:linear-gradient(100deg,transparent 39%,#0005 60%,#0008);opacity:.74}
 body:has(.fj-dialog[open]){overflow:hidden}
 .fj-dialog {
   width:100%;height:100%;max-height:none;max-width:none;position:fixed;inset:0;margin:0;
@@ -180,7 +178,6 @@ body:has(.fj-dialog[open]){overflow:hidden}
   .fj-scroll{display:none}
   .fj-strip{bottom:-23px}
   .fj-garage{width:89%}
-  body.feje-world-home .home-entrance{mask-image:linear-gradient(transparent 44%,#0005 67%,#0007)}
   .fj-hud{gap:5px}
   .fj-score,.fj-hud button{padding-inline:10px;font-size:13px}
   .fj-card{padding:21px}
