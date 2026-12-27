@@ -50,9 +50,11 @@ async function verifyPixelControl(page,mode,device){
  });
  assert.equal(visual.animation,'ft-pixel-border-travel');
  assert.equal(visual.pixel,'crispEdges');assert.ok(visual.labelWidth>=60);
- await button.screenshot({path:path.join(out,'daedalus-pixel-'+mode+'-'+device+'.png'),animations:'disabled'});
+ await button.scrollIntoViewIfNeeded();
+ const capture=async suffix=>page.screenshot({path:path.join(out,'daedalus-pixel-'+mode+'-'+suffix+'.png'),clip:await button.boundingBox()});
+ await capture(device);
  if(device==='desktop'){
-  await button.hover();await button.screenshot({path:path.join(out,'daedalus-pixel-'+mode+'-hover.png'),animations:'disabled'});
+  await button.hover();await capture('hover');
   await page.mouse.move(0,0);
  }
  await page.emulateMedia({reducedMotion:'reduce'});
@@ -89,6 +91,8 @@ async function verifyPreviewMedia(page){
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.waitForFunction(()=>document.querySelector('[data-ft-video]').paused);
  await page.emulateMedia({reducedMotion:'no-preference'});
+ // Layout above the watch can change when reduced motion toggles.
+ await stage.scrollIntoViewIfNeeded();
  await page.waitForFunction(()=>!document.querySelector('[data-ft-video]').paused);
  console.log('Daedalus cinematic media',JSON.stringify(media));
 }

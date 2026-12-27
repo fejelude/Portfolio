@@ -40,6 +40,9 @@ async function verify(browser,engine,mobile,url){
    &&img.complete&&img.naturalWidth===width&&img.naturalHeight===height;
  },entry,{timeout:8000});
  const open=async i=>{
+  // Park the pointer in the gutter so the previous tile cannot move under
+  // the cursor while WebKit checks the next tile for a stable click target.
+  if(!mobile)await page.mouse.move(1,1);
   await go(i);
   await cards.nth(i).locator('img').evaluate(img=>img.decode());
   await cards.nth(i).click();

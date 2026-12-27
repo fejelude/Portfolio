@@ -45,16 +45,28 @@ async function check(browser,base,width,height,fallback){
     await page.keyboard.press('Enter');
     await dialog.waitFor({state:'visible'});
     assert.equal(await page.locator('#fj-road canvas').count(),1);
-    await page.keyboard.down('ArrowUp');
+    const cdp=touch&&browser.browserType().name()==='chromium'?await ctx.newCDPSession(page):null;
+    const target={x:width/2,y:height*.24};
+    if(cdp)await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[target]});
+    else if(touch){await page.mouse.move(target.x,target.y);await page.mouse.down();}
+    else await page.keyboard.down('ArrowUp');
     await page.waitForFunction(()=>!document.querySelector('#fj-score').textContent.startsWith('0 '));
-    await page.keyboard.up('ArrowUp');
+    if(cdp)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    else if(touch)await page.mouse.up();
+    else await page.keyboard.up('ArrowUp');
     await page.keyboard.press('p');
     assert.equal(await page.locator('#fj-menu').isVisible(),true);
     await page.locator('#fj-reset').click();
     await page.keyboard.down('ArrowLeft');
     await page.waitForFunction(()=>document.querySelector('#fj-visit').getAttribute('href')==='/Gallery');
     await page.keyboard.up('ArrowLeft');
+    if(mode==='3d'){
+      await page.locator('#fj-road canvas').evaluate(c=>c.dispatchEvent(new Event('webglcontextlost',{cancelable:true})));
+      assert.equal(await city.getAttribute('data-projection'),'map');
+      assert.equal(await page.locator('#fj-visit').getAttribute('href'),'/Gallery');
+    }
     await page.locator('#fj-exit').click();
+    assert.ok(await play.evaluate(el=>document.activeElement===el));
     assert.equal(await page.locator('#fj-stage canvas').count(),1);
     if(touch){
       await play.tap();

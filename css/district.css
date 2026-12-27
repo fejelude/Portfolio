@@ -50,7 +50,7 @@
 }
 .feje-world-home #home .fj-intro .world-subtitle{font-size:clamp(16px,1.4vw,22px);line-height:1.45;letter-spacing:-.02em;margin:0 0 12px;}
 .feje-world-home #home .fj-intro .world-intro{font-size:clamp(15px,1.13vw,18px);color:#c0b6d4;max-width:39ch;line-height:1.65;margin:0}
-.fj-actions{display:flex;align-items:center;gap:clamp(18px,2vw,34px);margin-top:28px}
+.fj-actions{display:flex;min-height:53px;align-items:center;gap:clamp(18px,2vw,34px);margin-top:28px}
 .fj-actions a,.fj-primary,.fj-secondary,.fj-strip button,.fj-dialog button,.fj-dialog a{
   font:700 15px/1.2 'Space Grotesk',Inter,sans-serif;letter-spacing:-.01em;
   color:#f8f4ff;text-decoration:none;background:none;border:0;cursor:pointer;
@@ -129,7 +129,8 @@ body:has(.fj-dialog[open]){overflow:hidden}
 .fj-card a {display:flex;justify-content:space-between;min-height:44px;gap:9px;border-top:1px solid #c2aced42;font-size:15px;text-align:left}
 .fj-card a::before{content:'◆';color:var(--gate)}
 .fj-card a::after{content:'↗';margin-left:auto}
-.fj-card a:hover{color:var(--gate)}
+.fj-card a:hover,.fj-card a[data-selected]{color:var(--gate)}
+.fj-card a[data-selected]{background:#ffffff0d;box-shadow:0 0 0 2px var(--gate);border-radius:6px;padding:0 8px}
 .fj-card #fj-reset{margin-left:12px;color:#e0d0fb;font-size:14px}
 .fj-bottom{left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:93vw;}
 .fj-bottom p{margin:0;line-height:1.4;justify-content:center;text-align:center;padding-block:9px;pointer-events:none;}
@@ -167,7 +168,7 @@ body:has(.fj-dialog[open]){overflow:hidden}
   .feje-world-home #home .fj-intro .hero-terminal{max-width:calc(100% - 174px);overflow:hidden}
   .feje-world-home #home .fj-intro .world-subtitle{margin-bottom:7px}
   .feje-world-home #home .fj-intro .world-intro{max-width:42ch;font-size:14px;line-height:1.55}
-  .fj-actions{margin-top:19px;gap:20px}
+  .fj-actions{min-height:48px;margin-top:19px;gap:20px}
   .fj-actions .fj-primary{min-height:48px}
   .feje-world-home #home .fj-intro .profile-action-cluster{position:absolute;right:0;top:-13px;gap:5px;margin-top:0}
   .feje-world-home #home .fj-intro .profile-action-cluster .pixel-shortcut{flex-basis:52px;width:52px;height:52px;border-radius:6px}

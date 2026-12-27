@@ -156,7 +156,6 @@ function start(effect, motion) {
   }, options);
   canvas.addEventListener('contextlost', stop, options);
   document.addEventListener('feje:drive', stop, options);
-  window.addEventListener('scroll', () => { if (scrollY > 80) stop(); }, options);
   document.body.append(canvas);
   frame = requestAnimationFrame(tick);
 }

@@ -50,6 +50,10 @@ async function verify(browser, url, engine, mobile, capture) {
     }
     return hash;
   },gutterOnly);
+  // A late scroll/resize observation can repaint even a static sky. Sample
+  // only after the final layout pass has settled.
+  const settle = () => page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches &&
+    performance.now()-window.skyTestFrames.at(-1)>250,null,{timeout:8000});
   const position = (anchor, offset) => page.evaluate(({anchor,offset})=>{
     const bounds = document.querySelector('#tourbillon').getBoundingClientRect();
     const edge = anchor === 'top' ? bounds.top : bounds.bottom;
@@ -83,11 +87,17 @@ async function verify(browser, url, engine, mobile, capture) {
     assert.ok(backingPixels <= 1350000);
     assert.ok(backingPixels < 700000,'the foreground article should not use atmospheric buffer pixels');
     if (mobile) assert.ok(stage.panels[0].buffer[0] / stage.panels[0].css[0] > 1.9);
-    assert.equal(await page.locator('.ft-card button').first().evaluate(button => {
+    await page.locator('[data-ft-explore]').scrollIntoViewIfNeeded();
+    assert.equal(await page.locator('[data-ft-explore]').evaluate(button => {
       const {x,y,width,height} = button.getBoundingClientRect();
       return button.contains(document.elementFromPoint(x+width/2,y+height/2));
     }), true, 'canvas must not intercept hit testing');
 
+    await position('top',.115);
+    await waitAlpha(202,206);
+    await settle();
+    const liveWatch=await page.locator('[data-ft-stage]').getAttribute('data-ft-mode')==='live';
+    assert.equal(liveWatch,false,'the watch stays in preview until requested');
     const paused = await digest();
     await page.waitForTimeout(300);
     assert.equal(await digest(),paused,'reduced-motion frame must stay still');
@@ -131,7 +141,7 @@ async function verify(browser, url, engine, mobile, capture) {
     // Ambient motion is now managed by visibility and accessibility, not a manual watch pause.
     assert.equal(await page.locator('[data-ft-pause]').count(),0);
     await page.emulateMedia({reducedMotion:'reduce'});
-    await page.waitForTimeout(150);
+    await settle();
     const stopped = await digest();
     await page.waitForTimeout(300);
     assert.equal(await digest(),stopped);

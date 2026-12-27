@@ -14,7 +14,7 @@ let car=createRun(saved);
 let canvas=$('canvas'),renderer,loading=false,disposed=false,limited=false;
 let nearby=false,visible=false,still=motion.matches,suspended=false,driving=false,paused=false;
 let time=0,yaw=.5,goalYaw=.5,drag=null,frame=0,last=0,needsSize=true;
-let quality=1,slow=0,previous='',hover=-1;
+let quality=1,slow=0,previous='',hover=-1,pointer=null,opener=null;
 const isMoving=()=>driving && !paused;
 const hint='Collect 12 crystals · '+(coarse.matches?'Hold the road to steer':'WASD / arrows or hold the road to steer');
 const pauseIcon=$('motion').firstElementChild;
@@ -71,6 +71,10 @@ function inputs(){
 function tick(now){
   frame=0;
   if(!canDraw())return;
+  if(pointer&&!driving&&!needsSize){
+    const i=renderer.pick(...pointer);pointer=null;
+    if(hover!==i)setHover(i);
+  }
   const active=isMoving();
   const idleMotion=!driving&&!still;
   const elapsed=last?now-last:16;
@@ -99,11 +103,12 @@ function tick(now){
     if(slow>18){quality=Math.max(.62,quality-.14);needsSize=true;slow=0;}
   }
   if((active&&(!motion.matches||drag||held.size||Math.hypot(car.vx,car.vz)>.03))||idleMotion||
-    (!driving&&Math.abs(goalYaw-yaw)>.001))request();
+    pointer||(!driving&&Math.abs(goalYaw-yaw)>.001))request();
   else last=0;
 }
 
 function showMenu(title,focus=true){
+  for(const a of $('links').children)a.removeAttribute('data-selected');
   paused=true;clear();stop();
   $('heading').textContent=title;
   $('resume').textContent=title==='City map'?'Start driving':'Resume drive';
@@ -120,14 +125,18 @@ function resume(){
 }
 function open(map=false,selection=-1){
   if(driving||!renderer)return;
-  clear();stop();setHover(-1);driving=true;
+  opener=map?$('destinations'):play;
+  clear();stop();pointer=null;setHover(-1);driving=true;
   document.dispatchEvent(new Event('feje:drive'));
   $('road').append(view);
   dialog.showModal();
   document.body.dataset.cityActive='';
   if(map){
     showMenu('City map');
-    if(selection!==-1)$('links').children[selection].focus({preventScroll:true});
+    if(selection!==-1){
+      const link=$('links').children[selection];
+      link.dataset.selected='';link.focus();
+    }
   }else resume();
   resize();
 }
@@ -136,6 +145,7 @@ function close(){
   driving=false;paused=false;clear();stop();
   stage.prepend(view);menu.hidden=true;delete document.body.dataset.cityActive;
   if(dialog.open)dialog.close();
+  opener?.focus({preventScroll:true});opener=null;
   resize();
 }
 for(const {color,label,href} of STOPS){
@@ -174,26 +184,27 @@ on(window,'keyup',e=>held.delete(e.key.toLowerCase()));
 on(view,'pointerdown',e=>{
   if(e.button!==0||drag||!renderer||paused)return;
   const rect=canvas.getBoundingClientRect();
-  drag={id:e.pointerId,x:e.clientX-rect.left,y:e.clientY-rect.top,start:e.clientX,origin:goalYaw,moved:false,rect};
+  pointer=null;
+  drag={id:e.pointerId,x:e.clientX-rect.left,y:e.clientY-rect.top,start:e.clientX,startY:e.clientY,origin:goalYaw,moved:false,rect};
   canvas.setPointerCapture?.(e.pointerId);request();
 });
 on(view,'pointermove',e=>{
   if(!renderer)return;
   if(!drag){
-    if(!driving&&e.pointerType==='mouse'){
-      const i=renderer.pick(e.offsetX,e.offsetY);
-      if(hover!==i)setHover(i);
+    if(!driving&&(e.pointerType==='mouse'||e.pointerType==='pen')){
+      // Coalesce high-frequency pen and mouse samples into one raycast per frame.
+      pointer=[e.offsetX,e.offsetY];request();
     }
     return;
   }
   if(drag.id!==e.pointerId)return;
   drag.x=e.clientX-drag.rect.left;drag.y=e.clientY-drag.rect.top;
   const change=e.clientX-drag.start;
-  if(Math.abs(change)>5)drag.moved=true;
+  if(Math.hypot(change,e.clientY-drag.startY)>5)drag.moved=true;
   if(!driving&&drag.moved&&!limited)goalYaw=drag.origin-change*.009;
   request();
 });
-on(view,'pointerleave',()=>{if(!driving)setHover(-1);});
+on(view,'pointerleave',()=>{pointer=null;if(!driving)setHover(-1);});
 on(view,'pointerup',e=>{
   if(!drag||drag.id!==e.pointerId)return;
   const {x,y,moved}=drag;drag=null;
@@ -205,7 +216,7 @@ on(view,'pointerup',e=>{
 for(const event of ['pointercancel','lostpointercapture'])on(view,event,e=>{if(e.pointerId===drag?.id)drag=null;});
 
 function useMap(){
-  limited=true;
+  limited=true;pointer=null;
   stop();clear();
   renderer?.dispose();
   const replacement=canvas.cloneNode(false);

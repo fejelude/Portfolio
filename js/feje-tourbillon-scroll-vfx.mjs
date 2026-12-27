@@ -357,7 +357,9 @@ export function mountDaedalusSky(section) {
   function placePanels({w,h,box,level}) {
     sky.style.backgroundColor = 'rgba(9, 24, 49, ' + (level.wash * .8).toFixed(4) + ')';
     const bands = skyBands(w,h,box);
-    const scale = skyScale(w * h,win.devicePixelRatio || 1);
+    // On narrow screens the compact card exposes both horizontal bands.
+    // Keep roughly two physical pixels per CSS pixel at a fixed scale while scrolling.
+    const scale = Math.min(w < 600 ? 1.94 : 2.5, skyScale(w * h,win.devicePixelRatio || 1));
     const translate = desktop.matches || touch.matches;
     for (const [i, panel] of panels.entries()) {
       const {x,y,width,height} = panel.bounds = bands[i];
