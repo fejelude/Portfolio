@@ -152,7 +152,11 @@ async function verify(browser,engine,mobile,url){
 (async()=>{
  await mkdir(out,{recursive:true});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  try{
-  for(const [engine,launcher] of Object.entries({chromium,webkit})){
+  const engines={chromium,webkit};
+  const selected=process.argv[2];
+  if(selected)assert.ok(Object.hasOwn(engines,selected),'unknown browser');
+  for(const [engine,launcher] of Object.entries(engines)){
+   if(selected&&selected!==engine)continue;
    const browser=await launcher.launch(engine==='chromium'?{args:['--enable-unsafe-swiftshader']}:{});
    try{for(const mobile of [false,true])await verify(browser,engine,mobile,'http://127.0.0.1:'+server.address().port);}finally{await browser.close();}
   }

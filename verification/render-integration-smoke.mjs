@@ -17,28 +17,40 @@ async function serve(dir){const server=createServer(async(req,res)=>{try{
  const r=req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);if(r){const start=Number(r[1]),end=r[2]?Math.min(Number(r[2]),stat.size-1):stat.size-1;if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+stat.size});return res.end();}res.writeHead(206,{...headers,'Content-Length':end-start+1,'Content-Range':'bytes '+start+'-'+end+'/'+stat.size});createReadStream(p,{start,end}).pipe(res);}else{res.writeHead(200,headers);createReadStream(p).pipe(res);}
  }catch{res.writeHead(404);res.end();}});await new Promise(r=>server.listen(0,'127.0.0.1',r));return {server,url:'http://127.0.0.1:'+server.address().port};}
 const host=await serve(root);
-// Keep CI's software GPU alive during expensive shader compilation. These
-// flags are confined to the headless runner, never the deployed experience.
-const launch=()=>chromium.launch({args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage','--disable-gpu-watchdog']});
+// Chrome's headless shell can create a WebGPU device without being able to
+// present its textures. Keep the GPU compositor on, with a virtual display
+// and the same software backend for both APIs on the Linux runner.
+const launch=()=>chromium.launch(process.env.CI ? {args:[
+ '--enable-gpu','--enable-unsafe-webgpu','--enable-unsafe-swiftshader',
+ '--use-webgpu-adapter=swiftshader','--use-angle=swiftshader',
+ '--enable-features=Vulkan','--use-vulkan=swiftshader',
+ '--disable-dev-shm-usage','--disable-gpu-watchdog'
+]} : {channel:'chromium'});
 let browser=await launch();
-// Use the same CSS viewport and rendering budget for both sides of the
-// integration comparison. Cyber has a native low quality mode.
 const softwareDpr=process.env.CI ? .5 : 1;
-function sceneURL(spec,url){
+function sceneURL(spec,url,viewport){
  const scene=new URL(url);
- if(process.env.CI&&spec.id==='cyber-web-city')scene.searchParams.set('quality','low');
+ if(process.env.CI&&spec.id==='cyber-web-city'){
+  // This engine ignores DPR and reads clientWidth directly. Use its native
+  // render-size setting for the same half-resolution baseline and integration.
+  scene.searchParams.set('quality','low');
+  scene.searchParams.set('size',[viewport.width,viewport.height].map(n=>Math.round(n*softwareDpr)).join('x'));
+ }
  return scene.href;
 }
 const specs=JSON.parse(await fs.readFile('render-integration/upstreams.json','utf8')),results=[],failures=[];
+const selected=specs.filter(s=>!process.env.FEJE_TEST_ENGINE||s.id===process.env.FEJE_TEST_ENGINE);
+assert.ok(selected.length,'no matching engine');
 const profiles={desktop:{viewport:{width:1280,height:720}},portrait:{viewport:{width:390,height:844},hasTouch:true,isMobile:true},landscape:{viewport:{width:844,height:390},hasTouch:true,isMobile:true},tablet:{viewport:{width:768,height:1024},hasTouch:true,isMobile:true}};
 async function screenshot(p,n){await p.screenshot({timeout:90000,path:path.join(out,n+'.png'),scale:'css'});}
 async function directory(name,profile){const c=await browser.newContext(profile);try{const p=await c.newPage(),requests=[];p.on('request',r=>requests.push(r.url()));await p.goto(host.url+'/render',{waitUntil:'domcontentloaded'});assert.equal(await p.locator('.city-exhibit').count(),2);for(const s of specs){await p.locator('.city-exhibit--'+s.id+' img').evaluate(i=>i.decode());assert.equal(await p.locator('.city-exhibit--'+s.id+' a.render-link').getAttribute('href'),'/render/'+s.id);}assert.equal(requests.some(x=>x.includes('/render/engines/')),false);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await screenshot(p,'directory-'+name);results.push({directory:name,resources:requests.length,engineRequests:0});}finally{await c.close();}}
 async function live(spec,profileName,profile,url,original=false){
  const name=spec.id+'-'+profileName+(original?'-upstream':'-integrated'),context=await browser.newContext({...profile,deviceScaleFactor:softwareDpr,recordVideo:{dir:out,size:profile.viewport}});
  const page=await context.newPage();page.setDefaultTimeout(90000);
+ page.on('console',m=>{if(m.type()==='error')console.error(name,m.text().slice(0,240));});
  const record=page.video(),errors=[],missing=[],result={name};page.on('pageerror',e=>errors.push(String(e)));page.on('response',r=>{if(r.status()>=400&&r.url().startsWith(url.split('/render/')[0]))missing.push({status:r.status(),url:r.url()});});
  try{
-  const started=Date.now();await page.goto(sceneURL(spec,url),{waitUntil:'domcontentloaded',timeout:60000});await screenshot(page,name+'-loading');
+  const started=Date.now();await page.goto(sceneURL(spec,url,profile.viewport),{waitUntil:'domcontentloaded',timeout:60000});await screenshot(page,name+'-loading');
   const ready=original?(spec.id==='cyber-web-city'?()=>window.__ready&&window.__stats:()=>window.__nz?.ready):()=>document.documentElement.hasAttribute('data-feje-ready');
   await page.waitForFunction(ready,null,{timeout:180000});
   result.firstFrameMs=Date.now()-started;
@@ -49,7 +61,7 @@ async function live(spec,profileName,profile,url,original=false){
   if(!original){
    const menu=page.locator('[data-feje-menu]');await menu.click();await page.locator('[data-feje-mode="explore"]').click();await menu.click();await page.keyboard.down('w');await page.waitForTimeout(800);await page.keyboard.up('w');await screenshot(page,name+'-explore');
    await menu.click();await page.locator('[data-feje-pause]').click();assert.ok(await page.evaluate(()=>document.documentElement.hasAttribute('data-feje-paused')));await page.locator('[data-feje-pause]').click();await page.locator('[data-feje-mode="cinematic"]').click();await menu.click();
-   await page.waitForTimeout(600);await page.locator('.feje-experience-nav>a').click();await page.waitForURL('**/render');
+   await page.waitForTimeout(600);await page.locator('.feje-experience-nav>a').click({timeout:180000});await page.waitForURL('**/render',{timeout:180000});
   }else await page.waitForTimeout(1000);
  }finally{result.errors=errors;result.missing=missing;results.push(result);await context.close();await record.saveAs(path.join(out,name+'.webm'));await record.delete();}
  assert.equal(errors.length,0,errors.join('\n'));assert.equal(missing.length,0,JSON.stringify(missing));
@@ -63,7 +75,7 @@ async function attempt(name,fn){
 }
 try{
  for(const [name,p] of Object.entries(profiles))await attempt('directory-'+name,()=>directory(name,p));
- for(const spec of specs){
+ for(const spec of selected){
   await attempt(spec.id+'-fallback',()=>fallback(spec));
   if(baseline){const b=await serve(path.join(baseline,spec.id));try{await attempt(spec.id+'-original',()=>live(spec,'desktop',profiles.desktop,b.url+'/?mute=1',true));}finally{b.server.closeAllConnections();b.server.close();}}
   await attempt(spec.id+'-desktop',()=>live(spec,'desktop',profiles.desktop,host.url+'/render/'+spec.id));
@@ -72,7 +84,7 @@ try{
  }
  // Capture a separate clean ten-second recording only if the integrated renderer
  // actually reached its first frame. No generated or unrelated footage.
- for(const spec of specs){if(!results.some(r=>r.name===spec.id+'-desktop-integrated'&&r.firstFrameMs))continue;
+ for(const spec of selected){if(!results.some(r=>r.name===spec.id+'-desktop-integrated'&&r.firstFrameMs))continue;
  await attempt(spec.id+'-capture',async()=>{
   const size={width:1280,height:720};
   const c=await browser.newContext({viewport:size,deviceScaleFactor:softwareDpr,recordVideo:{dir:out,size}});
@@ -80,7 +92,7 @@ try{
   p.on('pageerror',e=>errors.push(e.message));
   const output=name=>path.join(out,spec.id+name);
   try{
-   await p.goto(sceneURL(spec,host.url+'/render/'+spec.id),{waitUntil:'domcontentloaded'});
+   await p.goto(sceneURL(spec,host.url+'/render/'+spec.id,size),{waitUntil:'domcontentloaded'});
    await p.locator('#feje-experience[data-feje-live]').waitFor({state:'attached',timeout:180000});
    await p.addStyleTag({content:'#feje-experience,#help,#hud,#ui {visibility:hidden!important}'});
    await p.screenshot({path:output('-capture.png'),scale:'css',timeout:90000});

@@ -140,7 +140,11 @@ async function verify(browser, url, engine, mobile, capture) {
 
     // Ambient motion is now managed by visibility and accessibility, not a manual watch pause.
     assert.equal(await page.locator('[data-ft-pause]').count(),0);
+    // Wait for the change event and the new static repaint, even if the
+    // previous animated frame took longer than our quiet interval to draw.
+    const beforeChange = await page.evaluate(() => window.skyTestFrames.length);
     await page.emulateMedia({reducedMotion:'reduce'});
+    await page.waitForFunction(n => window.skyTestFrames.length > n, beforeChange);
     await settle();
     const stopped = await digest();
     await page.waitForTimeout(300);

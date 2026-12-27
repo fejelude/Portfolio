@@ -4,6 +4,8 @@ on:
     paths:
       - Gallery.html
       - gallery.js
+      - css/gallery-index.css
+      - js/memory-sky.mjs
       - style.css
       - css/portfolio-refinement.css
       - assets/mario-odyssey-memories/**
@@ -14,7 +16,15 @@ permissions:
   contents: read
 jobs:
   gallery:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            os: ubuntu-latest
+          - browser: webkit
+            os: macos-15
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -23,10 +33,10 @@ jobs:
           node-version: '22'
       - run: node --test tests/mario-gallery.test.mjs
       - run: npm install --no-save --package-lock=false playwright@1.62.1
-      - run: npx playwright install --with-deps chromium webkit
-      - run: node verification/mario-gallery-smoke.cjs
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node verification/mario-gallery-smoke.cjs ${{ matrix.browser }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mario-gallery-desktop-mobile
+          name: mario-gallery-desktop-mobile-${{ matrix.browser }}
           path: verification/mario-gallery-results/

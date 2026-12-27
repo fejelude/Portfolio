@@ -316,7 +316,8 @@ export function mountDaedalusSky(section) {
   let nextComet = 2.8;
   let near = !win.IntersectionObserver, suspended = false, dirty = true;
   let frame = 0, lastPaint = null, deadline = 0, needsLayout = true, info, observer, resizer, pauseObserver;
-  const stoppedMotion = () => motion.matches || pause?.getAttribute('aria-pressed') === 'true';
+  let reduced = motion.matches;
+  const stoppedMotion = () => reduced || pause?.getAttribute('aria-pressed') === 'true';
 
   function halt(release = false) {
     if (frame) win.cancelAnimationFrame(frame);
@@ -348,7 +349,7 @@ export function mountDaedalusSky(section) {
     const level = skyEnvelope(bounds.top,bounds.bottom,h);
     info = !level.wash ? null : {
       w,h,level, box:card.getBoundingClientRect(),
-      scroll:motion.matches ? 0 : Math.max(-h * 1.55, Math.min(h * 1.55,bounds.top - h * .23))
+      scroll:reduced ? 0 : Math.max(-h * 1.55, Math.min(h * 1.55,bounds.top - h * .23))
     };
     if (info) needsLayout = true;
     dirty = false;
@@ -453,7 +454,10 @@ export function mountDaedalusSky(section) {
     visibility();
   },{signal});
   doc.addEventListener('visibilitychange',visibility,{signal});
-  motion.addEventListener('change',invalidate,{signal});
+  motion.addEventListener('change',() => {
+    reduced = motion.matches;
+    invalidate();
+  },{signal});
   desktop.addEventListener('change',invalidate,{signal});
   touch.addEventListener('change',invalidate,{signal});
   request();

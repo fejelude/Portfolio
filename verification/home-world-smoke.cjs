@@ -20,7 +20,7 @@ const server=createServer(async(req,res)=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const url='http://127.0.0.1:'+server.address().port;
   for(const [name,type] of Object.entries({chromium,firefox,webkit})){
-    const browser=await type.launch(name==='chromium'?{headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}:{headless:true});
+    const browser=await type.launch(name==='chromium'?{headless:true,args:['--enable-unsafe-swiftshader']}:{headless:true});
     try{
       for(const mode of ['desktop','mobile','reduced','no-webgl','no-js']){
         console.log('Checking',name,mode);

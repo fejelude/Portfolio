@@ -196,6 +196,19 @@ async function recordSky(browser,url){
  }
 }
 
+async function verifyInitialResolution(canvas,minRatio){
+  const fidelity=await canvas.evaluate(c=>{
+    const gl=c.getContext('webgl2'),debug=gl.getExtension('WEBGL_debug_renderer_info');
+    const software=debug&&/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
+    const expected=Math.min(1,Math.sqrt(360000/(c.clientWidth*c.clientHeight)));
+    return {software,expected,ratio:c.width/c.clientWidth,pixels:c.width*c.height};
+  });
+  if(fidelity.software){
+    assert.ok(Math.abs(fidelity.ratio-fidelity.expected)<.01,'CPU renderer must start at its full pixel budget');
+    assert.ok(fidelity.pixels<=360000,'CPU renderer exceeded the pixel budget');
+  }else assert.ok(fidelity.ratio>minRatio,'a previously saved Low setting reduced default fidelity');
+}
+
 async function desktop(browser,url){
  const viewport={width:1000,height:900};
  const context=await browser.newContext({viewport,recordVideo:{dir:out,size:{width:1040,height:750}},timezoneId:'America/Los_Angeles'});
@@ -232,7 +245,7 @@ async function desktop(browser,url){
   console.log('Daedalus preview workload',JSON.stringify(previewMetrics));
   await enter(page);
   assert.ok(await canvas.evaluate(c=>!!c.getContext('webgl2')));
-  assert.ok(await canvas.evaluate(c=>c.width/c.clientWidth>1.55),'a previously saved Low setting reduced default fidelity');
+  await verifyInitialResolution(canvas,1.55);
   await page.waitForTimeout(1050);
   // The model now runs continuously; camera transform and framing remain independent.
 
@@ -314,6 +327,7 @@ async function mobile(browser,url){
   await stage.screenshot({path:path.join(out,'daedalus-preview-mobile.png')});
   await enter(page);
   await verifyPixelControl(page,'exit','mobile');
+  await verifyInitialResolution(canvas,1.25);
   for(const [name,aspect] of [['normal',4/3],['landscape',16/9],['portrait',3/4],['square',1]]){
    await page.locator('[data-ft-ratio="'+name+'"]').tap();
    await stage.scrollIntoViewIfNeeded();
@@ -326,8 +340,6 @@ async function mobile(browser,url){
   const frames=await page.locator('[data-ft-ratio]').evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().top));
   assert.equal(new Set(frames).size,1,'the four frame segments should share one row');
   assert.equal(await page.locator('[data-ft-quality-root]').count(),0);
-  const mobileScale=await canvas.evaluate(c=>c.width/c.clientWidth);
-  assert.ok(mobileScale>1.25,'phone must start above the old default DPR cap');
   const a=await page.locator('.ft-astrolabe').boundingBox(),t=await page.locator('.ft-timeblock').boundingBox();
   assert.ok(a.x>=t.x+t.width-.5,'astrolabe overlaps the clock');
   await page.locator('#tourbillon').screenshot({path:path.join(out,'daedalus-celestial-mobile.png')});
@@ -411,7 +423,7 @@ async function crossEngine(url){
  const url='http://127.0.0.1:'+server.address().port;
  if(process.argv.includes('--preview-loading')){await coldPreview(url,{onlyChromium:process.argv.includes('--chromium-only')});return;}
  if(process.argv.includes('--cross-engine')){await crossEngine(url);return;}
- const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
  try{await recordSky(browser,url);await desktop(browser,url);await mobile(browser,url)}
  finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1}).finally(()=>server.close());

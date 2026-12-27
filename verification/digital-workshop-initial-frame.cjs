@@ -60,8 +60,16 @@ async function run(browser,origin,label,profile,enhanced,slow=false){
   await page.locator('#goals').evaluate(el=>scrollTo({top:scrollY+el.getBoundingClientRect().top+16,behavior:'instant'}));
   await page.waitForFunction(()=>document.querySelector('.dw-city-canvas').dataset.cityState==='still');
   const frozen=await diag();await page.waitForTimeout(550);assert.equal((await diag()).frames,frozen.frames);
-  await jump('#learning');await page.waitForFunction(t=>document.querySelector('.dw-city-canvas').cityDiagnostics.time>t,frozen.time);
-  const resumed=await diag();assert.ok(resumed.time>=frozen.time&&resumed.time-frozen.time<2);assert.equal(await page.evaluate(()=>window.firstCityFrames.length),1);
+  // Snapshot the first advancing frame inside the page. A second locator
+  // round trip can take several seconds while the GPU is drawing.
+  await jump('#learning');
+  const frame=await page.waitForFunction(t=>{
+   const state=document.querySelector('.dw-city-canvas').cityDiagnostics;
+   return state.time>t && {...state};
+  },frozen.time);
+  const resumed=await frame.jsonValue();await frame.dispose();
+  assert.ok(resumed.time>=frozen.time&&resumed.time-frozen.time<2,JSON.stringify({frozen:frozen.time,resumed:resumed.time}));
+  assert.equal(await page.evaluate(()=>window.firstCityFrames.length),1);
   await shot('reentry');
   await page.reload({waitUntil:'domcontentloaded'});await jump('#learning');await reveal();const refreshed=await first();
   if(enhanced){assert.equal(refreshed.time,0);assert.equal(refreshed.cycleTime,0);assert.equal(refreshed.frames,1);}

@@ -46,13 +46,7 @@ const server=createServer(async(req,res)=>{
           await expectHidden();
           if(width>=900){
             // Real keyboard navigation still exposes and activates the link.
-            // WebKit on macOS and Windows uses Option+Tab for links when full
-            // keyboard access is off. Try the platform shortcut if Tab skipped it.
             await page.keyboard.press('Tab');
-            if(name==='webkit'&&!await skip.evaluate(el=>document.activeElement===el)){
-              await page.goto(url,{waitUntil:'domcontentloaded'});
-              await page.keyboard.press('Alt+Tab');
-            }
             assert.equal(await skip.evaluate(el=>el===document.activeElement),true);
             const visible=await skipStyle();
             assert.equal(visible.opacity,'1');assert.equal(visible.clip,'none');
