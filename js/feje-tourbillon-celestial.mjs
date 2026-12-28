@@ -47,6 +47,7 @@ varying vec3 direction;
 uniform sampler2D noiseAtlas;
 uniform vec2 flow;
 uniform float economy;
+uniform float daylight;
 vec2 sampleNoise(vec2 p){return texture2D(noiseAtlas,p).rg;}
 void main(){
  vec3 d=normalize(direction);
@@ -72,6 +73,7 @@ void main(){
  vec3 veil=vec3(.009,.029,.055)*fine*ridge;
  vec3 color=ink+cobalt*(.55+.58*ash)+turquoise+veil;
  color*=.76+.24*ash;
+ color+=daylight*(vec3(.014,.05,.085)+ash*vec3(.028,.038,.05));
  gl_FragColor=vec4(color,1.);
  #include <colorspace_fragment>
 }`;
@@ -166,7 +168,7 @@ function meridian(scene){
 }
 export function buildCelestialObservatory(scene){
  const skyGroup=new T.Group();skyGroup.name='Aqua nebula and reference constellations';scene.add(skyGroup);
- const uniforms={noiseAtlas:{value:noiseTexture()},flow:{value:new T.Vector2()},economy:{value:0}};
+ const uniforms={daylight:{value:0},noiseAtlas:{value:noiseTexture()},flow:{value:new T.Vector2()},economy:{value:0}};
  const sky=new T.Mesh(new T.SphereGeometry(72,42,28),new T.ShaderMaterial({
   vertexShader:nebulaVertex,fragmentShader:nebulaFragment,uniforms,
   side:T.BackSide,depthWrite:false,toneMapped:false
@@ -176,12 +178,13 @@ export function buildCelestialObservatory(scene){
  return {
   setPixelRatio(ratio){stars.pixelRatio.value=ratio;},
   dispose(){uniforms.noiseAtlas.value.dispose();},
-  update(seconds,{economy=false,focus=false}={}){
+  update(seconds,{economy=false,focus=false,sun=0,hour=0}={}){
    const {angle}=celestialPhase(seconds);
+   uniforms.daylight.value=sun;
    uniforms.economy.value=economy||focus?1:0;
    uniforms.flow.value.set(Math.cos(angle),Math.sin(angle));
    stars.phase.value=angle;
-   skyGroup.rotation.y=.011*Math.sin(angle);
+   skyGroup.rotation.y=hour*Math.PI/12+.011*Math.sin(angle);
    engraving.visible=!focus;
    engraving.rotation.y=.027*Math.sin(angle);
   }

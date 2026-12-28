@@ -319,7 +319,7 @@
  .feje-world-home #tourbillon .ft-inspect{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
-/* Cinematic aperture — only Daedalus. All ornament is vector/CSS, not WebGL. */
+/* Cinematic aperture · only Daedalus. All ornament is vector/CSS, not WebGL. */
 .feje-world-home #tourbillon [hidden]{display:none!important}
 .feje-world-home #tourbillon .ft-cinematic{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:1;visibility:visible;transition:opacity .34s ease,visibility .34s}
 .feje-world-home #tourbillon [data-ft-live] .ft-cinematic{opacity:0;visibility:hidden}
@@ -344,7 +344,7 @@
 @keyframes ft-preview-return{from{filter:brightness(1.14)}to{filter:brightness(1)}}
 @media(prefers-reduced-motion:reduce){.feje-world-home #tourbillon [data-ft-mode=preview] .ft-cinematic{animation:none!important}.feje-world-home #tourbillon [data-ft-live] .ft-cinematic{transition:none}}
 
-/* Daedalus mode controls — original pixel lettering and stepped sapphire bezel.
+/* Daedalus mode controls · original pixel lettering and stepped sapphire bezel.
    The border trace follows the actual perimeter; no texture, font or JS request. */
 .feje-world-home #tourbillon .ft-pixel-control{
  position:absolute;z-index:3;display:flex;align-items:center;justify-content:center;gap:8px;

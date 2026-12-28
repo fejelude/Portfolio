@@ -1,4 +1,4 @@
-/** ATLAS — physically based forward renderer. The sky, surface scans, and their
+/** ATLAS · physically based forward renderer. The sky, surface scans, and their
  * fallbacks are local, lazily fetched after world entry. No runtime CDN. */
 import * as T from '../../js/vendor/three-r160.1.mjs';
 import {localPracticals} from './lighting/practicals.mjs';

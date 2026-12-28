@@ -135,10 +135,11 @@ const server=createServer(async(req,res)=>{
         }
         await page.locator('#world-collection').waitFor({state:'visible'});
         if(mobile||mode==='reduced'){
-          // The ten poster choices work before either heavy module is fetched.
+          // The CPU thumbnails can use car geometry without creating the WebGL scene.
           const names=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname));
           assert.ok(names.includes('/js/home-world-catalogue.mjs'));
-          assert.ok(!names.includes('/js/home-collectibles.mjs')&&!names.includes('/js/home-world-renderer.mjs'));
+          assert.ok(!names.includes('/js/home-world-renderer.mjs'));
+          assert.equal(await page.locator('#world-canvas-host canvas').count(),0);
         }
         assert.equal(await page.locator('[data-collectible-choice]').count(),10);
         assert.equal(await page.locator('#collection-name').textContent(),'Aspark Owl');

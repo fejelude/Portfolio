@@ -37,8 +37,9 @@ export function onLand(x,z){
 export function district(x,z){
   const place=closest(x,z),d=distance(place,x,z),code=place[1];
   const central=d<22;
-  const sea=!central&&!onLand(x,z);
-  const urban=central||(!sea&&d<30+place[4]*10);
+  const sea=d>48&&!onLand(x,z);
+  // Keep the port and suburbs populated, with smaller villages along long roads.
+  const urban=!sea&&(d<88+place[4]*18||Math.sin(x*.036)+Math.cos(z*.041)>-.3);
   const snow=z<-1230||(x<-8100&&z<0&&x>-9700);
   const desert=x<-6600&&z<200&&!snow;
   const palms=code==='PHL'||z>2550;

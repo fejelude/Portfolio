@@ -18,7 +18,7 @@ export function command(input){const text=String(input).trim().slice(0,160);cons
  if(cmd==='whoami')return 'guest@fejeos';
  if(cmd==='date')return new Date().toLocaleString();
  if(cmd==='cat readme.txt')return 'Welcome! Open the apps, play around and have fun hehe :)';
- if(cmd==='cat secret.txt')return 'The best worlds are the ones you make yourself. Secret found!';
+ if(cmd==='cat secret.txt')return 'Secret found! psst... open Paint and make yourself a wallpaper :)';
  if(cmd.startsWith('echo '))return text.slice(5);
  if(cmd==='clear')return '';
  if(!cmd)return '';
@@ -83,7 +83,9 @@ export function mount(api){
    row.append(b);
   }
   const brush=el('input');brush.type='range';brush.min=2;brush.max=20;brush.value=size;brush.setAttribute('aria-label','Brush size');brush.addEventListener('input',()=>size=+brush.value);
-  row.append(btn('Clear',clear),btn('Save PNG',()=>{const a=el('a');a.download='fejeos-paint.png';a.href=c.toDataURL('image/png');a.click()}));const surface=el('div','iw-paint-surface'),cursor=el('span','iw-paint-cursor');
+  const history=[];
+  function save(){if(history.length===10)history.shift();history.push(ctx.getImageData(0,0,c.width,c.height))}
+  row.append(btn('Undo',()=>{if(history.length)ctx.putImageData(history.pop(),0,0)}),btn('Use as wallpaper',()=>{desktop.style.backgroundImage='url('+c.toDataURL('image/png')+')';desktop.style.backgroundSize='cover';api.say('Your drawing is on the desktop :)')}),btn('Clear',()=>{save();clear()}),btn('Save PNG',()=>{const a=el('a');a.download='fejeos-paint.png';a.href=c.toDataURL('image/png');a.click()}));const surface=el('div','iw-paint-surface'),cursor=el('span','iw-paint-cursor');
   cursor.setAttribute('aria-hidden','true');cursor.hidden=true;surface.append(c,cursor);
   c.tabIndex=0;c.setAttribute('aria-label','Paint canvas. Press arrow keys to move the brush, Space to paint, or Shift and arrows to draw lines.');
   content.append(surface,row,brush);
@@ -98,15 +100,15 @@ export function mount(api){
    const delta={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,-5],ArrowDown:[0,5]}[e.key];
    if(!delta&&e.key!==' ')return;
    e.preventDefault();keyboardMode=true;
-   if(delta){const before=keyboardPoint;keyboardPoint=[clamp(before[0]+delta[0],0,c.width-1),clamp(before[1]+delta[1],0,c.height-1)];if(e.shiftKey)stroke(before,keyboardPoint)}
-   else stroke(keyboardPoint,keyboardPoint);
+   if(delta){const before=keyboardPoint;keyboardPoint=[clamp(before[0]+delta[0],0,c.width-1),clamp(before[1]+delta[1],0,c.height-1)];if(e.shiftKey){save();stroke(before,keyboardPoint)}}
+   else {save();stroke(keyboardPoint,keyboardPoint)}
    showCursor();
   });
-  c.addEventListener('pointerdown',e=>{if(e.button>0||!e.isPrimary)return;keyboardMode=false;cursor.hidden=true;prev=point(e);keyboardPoint=[clamp(prev[0],0,c.width-1),clamp(prev[1],0,c.height-1)];stroke(prev,prev);try{c.setPointerCapture(e.pointerId)}catch{}});
+  c.addEventListener('pointerdown',e=>{if(e.button>0||!e.isPrimary)return;keyboardMode=false;cursor.hidden=true;save();prev=point(e);keyboardPoint=[clamp(prev[0],0,c.width-1),clamp(prev[1],0,c.height-1)];stroke(prev,prev);try{c.setPointerCapture(e.pointerId)}catch{}});
   c.addEventListener('pointermove',e=>{if(prev&&e.isPrimary){const p=point(e);stroke(prev,p);prev=p;keyboardPoint=[clamp(p[0],0,c.width-1),clamp(p[1],0,c.height-1)]}});
   for(const event of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(event,e=>{if(e.isPrimary)prev=null});
  }
- function settings(content){content.append(el('p','','Choose your desktop wallpaper.'),...['violet','rose','mint'].map(v=>btn(v[0].toUpperCase()+v.slice(1),()=>{desktop.dataset.wallpaper=v;api.say('Wallpaper changed to '+v+'.')})),el('p','','This is a fictional desktop running entirely inside your browser.'))}
+ function settings(content){content.append(el('p','','Choose your desktop wallpaper.'),...['violet','rose','mint'].map(v=>btn(v[0].toUpperCase()+v.slice(1),()=>{desktop.style.backgroundImage='';desktop.dataset.wallpaper=v;api.say('Wallpaper changed to '+v+'.')})),el('p','','This is a fictional desktop running entirely inside your browser.'))}
  for(const [id,name,symbol] of APPS){const b=btn('',()=>open(id));b.dataset.appOpen=id;b.append(el('span','iw-os-symbol',symbol),el('span','',name));icons.append(b)}
  api.button('Close all windows',()=>{for(const w of windows.values())w.remove();windows.clear();api.say('Desktop cleared.')});
  const openSelect=api.select('Open app',[['','Choose an app'],...APPS.map(([id,name])=>[id,name])],v=>{if(v)open(v);openSelect.value=''});

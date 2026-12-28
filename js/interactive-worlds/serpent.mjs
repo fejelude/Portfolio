@@ -118,8 +118,9 @@ function drawHead(ctx,[x,y],tilt,phase){
  ctx.restore();
 }
 
-export function drawSerpent(ctx,seconds){
+export function drawSerpent(ctx,seconds,pet){
  const {phase,points,tilt}=samplePose(seconds);
+ if(pet)points.forEach((p,i)=>{const k=Math.exp(-i*.42);p[0]+=pet.x*k;p[1]+=pet.y*k});
  ctx.clearRect(0,0,WIDTH,HEIGHT);
  const pulse=.5+.5*Math.cos(phase*2);
  const glow=ctx.createRadialGradient(122,75,8,122,75,91);
@@ -154,20 +155,56 @@ export function drawSerpent(ctx,seconds){
  }
  ctx.globalAlpha=1;
  drawBody(ctx,points,phase);
- drawHead(ctx,points[0],tilt,phase);
+ drawHead(ctx,points[0],tilt+(pet?.y||0)*.007,phase);
+ if(pet&&pet.age<1.75){
+   const [x,y]=points[0],t=pet.age;
+   if(t<.47){
+    ctx.fillStyle='#ff825f';ctx.fillRect(148,86,6,7);ctx.fillStyle='#72edba';ctx.fillRect(149,84,4,2);
+   }else{
+    const secret=pet.treats%3===0;
+    for(let i=0;i<(secret?12:3);i++){
+     const a=i*2.4,r=(t-.4)*26;
+     ctx.fillStyle=['#ffa5de','#9ff7ff','#ffdf85'][i%3];ctx.globalAlpha=Math.min(1,1.75-t);
+     const u=Math.round(x+Math.cos(a)*r),v=Math.round(y-11+Math.sin(a)*r-18*t);
+     ctx.fillRect(u-2,v,5,2);ctx.fillRect(u,v-2,1,6);
+    }
+    ctx.globalAlpha=1;
+   }
+ }
 }
 
 export function mountSerpent(canvas){
  const ctx=canvas.getContext('2d');
  if(!ctx)return ()=>{};
  let frame=null,last=null,elapsed=0;
+ const host=canvas.parentElement,button=document.createElement('button');
+ button.type='button';button.className='iw-feed';button.textContent='Give a snack ♡';
+ host.removeAttribute('aria-hidden');host.append(button);
+ let aimX=0,aimY=0,x=0,y=0,vx=0,vy=0,age=5,treats=0;
+ host.addEventListener('pointermove',e=>{
+   const r=host.getBoundingClientRect();
+   aimX=Math.max(-36,Math.min(16,((e.clientX-r.left)/r.width*240-178)*.42));
+   aimY=((e.clientY-r.top)/r.height*140-53)*.41;
+ });
+ host.addEventListener('pointerleave',()=>{aimX=aimY=0});
+ host.addEventListener('click',()=>{
+  age=0;treats++;button.textContent=treats%3?'Again? ♡':'hehe :3';
+  if(frame===null){drawSerpent(ctx,elapsed,{x:0,y:0,age:.65,treats});canvas.hidden=false;}
+ });
+ function play(dt){
+  age+=dt;
+  const tx=age<.55?-32:aimX,ty=age<.55?32:aimY;
+  vx+=(tx-x)*dt*59;vy+=(ty-y)*dt*59;
+  vx*=Math.exp(-11*dt);vy*=Math.exp(-11*dt);
+  x+=vx*dt;y+=vy*dt;
+  drawSerpent(ctx,elapsed,{x,y,age,treats});
+ }
  const frameStep=1000/30;
  function tick(now){
   frame=requestAnimationFrame(tick);
   if(last!==null&&now-last<frameStep-1)return;
   if(last!==null)elapsed=(elapsed+(now-last)/1000)%LOOP_SECONDS;
-  last=now;
-  drawSerpent(ctx,elapsed);
+  play(last===null?0:Math.min(.05,(now-last)/1000));last=now;
   canvas.hidden=false;
  }
  return running=>{

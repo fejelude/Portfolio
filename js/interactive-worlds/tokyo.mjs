@@ -6,6 +6,8 @@ const shops=[['NEON','CAFE','PIXEL','24H'],['ARCADE','GAME','RAMEN','LOOP'],['ST
 export function mount(api){
  const c=api.canvas(480,300,true),ctx=c.getContext('2d',{alpha:false});
  let district=0,weather=65,hour=0,neon=0,traffic=true,speed=1,offset=0;
+ let festival=false;
+ api.button("Fireworks",b=>{festival=!festival;b.setAttribute("aria-pressed",String(festival));api.say(festival?"Look up!":"Back to the usual night sky.")},false);
  let time=0,rainLevel=weather,sky=[...skies[hour]];
  // Cache the opaque street scene at native pixel resolution. Moving traffic,
  // weather and reflections are drawn onto the visible canvas each frame.
@@ -129,7 +131,22 @@ export function mount(api){
    rect(ctx,x+18,y-4,2,5,'#62526c');rect(ctx,x+4,y+5,31,1,'#e9d3e280');
    reflection(x+21,y+14,31,col,i);reflection(right?x+38:x+2,y+13,8,'#ffe1a1',i);
   }}
-  // Foreground rain uses deterministic, integer-pixel streaks.
+  if(festival){
+    for(let j=0;j<4;j++){
+      const age=(time+j*1.04)%4,base=64+(j*119+district*24)%350+offset*.28,peak=43+j%2*31;
+      if(age<1){rect(ctx,base,172-(172-peak)*age,2,6,'#fff2cd');continue}
+      if(age>2.85)continue;
+      const s=age-1,r=36*(1-Math.exp(-s*2.7));
+      ctx.globalAlpha=1-s/1.85;
+      for(let i=0;i<32;i++){
+        const a=i*Math.PI/16,d=r*(i%2?.68:1);
+        const x=base+Math.sin(a)*d,y=peak+Math.cos(a)*d+13*s*s;
+        rect(ctx,x,y,2,2,i%3?colors[0]:'#fff0ac');
+        rect(ctx,x-Math.sin(a)*2,y-Math.cos(a)*2,1,1,'#ffecd8');
+      }
+    }
+    ctx.globalAlpha=1;
+  }  // Foreground rain uses deterministic, integer-pixel streaks.
   const count=Math.floor(rainLevel*(api.tier()==='Low'?.65:1.3));for(let i=0;i<count;i++){let x=(i*97+Math.floor(time*17))%480,y=(i*59+Math.floor(time*(72+i%7*9)))%300;line(ctx,x,y,x-2,y+5+i%4,'#c0b7e35e')}
   rect(ctx,9,8,150,22,'#130e23cc');rect(ctx,365,8,106,22,'#130e23cc');label(ctx,districts[district].toUpperCase(),17,22,colors[0],10);label(ctx,'NEO / '+(hour===0?'00:17':hour===1?'05:42':'18:30'),371,22,'#e5c9ee',9);
  }

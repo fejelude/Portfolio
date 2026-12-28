@@ -1,5 +1,4 @@
-// Render directory only: original prepainted pixel layers plus one low-resolution
-// 2D weather pass. No renderer engine, scroll interception, sensors or dependencies.
+import {street} from './rain-street.mjs';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const wrap=(n,m)=>((n%m)+m)%m;
 export function normalizePointer(x,y,w,h){return {x:clamp(x/Math.max(w,1)*2-1,-1,1),y:clamp(y/Math.max(h,1)*2-1,-1,1)};}
@@ -18,15 +17,17 @@ export function mountCityAtmosphere(root,win=root?.ownerDocument?.defaultView){
  if(!root||!win)return ()=>{};
  const doc=root.ownerDocument,body=doc.body,canvas=root.querySelector('[data-city-weather]'),button=doc.querySelector('[data-city-pause]'),layers=Array.from(root.querySelectorAll('[data-city-depth]'));
  const ctx=canvas?.getContext('2d',{alpha:true}),media=win.matchMedia('(prefers-reduced-motion: reduce)'),fine=win.matchMedia('(hover: hover) and (pointer: fine)'),life=new win.AbortController(),{signal}=life;
+ let scene;
  let frame=0,last=0,time=0,paintAt=0,paused=false,suspended=false,visible=true,dirty=true,pointer={x:0,y:0},current={x:0,y:0},scroll=0,width=1,height=1,quality=112,average=16.7,resizeObserver,observer,paintCount=0;
  const allowed=()=>!signal.aborted&&motionAllowed({hidden:doc.hidden,paused,reduced:media.matches,suspended,visible});
  const on=(el,event,fn,opts)=>el?.addEventListener(event,fn,{...opts,signal});
  const updateScroll=()=>{scroll=clamp(win.scrollY/Math.max(1,doc.documentElement.scrollHeight-height),0,1);};
- function resize(){width=Math.max(1,root.clientWidth);height=Math.max(1,root.clientHeight);updateScroll();if(ctx){const size=weatherSize(width,height);if(canvas.width!==size.w||canvas.height!==size.h){canvas.width=size.w;canvas.height=size.h;}ctx.imageSmoothingEnabled=false;}dirty=true;}
+ function resize(){width=Math.max(1,root.clientWidth);height=Math.max(1,root.clientHeight);updateScroll();if(ctx){const size=weatherSize(width,height);if(canvas.width!==size.w||canvas.height!==size.h){canvas.width=size.w;canvas.height=size.h;scene=street(size.w,size.h);}ctx.imageSmoothingEnabled=false;}dirty=true;}
  function updateLayers(still=false){for(const layer of layers){const p=parallaxTarget(still?{x:0,y:0}:current,still?0:scroll,Number(layer.dataset.cityDepth));layer.style.setProperty('--alley-x',p.x.toFixed(2)+'px');layer.style.setProperty('--alley-y',p.y.toFixed(2)+'px');}}
  function paint(t,staticOnly=false){
   if(!ctx)return;
   const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=false;
+  scene?.(ctx,t,current.x,current.y,staticOnly?0:scroll);
   const portrait=width/height<=.8,viewW=portrait?152:480,viewX=portrait?164:0;
   const scale=Math.max(w*1.06/viewW,h*1.06/270),offsetX=(w-viewW*scale)/2,offsetY=(h-270*scale)/2;
   const pos=(x,y)=>[Math.round((x-viewX)*scale+offsetX),Math.round(y*scale+offsetY)];

@@ -28,13 +28,20 @@ function makeSigns(){
   g.shadowBlur=0;g.fillStyle='#fff2df';g.font='bold 22px monospace';g.fillText(small,x+128,y+100,222);
  });
  const tex=new T.CanvasTexture(board);tex.colorSpace=T.SRGBColorSpace;
- return new T.MeshBasicMaterial({map:tex});
+ const boardMaterial=new T.MeshBasicMaterial({map:tex});
+ boardMaterial.userData.clock={value:0};
+ boardMaterial.onBeforeCompile=shader=>{
+  shader.uniforms.clock=boardMaterial.userData.clock;
+  shader.fragmentShader='uniform float clock;\n'+shader.fragmentShader.replace('#include <map_fragment>',
+   '#include <map_fragment>\nfloat scan=fract(vMapUv.y*8.0-clock*.45); diffuseColor.rgb*=.93+.22*pow(scan,14.);');
+ };
+ return boardMaterial;
 }
 
 function windows(){
- return new T.ShaderMaterial({vertexColors:true,
+ return new T.ShaderMaterial({uniforms:{clock:{value:0}},vertexColors:true,
   vertexShader:`varying vec3 v;varying vec3 tint;void main(){v=position;tint=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec3 v;varying vec3 tint;
+  fragmentShader:`uniform float clock;varying vec3 v;varying vec3 tint;
    void main(){
     vec2 id=vec2((v.x+v.z)*1.8,v.y*1.24);
     vec2 f=abs(fract(id)-.5);
@@ -43,7 +50,8 @@ function windows(){
     vec3 c=mix(vec3(.074,.063,.17),vec3(.25,.20,.43),min(1.,v.y*.05));
     c+=step(f.y,.47)*.027;
     vec3 lamp=mix(sqrt(tint),vec3(1.,.73,.39),step(.84,n));
-    c+=lit*lamp*(.35+n*.53);
+    float dim=.8+.2*sin(1.8*clock+65.*n);
+    c+=lit*lamp*(.35+n*.53)*dim;
     gl_FragColor=vec4(mix(c,vec3(.30,.19,.42),smoothstep(23.,58.,distance(cameraPosition,v))),1.);
    }`
  });
@@ -154,6 +162,31 @@ function chunk(cx,cz,atlas,facades,ocean,rotor){
    const {place,urban,code,sea,old,palms,snow,desert,central}=district(x,z);
    const colors=SWATCHES[code]||SWATCHES.CHN,accent=pick(colors);
    const rx=x-place[2],rz=z-place[3];
+   // Street furniture belongs to the same tile as its corner, even on bridges.
+   for(const s of [-1,1]){
+     const X=x+4*s,Z=z+4*s;
+     B(X,1.21,Z,.085,2.4,.085,steel);
+     B(X,2.27,Z,.29,.36,.29,dark);
+     for(let j=-3;j<=3;j++){
+       B(X+j*.49+2*s,.023,Z,.26,.016,.59,0xbfa8e1);
+       B(X,.023,Z+j*.49+2*s,.59,.016,.26,0xbfa8e1);
+     }
+   }
+   if(!sea){
+     const p=x-3.7,q=z-3.7;
+     C(p,2.62,q,.07,5.24,steel);
+     B(p,5,q,1,.1,.11,steel);
+     for(const k of [-.35,.35]){
+       L(p+k,5,q,p+k,4.55,q+6,.028,dark);
+       L(p+k,4.55,q+6,p+k,5,q+12,.028,dark);
+     }
+     if((cx+cz+i)%2===0){
+       B(x+1.8,1,z+3.56,1.03,1.64,.61,0xc9346b);
+       B(x+1.8,1.38,z+3.88,.88,.63,.035,0xbdeeff,1.55);
+       for(let k=0;k<4;k++)B(x+1.51+k*.19,1.38,z+3.91,.11,.45,.03,k%2?accent:0xff9d54);
+       B(x+1.8,.54,z+3.89,.61,.18,.04,dark);
+     }
+   }
    if(sea){
      water.box(x,-.066,z,8,.16,8,0x224179);
      // Repeating pylons support a continuous span along the two main axes.
@@ -186,7 +219,7 @@ function chunk(cx,cz,atlas,facades,ocean,rotor){
    }
    B(x,.104,z,8,.207,8,urban?0x645780:snow?0xccd9fe:desert?0xcd8366:0x22536a);
    B(x,.16,z,8.03,.073,8.03,accent,.87);
-   const park=!urban||(!central&&rnd()<.14);
+   const park=!urban?rnd()<.6:(!central&&rnd()<.085);
    if(park){
      if(rnd()<.45||desert){
        const high=1.8+5*rnd();
@@ -208,10 +241,18 @@ function chunk(cx,cz,atlas,facades,ocean,rotor){
      tree(x+2.9,z+2.62,false,snow);continue;
    }
    const height=(2.5+rnd()*5.7)*(place[4]*.27+.39);
-   const low=old||palms||rnd()<.29;
+   const low=old||palms||!urban||rnd()<.21;
    const base=low?2.78:3.78;
    B(x,base/2,z,6.3,base,6.3,pick([0x3d4168,0x504371,0x69395c,0x293566]));
-   if(!low){
+   if(!low&&rnd()<.25){
+     const floors=3+Math.floor(rnd()*6);
+     for(let n=0;n<floors;n++){
+       const y=base+n*1.22;
+       B(x,y+.51,z,5.36,1.23,5.45,dark);
+       B(x,y+.96,z,6.3,.22,6.3,steel);
+       B(x,y+.77,z,6,.06,6,accent,1.35);
+     }
+   }else if(!low){
      const h=height*(1+rnd()*2);
      towers.box(x,h*.5+base,z,5.77,h,5.77,accent,1.2);
      B(x,base+h,z,6,.14,6,accent,1.26);
@@ -264,7 +305,7 @@ export function streets(){
  const root=new T.Group(),tiles=new Map(),atlas=makeSigns(),facades=windows(),ocean=seaMaterial(),rotor=windmill();
  let last='',queue=[];
  function update(x,z,time){
-   ocean.uniforms.clock.value=time;
+   atlas.userData.clock.value=facades.uniforms.clock.value=ocean.uniforms.clock.value=time;
    const X=Math.floor(x/24),Z=Math.floor(z/24),key=X+':'+Z;
    if(last!==key){
      last=key;queue=[];

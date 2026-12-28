@@ -439,7 +439,7 @@ function renderOverview() {
     button.addEventListener('click', () => navigate(page));
     $('setup-checklist').appendChild(button);
   }
-  $('stat-members').textContent = meta.botGuild?.memberCount?.toLocaleString?.() || '—';
+  $('stat-members').textContent = meta.botGuild?.memberCount?.toLocaleString?.() || '...';
   $('stat-channels').textContent = String(meta.channels?.length || 0);
   $('stat-roles').textContent = String(meta.roles?.length || 0);
 

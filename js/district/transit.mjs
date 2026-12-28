@@ -118,11 +118,13 @@ export function transit(){
     }
     const near=distance(p,run.x,run.z);
     entry.visible=near<53;
-    const modern=p[4]>=2&&!['Kyoto','Nara'].includes(p[0]);
-    train.visible=track.visible=modern&&near<43;
+    const row=p[3]-12+Math.round((run.z-p[3]+12)/72)*72;
+    track.position.set(Math.round(run.x/12)*12,0,row);
+    const modern=near>36||p[4]>=2&&!['Kyoto','Nara'].includes(p[0]);
+    train.visible=track.visible=modern&&Math.abs(row-run.z)<36;
     if(train.visible){
-      const x=(time*8.6+82)%172-86;
-      train.position.set(p[2]+x,4.08,p[3]-12);
+      const x=time*8.6+Math.round((run.x-time*8.6)/96)*96;
+      train.position.set(x,4.08,row);
     }
   }
   return {root,update};

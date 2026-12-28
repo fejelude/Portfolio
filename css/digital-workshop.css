@@ -322,3 +322,8 @@
  .dw-ground::before{mask-image:radial-gradient(ellipse 83% 43% at 50% 66%,black,transparent)}
 }
 @media(prefers-reduced-motion:reduce){.dw-exhibits .dw-exhibit{transition:none}}
+
+.dw-workshop .dw-field::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 80% 38%,color-mix(in srgb,var(--tool-hue,#68d7ff) 18%,transparent),transparent 62%);pointer-events:none;mix-blend-mode:screen}
+.dw-exhibit:where(#dw-engines,#dw-workflow) .dw-stage{cursor:crosshair;box-shadow:inset 0 0 24px #0e183280,0 0 32px color-mix(in srgb,var(--dw-accent) 13%,transparent)}
+#learning .dw-choices button[aria-pressed=true]{border-color:var(--dw-identity);box-shadow:inset 0 -2px var(--dw-identity),0 0 16px color-mix(in srgb,var(--dw-identity) 22%,transparent)}
+@media(prefers-reduced-motion:no-preference){#learning .dw-choices button[aria-pressed=true] svg{animation:tool-click .46s ease-out}@keyframes tool-click{0%{scale:.72}55%{scale:1.12}100%{scale:1}}}

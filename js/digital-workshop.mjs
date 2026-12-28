@@ -1,5 +1,5 @@
 import {mountBoard} from './workshop-board.mjs';
-import {STUDIES,drawStudy} from './digital-workshop-art.mjs';
+import {STUDIES,drawStudy,interactStudy} from './digital-workshop-art.mjs';
 import {LANGUAGES,LANGUAGE_SECONDS,drawLanguage,updateLanguageEditor} from './digital-workshop-languages.mjs';
 
 export const STUDY_SECONDS=4.8;
@@ -55,6 +55,12 @@ export function mountWorkshop(section){
     if(!entry.ctx&&entry.key!=='languages')return;
     if(entry.index!==index){
       entry.index=index;
+      if(entry.spring){
+        const tone=STUDIES[entry.key][index][1];
+        entry.el.style.setProperty('--dw-accent',tone);
+        section.style.setProperty('--tool-hue',tone);
+        entry.spring.energy=1;
+      }
       entry.buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
       entry.caption.textContent=entry.key==='languages'?LANGUAGES[index].title:STUDIES[entry.key][index][0];
       entry.count.textContent=String(index+1).padStart(2,'0')+' / '+String(entry.buttons.length).padStart(2,'0');
@@ -63,6 +69,14 @@ export function mountWorkshop(section){
       updateLanguageEditor(entry,index,time,resting);
       if(entry.ctx)drawLanguage(entry.ctx,index,time,resting);
     }else drawStudy(entry.ctx,entry.key,index,time,resting);
+    if(entry.spring&&!resting){
+      const m=entry.spring,now=performance.now(),h=Math.min(.045,(now-(m.last||now-16))*.001);
+      m.last=now;m.clock=(m.clock||0)+h;
+      m.vx=(m.vx+(m.u-m.x)*h*150)*Math.exp(-14*h);m.x+=m.vx*h;
+      m.vy=(m.vy+(m.v-m.y)*h*150)*Math.exp(-14*h);m.y+=m.vy*h;
+      m.energy*=Math.exp(-h*2.1);
+      interactStudy(entry.ctx,entry.key,index,m,m.clock,STUDIES[entry.key][index][1]);
+    }
     if(entry.ctx)entry.canvas.hidden=false;
   }
   function refreshMotion(){
@@ -165,9 +179,27 @@ export function mountWorkshop(section){
       const inspector=entry.el.querySelector('details');
       inspector.addEventListener('toggle',()=>{if(inspector.open){entry.manual=true;entry.seconds=LANGUAGE_SECONDS;entry.lastTime=-1;draw(entry,entry.index,LANGUAGE_SECONDS,true);}invalidate();},{signal});
     }
+    if(entry.key==='engines'||entry.key==='workflow'){
+      const stage=entry.canvas.parentElement;
+      const m=entry.spring={x:108,y:56,u:108,v:56,vx:0,vy:0,energy:0};
+      const move=e=>{
+        if(motionPreference.matches)return;
+        const r=stage.getBoundingClientRect();
+        m.u=216*(e.clientX-r.left)/r.width;m.v=112*(e.clientY-r.top)/r.height;
+        m.energy=Math.max(m.energy,e.type==='pointerdown'?1:.22);
+        request();
+      };
+      stage.addEventListener('pointermove',move,{signal,passive:true});
+      stage.addEventListener('pointerdown',move,{signal,passive:true});
+      stage.addEventListener('pointerleave',()=>{m.u=108;m.v=56},{signal});
+    }
     entry.buttons.forEach((button,index)=>{
       button.disabled=false;
       button.addEventListener('click',()=>{
+        if(entry.spring){
+          Object.assign(entry.spring,{energy:1,vx:(index%2?1:-1)*185,vy:-120});
+          section.style.setProperty('--tool-hue',STUDIES[entry.key][index][1]);
+        }
         entry.manual=true;
         const play=scene?.nearest===entry&&!motionPreference.matches&&!!entry.ctx;
         entry.seconds=play ? (language?0:.3) : (language?LANGUAGE_SECONDS:3.2);

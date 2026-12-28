@@ -23,6 +23,9 @@ export function mount(api){
  function setCount(){const n=count();while(pool.length<n)pool.push(spawn());if(pool.length>n)pool.length=n;groupByColor()}
  function clear(){ctx.fillStyle='#071019';ctx.fillRect(0,0,c.width,c.height);dirty=false}
  function resize(){const before=[c.width,c.height];c.width={Low:480,Medium:800,High:1200}[api.tier()]||800;c.height=Math.round(c.width/1.6);for(const p of pool){p.x=p.x/before[0]*c.width;p.y=p.y/before[1]*c.height;p.vx*=c.width/before[0];p.vy*=c.height/before[1]}well.x*=c.width/before[0];well.y*=c.height/before[1];setCount();dirty=true}
+ let twin=false;
+ api.button('Two magnets',b=>{twin=!twin;b.setAttribute('aria-pressed',String(twin));api.say(twin?'Move one. The other mirrors it.':'Back to one magnet.')},false);
+ api.button('Scatter',()=>{for(const p of pool){const a=Math.atan2(p.y-well.y,p.x-well.x);p.vx=314*Math.cos(a);p.vy=314*Math.sin(a);p.x+=p.vx*.04;p.y+=p.vy*.04}api.beep()});
  api.select('Force',['Attraction','Repulsion','Vortex'],v=>{mode=v;api.discover(v,v+' force discovered.')});
  api.button('Discover this force',()=>api.discover(mode,mode+' force discovered.'));
  api.select('Palette',Object.keys(colors),v=>{palette=v;groupByColor();dirty=true});
@@ -44,7 +47,12 @@ export function mount(api){
  function draw(dt,t){if(dirty||!trails)clear();else if(dt>0){ctx.fillStyle='rgba(7,16,25,'+(1-Math.pow(.86,dt*60))+')';ctx.fillRect(0,0,c.width,c.height)}
   if(!manual&&dt>0){well.x=c.width*(.5+.23*Math.cos(t*.32));well.y=c.height*(.5+.23*Math.sin(t*.43))}
   const pal=colors[palette],step=Math.min(.05,dt*speed);
-  if(step>0)for(const p of pool)integrate(p,well,step,mode,power,c.width,c.height);
+  const mirror={x:c.width-well.x,y:c.height-well.y};
+  if(step>0)for(const p of pool){
+    integrate(p,well,twin?step*.5:step,mode,power,c.width,c.height);
+    if(twin)integrate(p,mirror,step*.5,mode,power,c.width,c.height);
+  }
+  if(twin){ctx.strokeStyle='#ffe0a8';ctx.beginPath();ctx.arc(mirror.x,mirror.y,9,0,7);ctx.stroke()}
   ctx.globalCompositeOperation='lighter';
   for(let j=0;j<pal.length;j++){ctx.fillStyle=pal[j];ctx.globalAlpha=.13;for(const p of groups[j])ctx.fillRect(p.x-2,p.y-2,5,5);
    ctx.globalAlpha=.65;for(const p of groups[j])ctx.fillRect(p.x,p.y,1.65,1.65)}

@@ -55,7 +55,7 @@ test('poster is held until a decoded video frame; pause, visibility and reduced 
 
 test('the handcrafted Japanese sign is vector pixel artwork and remains legible without motion',()=>{
  const html=read('index.html').toString(),sign=html.match(/<svg class="render-future-sign"[\s\S]*?<\/svg>/)[0];
- assert.match(sign,/aria-label="未来 — Future"/);assert.match(sign,/shape-rendering="crispEdges"/);
+ assert.match(sign,/aria-label="未来 · Future"/);assert.match(sign,/shape-rendering="crispEdges"/);
  assert.equal((sign.match(/class="render-future-stroke"/g)||[]).length,12);
  assert.doesNotMatch(sign,/<text\b|<image\b|<foreignObject\b/);
  const css=read('css/render-gateway.css').toString();

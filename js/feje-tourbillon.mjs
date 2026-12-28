@@ -28,13 +28,16 @@ export function mountTourbillon(root){
  const on=(element,event,handler,options)=>element.addEventListener(event,handler,{...options,signal});
  const alwaysVisible=!('IntersectionObserver' in window);
  const details={
+  crown:'Swipe sideways or press the left and right arrows to turn the crown. The clock stays on Philippine time.',
+  winding:'Turn the wheels with a swipe. The 16-tooth pinion drives 32, 20 and 40 teeth.',
+  exploded:'The glass lifts off first. Below it are the movement, the case and the blue dial.',
   tourbillon:'The inner cage makes one turn per minute. Its transverse yoke turns every five minutes.',
   escapement:'Each beat unlocks one ruby pallet, advances the escape wheel half a tooth, and locks on the other pallet.',
   gears:'Follow the silver wheels from the cage shaft to the dial. A bevel pair turns the drive into the slanted face, and the motion works reduce minute speed to hour speed by 12:1.',
   dial:'Behind the dial, the seconds staff runs inside the minute tube and hour pipe. The gold motion wheel drives the hour hand once per 12 hours.',
   orbit:'Earth and moon each turn on two axes once per minute.',
   carrier:'Four arms orbit the centre every 20 minutes. A fixed sun wheel and an idler keep the dial upright.',
-  case:'Rose-gold lugs hold steel spring bars under the domed sapphire.',
+  case:'The little gold sun on the outer ring makes one trip a day, on Philippine time.',
   back:'Turn the case over to see the engraved plate, inset winding bows and folding clasp.'
  };
  const defaultNote='Pinch or use + and − to zoom.';
@@ -71,6 +74,7 @@ export function mountTourbillon(root){
   selected=name;
   hotspots.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.ftInspect===name)));
   note.textContent=details[name]||defaultNote;
+  if(name==='winding'||name==='crown')model?.wind(.45);
   model?.focus(name);invalidate();
  }
  for(const button of hotspots)on(button,'click',()=>focus(selected===button.dataset.ftInspect?'':button.dataset.ftInspect));
@@ -208,7 +212,7 @@ export function mountTourbillon(root){
     if(!model.canDraw()){frame=requestAnimationFrame(tick);return;}
     const seconds=movementSeconds(animate?manilaParts(new Date()):{...clockParts,millisecond:0});
     if(!reduceMotion)skySeconds=((now-astroStart)/1000)%SKY_PERIOD;
-    dirty=model.draw(seconds,delta,reduceMotion,skySeconds,Number.isFinite(lastPaint)?(now-lastPaint)/1000:0);
+    dirty=model.draw(seconds,delta,reduceMotion,skySeconds,Number.isFinite(lastPaint)?(now-lastPaint)/1000:0,clockParts.hour+clockParts.minute/60);
     astrolabe(clockParts,skySeconds);lastPaint=now;painted=true;
    }
    if(mode==='loading'||dirty||animate)frame=requestAnimationFrame(tick);
@@ -247,6 +251,8 @@ export function mountTourbillon(root){
    const distance=p=>Math.hypot(p[0]-other[0],p[1]-other[1]);
    const a=distance(previous),b=distance(next);
    if(a>8&&b>8)model.zoom(a/b);
+  }else if(pointers.size===1&&['crown','winding'].includes(selected)){
+   model.wind((next[0]-previous[0])*.045);
   }else if(pointers.size===1){
    const scale=Math.min(canvas.clientWidth,canvas.clientHeight);
    if(scale>0)model.orbit((previous[0]-next[0])*4.2/scale,(next[1]-previous[1])*3.2/scale);
@@ -258,7 +264,8 @@ export function mountTourbillon(root){
   if(mode!=='live')return;
   const key=event.key;
   const directions={ArrowLeft:[-.18,0],ArrowRight:[.18,0],ArrowUp:[0,.13],ArrowDown:[0,-.13]};
-  if(directions[key])model?.orbit(...directions[key]);
+  if((selected==='winding'||selected==='crown')&&['ArrowLeft','ArrowRight'].includes(key))model?.wind(key==='ArrowLeft'?-.24:.24);
+  else if(directions[key])model?.orbit(...directions[key]);
   else if(key==='+'||key==='=')model?.zoom(.85);
   else if(key==='-')model?.zoom(1/.85);
   else if(key==='Home')focus('');

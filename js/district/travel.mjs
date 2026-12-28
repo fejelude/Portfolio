@@ -150,6 +150,10 @@ export function radar(ctx,car,chase,route){
     if(car.found&(1<<i))return;
     ctx.fillStyle='#ffe370';ctx.beginPath();ctx.arc(x+car.city[2]-car.x,z+car.city[3]-car.z,.91,0,Math.PI*2);ctx.fill();
   });
+  if(car.race){
+    const [x,z]=car.race.points[car.race.gate],dx=x-car.x,dz=z-car.z,k=Math.min(1,20/Math.max(.1,Math.hypot(dx,dz)));
+    ctx.strokeStyle='#70fff0';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(dx*k,dz*k);ctx.stroke();ctx.beginPath();ctx.arc(dx*k,dz*k,1.9,0,7);ctx.stroke();
+  }
   if(route){
     ctx.strokeStyle='#58fbe3';ctx.lineWidth=.84;ctx.beginPath();ctx.moveTo(0,0);
     ctx.lineTo(25*Math.sin(route.angle),25*Math.cos(route.angle));ctx.stroke();

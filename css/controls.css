@@ -1,0 +1,11 @@
+/* Raised control edges use the surrounding project's light color. */
+:where(.iw-console,.iw-controls,.iw-tools,.iw-hub,.iw-main,.iw-shell,#iw-controls,#iw-world,.iw-collection,#hud,#pass,dialog,.feje-world-home,.ft-card,#learning,.district-game,.render-collection) :is(button,.render-link,.iw-link):not(:disabled) {
+  box-shadow:inset 0 1px #ffffff32,inset 0 -2px #0003,0 3px 0 #060812ab,0 5px 8px #03091c30;
+  background-image:linear-gradient(158deg,#ffffff0d,transparent 48%,#0001);
+  transition:translate .14s ease-out,box-shadow .17s,border-color .2s,background-color .2s;
+}
+@media(hover:hover){
+ :where(.iw-shell,#iw-controls,#hud,#pass,dialog,.feje-world-home,.ft-card,#learning,.render-collection) :is(button,.render-link,.iw-link):hover:not(:disabled){translate:0 -2px;border-color:currentColor;box-shadow:inset 0 1px #fff5,0 4px #080913ad,0 8px 24px #0004}
+}
+:where(.iw-shell,#iw-controls,#hud,#pass,dialog,.feje-world-home,.ft-card,#learning,.render-collection) :is(button,.render-link,.iw-link):active:not(:disabled){translate:0 2px;box-shadow:inset 0 2px 5px #07081b66}
+@media(prefers-reduced-motion:reduce){:is(button,.render-link,.iw-link){translate:none!important;transition:none!important}}

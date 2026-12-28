@@ -421,6 +421,7 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
     if(mode==='first'){
       desired.set(position.x,position.y+1.62,position.z);camCandidate.copy(camera.position).lerp(desired,alpha);
       if(snap||!clearCameraPath(camera.position,camCandidate))camera.position.copy(desired);else camera.position.copy(camCandidate);
+      if(!clearCameraPath(desired,camera.position,.15))camera.position.copy(desired);
       aim.copy(camera.position).addScaledVector(forward,10);camera.lookAt(aim);snap=false;return;
     }
     target.set(position.x,position.y+1.09,position.z);
@@ -435,8 +436,8 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
     const distance=mode==='photo'?4.25:3.21,cp=Math.cos(pitch),dx=-Math.sin(yaw)*cp,dy=Math.sin(pitch),dz=Math.cos(yaw)*cp;
     let maxBoom=distance;
     // Sweep the boom against walkable space, rather than reveal building interiors.
-    for(let d=.32;d<=distance+.24;d+=.25){const l=Math.min(d,distance),x=target.x+dx*l,z=target.z+dz*l;
-      if(world.collides(x,z,.115)||target.y+dy*l<world.groundHeight(x,z)+.13){maxBoom=Math.max(.23,l-.26);break;}}
+    for(let d=.14;d<=distance+.14;d+=.14){const l=Math.min(d,distance),x=target.x+dx*l,z=target.z+dz*l;
+      if(world.collides(x,z,.18)||target.y+dy*l<world.groundHeight(x,z)+.13){maxBoom=Math.max(.04,l-.155);break;}}
     boom=maxBoom<boom||snap?maxBoom:damp(boom,maxBoom,6,dt);
     desired.set(target.x+dx*boom,target.y+dy*boom,target.z+dz*boom);
     // Never interpolate through walls when the camera retracts.
@@ -445,12 +446,20 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
     if(snap||world.collides(camera.position.x,camera.position.z,.115)||boom<distance-.06||
         !clearCameraPath(camera.position,camCandidate)||!clearCameraPath(target,camCandidate))camera.position.copy(desired);
     else camera.position.copy(camCandidate);
-    camera.lookAt(target);snap=false;
+    // Switch to a clear forward view in tight corners. Hysteresis prevents flicker.
+    const clear = boom > (actor.visible ? .72 : .92);
+    actor.visible = shadowMesh.visible = clear;
+    if (!clear) {
+      for (const sole of soles) sole.visible = false;
+      aim.copy(camera.position).addScaledVector(forward, 4);
+      camera.lookAt(aim);
+    } else camera.lookAt(target);
+    snap = false;
   }
   function update(delta,input={}){
     if(disposed)return;const dt=clamp(Number.isFinite(delta)?delta:0,0,.08);time+=dt;
     const mx=clamp(Number(input.moveX)||0,-1,1),mz=clamp(Number(input.moveZ)||0,-1,1),len=Math.max(1,Math.hypot(mx,mz));
-    yaw=(yaw+(Number(input.lookX)||0)*.0044)%TAU;pitch=clamp(pitch+(Number(input.lookY)||0)*.0033,mode==='first'||mode==='free'?-1.37:-.17,mode==='first'||mode==='free'?1.37:1.08);
+    if(input.center){yaw=-bodyYaw;pitch=mode==="first"?0:.18;} yaw=(yaw+(Number(input.lookX)||0)*.0044)%TAU;pitch=clamp(pitch+(Number(input.lookY)||0)*.0033,mode==='first'||mode==='free'?-1.37:-.17,mode==='first'||mode==='free'?1.37:1.08);
     const sy=Math.sin(yaw),cy=Math.cos(yaw),cp=Math.cos(pitch);forward.set(sy*cp,-Math.sin(pitch),-cy*cp);
     if(mode==='free'){
       const v=(input.sprint?12:5.2)*dt;freePos.x+=v*(cy*mx/len+forward.x*mz/len);freePos.z+=v*(sy*mx/len+forward.z*mz/len);freePos.y+=v*(forward.y*mz/len+(input.jump?1:0)-(input.down?1:0));
@@ -467,8 +476,8 @@ export function createPlayer(scene,camera,world,{region='tokyo',character='signa
       if(jumpBuffer>0&&coyote>0){vertical=5.25;grounded=false;jumpBuffer=0;coyote=0;}
       const steps=Math.max(1,Math.ceil(dt*100)),h=dt/steps;
       for(let j=0;j<steps;j++){
-        const nx=position.x+vel.x*h;if(stepInto(nx,position.z))position.x=nx;else vel.x=0;
-        const nz=position.z+vel.z*h;if(stepInto(position.x,nz))position.z=nz;else vel.z=0;
+        const nx=position.x+vel.x*h;if(nx===position.x||stepInto(nx,position.z))position.x=nx;else vel.x=0;
+        const nz=position.z+vel.z*h;if(nz===position.z||stepInto(position.x,nz))position.z=nz;else vel.z=0;
         const floor=groundAt();vertical-=14.5*h;position.y+=vertical*h;
         if(position.y<=floor+.0005||(grounded&&position.y-floor<.195)){position.y=floor;vertical=0;grounded=true;}else grounded=false;
       }

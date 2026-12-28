@@ -216,7 +216,7 @@ export function mount(api){
  }
  api.select('Invention',models.map((m,i)=>[String(i),m.name]),v=>choose(+v));
  api.button('Inspect invention',()=>choose(index));
- api.range('Exploded view',0,1.15,targetExplode,.05,v=>targetExplode=v);
+ const exploder=api.range('Exploded view',0,1.15,targetExplode,.05,v=>targetExplode=v);
  const zoomControl=api.range('Zoom',.55,1.5,zoom,.05,v=>zoom=v);
  api.button('Wireframe',b=>{wire=!wire;b.setAttribute('aria-pressed',String(wire))},false);
  const spinButton=api.button('Auto rotate',b=>{spin=!spin;b.setAttribute('aria-pressed',String(spin));syncOrbit()},true);
@@ -277,6 +277,23 @@ export function mount(api){
    });
   }
  }
+ let clicked=null,hitFaces=[];
+ canvas.addEventListener('pointerdown',e=>{clicked=[e.clientX,e.clientY]});
+ canvas.addEventListener('pointerup',e=>{
+  if(!clicked||Math.hypot(e.clientX-clicked[0],e.clientY-clicked[1])>6)return;
+  const {x,y}=api.point(canvas,e);clicked=null;
+  for(let i=hitFaces.length-1;i>=0;i--){
+   const {name,face,points}=hitFaces[i];
+   ctx.beginPath();
+   face.indices.forEach(j=>ctx.lineTo(points[j][0],points[j][1]));
+   if(!ctx.isPointInPath(x,y))continue;
+   stopSpin();selected=selected===name?'':name;
+   part.value=selected;
+   targetExplode=selected?.78:0;exploder.updateValue(targetExplode);
+   api.say(selected?'Found the '+name+'. Tap again to put it back.':models[index].desc);
+   api.invalidate();break;
+  }
+ });
  function draw(dt){
   if(spin){yaw+=dt*.19;syncOrbit()}
   explode=inspectionScalar(explode,targetExplode,dt,12);
@@ -308,7 +325,7 @@ export function mount(api){
     const facing=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
     if(facing<=0&&!wire)continue;
     const depth=face.indices.reduce((sum,n)=>sum+points[n][2],0)/face.indices.length;
-    faces.push({points,face,depth,active,opacity});
+    faces.push({points,face,depth,active,opacity,name:mesh.name});
    }
   }
   faces.sort((a,b)=>b.depth-a.depth);
@@ -336,6 +353,7 @@ export function mount(api){
     }
    }
   }
+  hitFaces=faces;
   ctx.globalAlpha=labelOpacity;
   if(labelOpacity>.01)annotate(anchors,w,h);
   ctx.globalAlpha=1;
