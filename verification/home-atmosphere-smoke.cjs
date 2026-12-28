@@ -27,7 +27,13 @@ async function inspect(browser,profile,label,url,enhanced,record){
   await page.goto(url,{waitUntil:'domcontentloaded'});await page.evaluate(()=>document.documentElement.style.scrollBehavior='auto');
   if(enhanced)await page.waitForFunction(()=>document.body.hasAttribute('data-home-atmosphere'));
   await page.waitForTimeout(350);
-  const get=()=>page.evaluate(selectors=>selectors.map(s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return {s,y:r.top+scrollY,h:r.height,intro:e.querySelector('.fj-intro')?.offsetHeight,garage:e.querySelector('#garage')?.offsetHeight,workshop:e.classList.contains('dw-workshop')};}),sections);
+  const get=()=>page.evaluate(selectors=>selectors.map(s=>{
+   const e=document.querySelector(s),r=e.getBoundingClientRect();
+   const height=selector=>e.querySelector(selector)?.getBoundingClientRect().height??0;
+   return {s,y:r.top+scrollY,h:r.height,intro:height('.fj-intro'),garage:height('#garage'),
+    slots:height('.collection-slots'),workshop:e.classList.contains('dw-workshop'),
+    copy:height('#dw-engines .dw-copy')+height('#dw-workflow .dw-copy')};
+  }),sections);
   // Compare the final natural geometry. The baseline does not reserve height
   // for the two lazy Roblox screenshots before they load.
   if(!enhanced)await page.evaluate(async()=>{
@@ -52,6 +58,8 @@ async function inspect(browser,profile,label,url,enhanced,record){
   for(const y of stops.slice().reverse())await jump(y);
   for(const y of [stops[0],stops.at(-1),stops[1],stops[0]])await jump(y);
   if(enhanced){
+   const loaded=await get();
+   for(const [i,box] of loaded.entries())assert.ok(Math.abs(box.h-boxes[i].h)<=2,'section shifted during scroll: '+box.s);
    const after=await sample();assert.equal(after.gradient,first.gradient,'document backdrop must not change simply because of scroll direction');
    await jump(targets.hero);const atGap=await sample();await jump(targets.sofra);await jump(targets.hero);
    assert.equal((await sample()).gradient,atGap.gradient);
@@ -92,6 +100,15 @@ async function inspect(browser,profile,label,url,enhanced,record){
     for(let i=0;i<before.length;i++){
      if(before[i].s==='#home'&&after[i].intro&&!before[i].intro){
       assert.ok(after[i].garage>0&&after[i].intro<=2*profile.viewport.height&&after[i].h>=after[i].intro+after[i].garage-2,'the playable introduction must fit within two screens');
+     }else if(before[i].s==='#home'&&after[i].slots){
+      // Account for the measured car preview rows, keeping the surrounding layout fixed.
+      const a=after[i],b=before[i];
+      assert.ok(a.slots>=44&&a.slots<=200,'car preview rows should fit within 200px');
+      assert.ok(Math.abs((a.h-a.slots)-(b.h-b.slots))<=2,'home layout changed outside the preview rows');
+     }else if(before[i].s==='#learning'&&after[i].workshop&&before[i].workshop){
+      // A shorter paragraph may shrink the row, but only down to the illustration height.
+      const shrink=before[i].h-after[i].h;
+      assert.ok(shrink>=-2&&shrink<=Math.max(0,before[i].copy-after[i].copy)+2,'workshop height changed beyond its copy');
      }else if(before[i].s==='#learning'&&after[i].workshop&&!before[i].workshop){
       assert.ok(after[i].h>before[i].h,'the workshop should contain the entrance and three exhibits');
      }else assert.ok(Math.abs(before[i].h-after[i].h)<=2,'section height changed: '+before[i].s);

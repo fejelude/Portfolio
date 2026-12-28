@@ -59,6 +59,8 @@ export function mountRenderGateway(root,win=root?.ownerDocument?.defaultView){
  on(video,'playing',()=>{if(!wanted||!canPlay()){video.pause();return;}queueFrame();});
  on(video,'loadeddata',queueFrame);
  on(video,'timeupdate',()=>{
+  // The media clock can advance before the browser delivers a preference change.
+  if(wanted&&!canPlay()){sync();return;}
   queueFrame();
   // The supplied clip's endpoints have a small camera displacement. Fade to
   // the identical opening still at the tail rather than fade through black.

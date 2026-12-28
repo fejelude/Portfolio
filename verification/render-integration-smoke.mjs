@@ -63,7 +63,18 @@ const selected=specs.filter(s=>!process.env.FEJE_TEST_ENGINE||s.id===process.env
 assert.ok(selected.length,'no matching engine');
 const profiles={desktop:{viewport:{width:1280,height:720}},portrait:{viewport:{width:390,height:844},hasTouch:true,isMobile:true},landscape:{viewport:{width:844,height:390},hasTouch:true,isMobile:true},tablet:{viewport:{width:768,height:1024},hasTouch:true,isMobile:true}};
 async function screenshot(p,n){await p.screenshot({timeout:captureTimeout,path:path.join(out,n+'.png'),scale:'css'});}
-async function directory(name,profile){const c=await browser.newContext(profile);try{const p=await c.newPage(),requests=[];p.on('request',r=>requests.push(r.url()));await p.goto(host.url+'/render',{waitUntil:'domcontentloaded'});assert.equal(await p.locator('.city-exhibit').count(),2);for(const s of specs){await p.locator('.city-exhibit--'+s.id+' img').evaluate(i=>i.decode());assert.equal(await p.locator('.city-exhibit--'+s.id+' a.render-link').getAttribute('href'),'/render/'+s.id);}assert.equal(requests.some(x=>x.includes('/render/engines/')),false);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await screenshot(p,'directory-'+name);results.push({directory:name,resources:requests.length,engineRequests:0});}finally{await c.close();}}
+async function directory(name,profile){const c=await browser.newContext(profile);try{const p=await c.newPage(),requests=[];p.on('request',r=>requests.push(r.url()));await p.goto(host.url+'/render',{waitUntil:'domcontentloaded'});assert.equal(await p.locator('.city-exhibit').count(),specs.length+1);
+ const atlas=p.locator('.atlas-exhibit');
+ assert.equal(await atlas.locator('canvas').count(),1);
+ assert.equal(await atlas.locator('a.render-link').getAttribute('href'),'/render/atlas/');
+ for(const city of ['Shanghai','Seoul','Tokyo']){
+  const choice=atlas.getByRole('button',{name:city,exact:true});
+  await choice.click();
+  assert.equal(await choice.getAttribute('aria-pressed'),'true');
+  assert.equal(await atlas.locator('a.render-link').getAttribute('href'),'/render/atlas/?city='+city.toLowerCase());
+ }
+ await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+ for(const s of specs){await p.locator('.city-exhibit--'+s.id+' img').evaluate(i=>i.decode());assert.equal(await p.locator('.city-exhibit--'+s.id+' a.render-link').getAttribute('href'),'/render/'+s.id);}assert.equal(requests.some(x=>x.includes('/render/engines/')),false);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await screenshot(p,'directory-'+name);results.push({directory:name,resources:requests.length,engineRequests:0});}finally{await c.close();}}
 async function live(spec,profileName,profile,url,original=false){
  const name=spec.id+'-'+profileName+(original?'-upstream':'-integrated'),context=await browser.newContext({...profile,deviceScaleFactor:softwareDpr,recordVideo:{dir:out,size:profile.viewport}});
  const page=await context.newPage();page.setDefaultTimeout(captureTimeout);
