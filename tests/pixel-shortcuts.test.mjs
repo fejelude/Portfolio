@@ -6,7 +6,7 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('three native destinations in order, accessible links and scalable vector marks',()=>{
  const html=read('index.html'),cluster=html.match(/<div class="profile-action-cluster"[\s\S]*?<\/div>/)[0];
  const links=[...cluster.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)].map(m=>m[0]);
- assert.equal(links.length,3);assert.match(links[0],/href="https:\/\/www\.roblox\.com\/users\/\d+\/profile"/);
+ assert.equal(links.length,4);assert.match(links.pop(),/href="\/tools"/);assert.match(links[0],/href="https:\/\/www\.roblox\.com\/users\/\d+\/profile"/);
  assert.match(links[1],/href="\/admin"/);assert.match(links[0],/aria-label="Roblox Profile"/);assert.match(links[1],/aria-label="Admin Panel"/);
  assert.match(links[2],/href="https:\/\/www\.instagram\.com\/fejelude\/"/);assert.match(links[2],/aria-label="Instagram Profile"/);
  assert.match(links[2],/target="_blank"/);assert.match(links[2],/rel="noopener noreferrer"/);

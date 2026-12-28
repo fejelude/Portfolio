@@ -1,0 +1,9 @@
+.tool-row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.tool-go svg{transition:transform .32s cubic-bezier(.2,1.6,.4,1)}
+.toolbox{display:grid;place-items:center;width:52px;height:52px;border:1px solid #bfa6ed5c;border-radius:10px;background:linear-gradient(155deg,#c3a3fa1c,#21173680);box-shadow:inset 0 1px #fff1}
+.tool-go:hover,.tool-go:focus-visible{border-color:#f2c6f9;background-color:#9d75f22e}
+@media(prefers-reduced-motion:no-preference){.tool-go:is(:hover,:focus-visible) svg{transform:translateY(-2px) rotate(-9deg) scale(1.12)}.tool-go:active svg{transform:scale(.89)}}
+@media(max-width:580px){
+ .feje-world-home #home .fj-intro .profile-action-cluster :is(.pixel-shortcut,.toolbox){width:clamp(35px,10.3vw,47px);min-width:0;flex-basis:clamp(35px,10.3vw,47px);height:44px;min-height:0}
+ .tool-row .ix-cta{padding:8px 10px;gap:6px;font-size:.84rem}
+}
