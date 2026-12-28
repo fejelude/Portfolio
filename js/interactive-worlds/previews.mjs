@@ -1,33 +1,36 @@
 import {device,stage3d} from './studio.mjs';
 
 // One offscreen GPU surface. Copy only the card that needs a new frame.
-export function previews(cards,motion){
+export function previews(cards,motion,checkMotion){
  const canvas=document.createElement('canvas'),renderer=device(canvas,true);
- const width=innerWidth<760?352:528;
+ const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
+ const cpu=ext&&/swiftshader|llvmpipe|software rasterizer|microsoft basic render/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+ const width=cpu?288:innerWidth<760?352:528;
  renderer.setSize(width,width/1.6,false);
  const items=new Map();
- let frame=0,timer=0,suspended=false,disposed=false;
+ let frame=0,timer=0,suspended=false,disposed=false,loading=false;
  function wake(){
   clearTimeout(timer);
   if(!frame&&!document.hidden&&!suspended&&!disposed)frame=requestAnimationFrame(tick);
  }
  async function load(item){
-  item.pending=true;
+  loading=item.pending=true;
   try{
    const world=await stage3d(item.card.dataset.iwCard);
    if(disposed){world.dispose();return}
-   item.world=world;wake();
+   item.world=world;
   }catch{item.failed=true}
-  finally{item.pending=false}
+  finally{loading=item.pending=false;wake()}
  }
  function tick(now){
   frame=0;
   if(document.hidden||suspended||disposed||renderer.getContext().isContextLost())return;
+  checkMotion();
   let next,wait=Infinity;
   for(const item of items.values()){
    if(!item.visible||item.failed||item.pending)continue;
-   if(!item.world){load(item);continue}
-   const due=!item.last?0:motion.matches?Infinity:item.last+(item.hover?35:145)-now;
+   if(!item.world){if(!loading)load(item);continue}
+   const due=!item.last?0:motion.matches?Infinity:item.last+(item.hover?(cpu?125:35):(cpu?1100:175))-now;
    if(due<wait){wait=due;next=item}
   }
   if(!next)return;

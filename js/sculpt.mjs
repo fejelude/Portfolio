@@ -11,21 +11,33 @@ export function free(root){
  const items=new Set();
  root.traverse(o=>{
   if(o.isInstancedMesh)items.add(o);
-  if(o.geometry)items.add(o.geometry);
-  if(o.material){items.add(o.material);if(o.material.map)items.add(o.material.map)}
+  if(o.geometry&&!o.isSprite)items.add(o.geometry);
+  if(o.material){items.add(o.material);for(const k of ['map','normalMap','roughnessMap'])if(o.material[k])items.add(o.material[k])}
  });
  items.forEach(o=>o.dispose());root.removeFromParent();
 }
 // Pack fixed pieces by parent and finish. Hinges keep their own local axes.
-export function kit(root,small=false){
+function softened(detail){
+ const g=new T.BoxGeometry(1,1,1,detail+1,detail+1,detail+1);
+ const p=g.attributes.position,n=g.attributes.normal,point=new T.Vector3(),core=new T.Vector3(),dir=new T.Vector3();
+ for(let i=0;i<p.count;i++){
+  point.fromBufferAttribute(p,i);core.copy(point).clampScalar(-.466,.466);
+  dir.copy(point).sub(core).normalize();point.copy(core).addScaledVector(dir,.034);
+  p.setXYZ(i,...point.toArray());n.setXYZ(i,...dir.toArray());
+ }
+ return g;
+}
+export function kit(root,small=false,detail=0){
  const mats=new Map(),shapes=new Map(),batches=new Map(),pivot=new T.Object3D();
  const primitives={
-  box:()=>new T.BoxGeometry(),ball:()=>new T.SphereGeometry(1,small?12:24,small?8:16),
-  gem:()=>new T.IcosahedronGeometry(1,0),cone:()=>new T.ConeGeometry(1,1,10),
+  box:()=>new T.BoxGeometry(),edge:()=>softened(detail),ball:()=>new T.SphereGeometry(1,detail?detail*12+12:small?12:24,detail?detail*7+7:small?8:16),
+  gem:()=>new T.IcosahedronGeometry(1,0),rock:()=>new T.IcosahedronGeometry(1,detail+1),cone:()=>new T.ConeGeometry(1,1,detail?12*detail+8:10),
   drum:()=>new T.CylinderGeometry(1,1,1,small?16:36),
   rim:()=>new T.TorusGeometry(1,.024,6,small?40:80)
  };
  function piece(g,type,x,y,z,w,h,d,color,finish='',rx=0,ry=0,rz=0){
+  if(detail&&type==='box'&&Math.min(w,h,d)>.2&&Math.max(w,h,d)>1&&finish!=='shine')type='edge';
+  if(detail&&type==='gem'&&w>.28&&finish!=='shine')type='rock';
   const key=g.id+'-'+type+finish;
   if(!batches.has(key))batches.set(key,{g,type,finish,list:[]});
   pivot.position.set(x,y,z);pivot.scale.set(w,h,d);pivot.rotation.set(rx,ry,rz);pivot.updateMatrix();
@@ -62,19 +74,35 @@ export function kit(root,small=false){
   }));
   plane.position.set(x,y,z);plane.rotation.x=-Math.PI/2;parent.add(plane);return plane;
  }
+ let glowMap;
+ // Share one tiny falloff across light sources in this model. No post-process pass.
+ function halo(parent,x,y,z,size,color,strength=.7){
+  if(!glowMap){
+   const data=new Uint8Array(64*64*4);
+   for(let i=0;i<4096;i++){
+    const r=((i%64-31.5)**2+(Math.floor(i/64)-31.5)**2)/1024;
+    data.set([255,255,255,Math.round(255*Math.max(0,.8*Math.exp(-6*r)+.2*Math.exp(-28*r)-.002))],i*4);
+   }
+   glowMap=new T.DataTexture(data,64,64);glowMap.magFilter=T.LinearFilter;glowMap.needsUpdate=true;
+  }
+  const sprite=new T.Sprite(new T.SpriteMaterial({map:glowMap,color,opacity:strength,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));
+  sprite.position.set(x,y,z);sprite.scale.setScalar(size);sprite.raycast=()=>{};parent.add(sprite);return sprite;
+ }
  function finish(){
   for(const {g,type,finish:f,list} of batches.values()){
    if(!shapes.has(type))shapes.set(type,primitives[type]());
    if(!mats.has(f))mats.set(f,f==='shine'?new T.MeshBasicMaterial():
+    detail?new T.MeshStandardMaterial({roughness:f==='metal'?.27:f==='glass'?.14:.73,metalness:f==='metal'?.48:f==='glass'?.24:.055}):
     f==='metal'?new T.MeshStandardMaterial({roughness:.26,metalness:.58}):
     new T.MeshPhongMaterial({shininess:f==='glass'?90:12,specular:f==='glass'?0x90b4ff:0x27233c,flatShading:type==='gem'}));
    const m=new T.InstancedMesh(shapes.get(type),mats.get(f),list.length);
    list.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,c)});
+   if(detail&&f!=='shine'){m.castShadow=m.receiveShadow=true}
    g.add(m);
   }
   batches.clear();
  }
- return {root,box,orb,gem,drum,cone,ring,line,sign,shadow,finish};
+ return {root,box,orb,gem,drum,cone,ring,line,sign,shadow,halo,finish};
 }
 
 export function lights(scene){

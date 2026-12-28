@@ -19,12 +19,14 @@ export async function stage3d(id,api){
  const tools=kit(root,preview),pick=new T.Raycaster(),cursor=new T.Vector2(),rand=seed(523);
  const state={yaw:.58,pitch:.37,zoom:1,distance:12,target:new T.Vector3(),min:-.5,max:1.28,spin:false,pan:0};
  const aim=state.target.clone(),eye=new T.Vector3();
+ let range=state.distance;
  let first=true,heading=0,tilt=0,zoom=1;
  const app=api||{tier:()=>'Low',say:none,discover:none,beep:none,invalidate:none};
  function hot(obj,action){obj.userData.action=action;return obj}
  function set(x,y,z,distance,yaw,pitch){
   state.target.set(x,y,z);Object.assign(state,{distance,yaw,pitch,zoom:1});
  }
+ const lifetime=new AbortController();
  const play=mod.build({...tools,id,scene,root,camera,light,hot,state,set,rand,preview,api:app});
  tools.finish();
  const zoomTo=value=>{state.zoom=clamp(value,.58,3.2);sync()};
@@ -37,6 +39,8 @@ export async function stage3d(id,api){
  }
  function controls(surface){
   play.controls?.();
+  app.controls.addEventListener('change',sync,{signal:lifetime.signal});
+  app.controls.addEventListener('click',sync,{signal:lifetime.signal});
   if(!play.customCamera){
    const restore={...state,target:state.target.clone()};
    z=app.range('Zoom',.58,3.2,1,.02,zoomTo);
@@ -71,9 +75,13 @@ export async function stage3d(id,api){
    press=e.isPrimary?[e.clientX,e.clientY]:null;
    local(e);play.point?.(pick.ray,true);app.invalidate();
   });
+  let lastHit=0;
   surface.addEventListener('pointermove',e=>{
+   if(press&&Math.hypot(e.clientX-press[0],e.clientY-press[1])>5)press=null;
    if(play.point){local(e);play.point(pick.ray,false);app.invalidate()}
-   else if(!e.buttons&&e.pointerType==='mouse')surface.style.cursor=action(e)?'pointer':'grab';
+   else if(!e.buttons&&e.pointerType==='mouse'&&e.timeStamp-lastHit>48){
+    lastHit=e.timeStamp;surface.style.cursor=action(e)?'pointer':'grab';
+   }
   });
   surface.addEventListener('pointercancel',()=>{press=null;play.leave?.()});
   surface.addEventListener('pointerleave',()=>play.leave?.());
@@ -90,12 +98,13 @@ export async function stage3d(id,api){
   heading+=Math.atan2(Math.sin(state.yaw-heading),Math.cos(state.yaw-heading))*k;
   tilt+=(state.pitch-tilt)*k;zoom+=(state.zoom-zoom)*k;
   aim.lerp(state.target,k);
-  const a=heading+lean+(preview?.135*Math.sin(.63*t):0),d=state.distance/zoom;
+  range+=(state.distance-range)*k;
+  const a=heading+lean+(preview?.135*Math.sin(.63*t):0),d=range/zoom;
   eye.set(Math.sin(a)*Math.cos(tilt),Math.sin(tilt),Math.cos(a)*Math.cos(tilt)).multiplyScalar(d);
   camera.position.copy(aim).add(eye);camera.lookAt(aim);
   renderer.render(scene,camera);first=false;
  }
- return {render,controls,play,dispose(){play.dispose?.();free(scene)}};
+ return {render,controls,play,dispose(){lifetime.abort();play.dispose?.();free(scene)}};
 }
 
 export async function mount3d(id,api,existing){

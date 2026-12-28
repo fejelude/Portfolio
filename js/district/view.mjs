@@ -45,20 +45,20 @@ function roadEffects(scene){
   };
 }
 export function createView(canvas){
-  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
+  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'default'});
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-20,20,20,-20,.1,145);
   const effects=roadEffects(scene);
   const city=town(),car=coupe(),goldCar=coupe(true),target=new T.Vector3(),coords=new T.Vector3();
   scene.add(city,car,goldCar);
-  const mini=miniatures(scene,city);
   const descent=new T.PerspectiveCamera(18,1,.06,210);
-  let settled=false;
+  let settled=false,framing=0;
   const streetCamera=new T.PerspectiveCamera(62,1,.055,180);
   const mirrorCamera=new T.PerspectiveCamera(),look=new T.Vector3();
   const haze=new T.Fog(0x594071,14,52);
   let sector,loading=false,previousRun,focus=0,activeCamera=camera,invalidated,fail;
   const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info');
   const software=debug&&/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
+  const mini=miniatures(scene,city,renderer,software);
   const load=()=>{
     if(loading||sector)return;
     loading=true;
@@ -112,7 +112,8 @@ export function createView(canvas){
   let width=1,height=1,aspect=1,zoom=0,ratio=1,first=true;
   function resize(w,h,quality){
     width=w;height=h;aspect=w/h;
-    ratio=Math.min(window.devicePixelRatio||1,2,Math.sqrt(1550000/(w*h)))*quality;
+    const hero=canvas.closest('#fj-stage'),ultra=hero&&mini.quality===2;
+    ratio=Math.min(ultra?Math.max(1.65,window.devicePixelRatio):window.devicePixelRatio||1,ultra?2.75:2,Math.sqrt((ultra?3500000:1550000)/(w*h)))*quality;
     renderer.setSize(Math.max(1,Math.floor(w*ratio)),Math.max(1,Math.floor(h*ratio)),false);
   }
   function draw(run,time,yaw,playing,reduced,dt,chase=false,options={}){
@@ -154,9 +155,11 @@ export function createView(canvas){
     first=false;
     zoom+=((playing?1:0)-zoom)*smoothing;
     const follow=playing?1:0;
-    target.set(run.x*follow,1.65-zoom*.66,run.z*follow);
+    const lift=playing?0:[0,.96,1.42,3.32,0,1.33,0][mini.wanted];
+    framing+=(lift-framing)*(reduced?1:smoothing);
+    target.set(run.x*follow,1.65-zoom*.66+framing,run.z*follow);
     horizon.lerp(target,start?1:smoothing);
-    const span=Math.max(33,41.4/frameAspect)/zoomFactor;
+    const span=Math.max(33+framing*.93,41.4/frameAspect)/zoomFactor;
     const half=T.MathUtils.lerp(span,Math.max(24,16/aspect),playing?p:0)*.5;
     camera.left=-half*aspect;camera.right=half*aspect;
     camera.top=half;camera.bottom=-half;
@@ -284,7 +287,10 @@ export function createView(canvas){
     const resources=new Set();
     scene.traverse(o=>{
       if(o.isInstancedMesh)resources.add(o);
-      if(o.geometry)resources.add(o.geometry);
+      if(o.isLight&&o.shadow)resources.add(o.shadow);
+      if(o.material?.normalMap)resources.add(o.material.normalMap);
+      if(o.material?.roughnessMap)resources.add(o.material.roughnessMap);
+      if(o.geometry&&!o.isSprite)resources.add(o.geometry);
       if(o.material){
         resources.add(o.material);
         const map=o.material.map||o.material.uniforms?.falloff?.value;

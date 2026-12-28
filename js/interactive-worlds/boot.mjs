@@ -3,8 +3,9 @@ const world=document.body.dataset.world,stage=document.getElementById('iw-stage'
 const pause=document.getElementById('iw-pause'),full=document.getElementById('iw-full'),quality=document.getElementById('iw-quality'),sound=document.getElementById('iw-sound'),reset=document.getElementById('iw-reset');
 const message=document.getElementById('iw-message'),discovery=document.getElementById('iw-discovery'),badge=document.getElementById('iw-world-badge');
 const loaders={room:()=>import('./room.mjs'),universe:()=>import('./universe.mjs'),lab:()=>import('./lab.mjs'),os:()=>import('./os.mjs'),tokyo:()=>import('./tokyo.mjs'),particles:()=>import('./particles.mjs')};
-const goals={room:5,universe:3,lab:3,os:5,tokyo:3,particles:3};
+import {goals,setupConsole} from './collection.mjs';
 const storage=deviceStorage(),motion=matchMedia('(prefers-reduced-motion: reduce)');
+const refreshSteps=setupConsole(world,storage);
 let paused=motion.matches,manualPause=null,suspended=false,visible=true,raf=0,last=0,elapsed=0,dirty=true,simulation=null,module=null,soundOn=false,audio=null,found=new Set(),generation=0;
 let autoTier=innerWidth<650?'Low':(navigator.hardwareConcurrency>=8?'High':'Medium'),samples=0,slow=0;
 function tier(){return quality.value==='Auto'?autoTier:quality.value}
@@ -34,7 +35,7 @@ function beep(){
  if(!soundOn||!audio)return;
  try{const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(350+IDS.indexOf(world)*90,audio.currentTime);o.frequency.exponentialRampToValueAtTime(880,audio.currentTime+.12);g.gain.setValueAtTime(.035,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.17);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.18)}catch{}
 }
-function refreshBadge(){const earned=getProgress(storage).includes(world);badge.toggleAttribute('data-earned',earned);discovery.textContent=found.size+' / '+goals[world]+' discovered'+(earned?' · badge collected!':'')}
+function refreshBadge(){refreshSteps();const earned=getProgress(storage).includes(world);badge.toggleAttribute('data-earned',earned);discovery.textContent=found.size+' / '+goals[world]+' discovered'+(earned?' · badge collected!':'')}
 function celebrate(){
  const toast=document.createElement('div');toast.className='iw-unlock';toast.setAttribute('aria-hidden','true');
  const art=badge.querySelector('svg')?.cloneNode(true);if(art)toast.append(art);

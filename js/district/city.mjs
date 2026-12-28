@@ -68,7 +68,9 @@ export function town(){
       B(u+Math.cos(a)*.84,.041,v+Math.sin(a)*.84,.19,.03,.08,color,1.55,-a-Math.PI/2);
     }
   }
+  const petals=batch();
   function leaves(x,z,h=2.1,blossom=true){
+    const {line:L,ball:F,tube:C}=petals;
     const leaf=blossom?[0xff90c5,0xe461a0,0xffb5da,0xde5f9f]:[0x2ba49c,0x51c4ac,0x457db3,0x63d7b1];
     C(x,.25+h/2,z,.13,h,0x68456e);shade(x,.274,z,3,3);
     for(const side of [-1,1])L(x,h*.66,z,x+side*.64,h+.28,z-.2,.13,0x68456e);
@@ -215,6 +217,7 @@ export function town(){
     for(let j=-1;j<=1;j++)F(x+j*.29,.73,z,.33,pick([0x39ac9c,0x72ebbb,0x427ead]));
   }
   city.add(solid.finish(),atlas.finish());light.finish(city);
+  city.foliage=petals.finish();city.add(city.foliage);
   city.base=base.finish();city.add(city.base);
   city.barriers=barriers.finish();city.add(city.barriers);
   return city;

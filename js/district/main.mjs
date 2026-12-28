@@ -15,7 +15,7 @@ let car=createRun(saved(home));
 let canvas=$('canvas'),renderer,loading=false,disposed=false,limited=false;
 let nearby=false,visible=false,still=reduceMotion,suspended=false,driving=false,paused=false;
 let time=0,yaw=.5,goalYaw=.5,drag=null,frame=0,last=0,needsSize=true;
-let quality=1,slow=0,previous='',hover=-1,pointer=null,opener=null;
+let quality=1,slow=0,miniScale=1,miniSlow=0,previous='',hover=-1,pointer=null,opener=null;
 const isMoving=()=>driving && !paused;
 const abort=new AbortController();
 function on(el,event,fn,opts={}){
@@ -28,11 +28,28 @@ function clear(){drag=null;held.clear();car.turn=null;}
 function resize(){needsSize=true;request();}
 let flight=0,leaving=false,pitch=.65,tilt=.65,scale=1,magnify=1,lean=0,inspecting=false;
 let rect,artIndex=-1,taps=0;
-const controls=$('worlds'),picker=$('scene');
+const controls=$('worlds'),picker=$('scene'),detail=$('detail');
+on(detail,'change',()=>{
+ miniScale=1;miniSlow=0;renderer?.mini?.preset(detail.value);resize();
+ try{localStorage.setItem('feje.mini.detail',detail.value)}catch{}
+});
+const find=document.createElement('output');find.className='fj-finds';find.hidden=true;stage.append(find);
+let hideFind,sceneProgress=-1;
+function clue(text){
+ clearTimeout(hideFind);find.hidden=false;find.textContent=text;
+ hideFind=setTimeout(()=>{find.hidden=true},3300);
+}
+function tapObject(i){
+ const m=renderer.mini;
+ if(!m||m.busy||driving)return;
+ const found=m.tap(i,reduceMotion);
+ clue(found||m.label(i)+' · '+m.count+'/7');request();
+}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function choose(n){
  const m=renderer?.mini;if(!m||driving)return;
  m.choose(n);setHover(-1);taps=0;request();
+ clue(m.clue+' · '+m.count+'/7');
 }
 function magnification(k){
  magnify=clamp(magnify*k,.75,2.5);renderer?.mini?.hold();request();
@@ -44,8 +61,7 @@ on($('less'),'click',()=>magnification(.84));on($('more'),'click',()=>magnificat
 on($('touch'),'click',()=>{
  const m=renderer.mini;
  if(m.busy)return;
- if(!m.label(taps))taps=0;
- m.tap(taps++,reduceMotion);request();
+ tapObject(m.action(taps++));
 });
 on(picker,'pointerdown',()=>{inspecting=true});
 on(picker,'change',()=>{inspecting=false});
@@ -150,6 +166,17 @@ function inputs(dt){
   if(car.cruise&&car.goal)return cruiseInput(car,dt);
   return chasing()?streetInput(car,x,-y,dt):worldInput(x,y,limited?0:yaw);
 }
+function frameDrive(){
+    const w=rect.width/Math.max(1,view.clientWidth),h=rect.height/Math.max(1,view.clientHeight);
+    const k=1-flight*flight*(3-2*flight);
+    const dx=rect.left+rect.width/2-view.clientWidth/2,dy=rect.top+rect.height/2-view.clientHeight/2;
+    // Scale a single live canvas into the dialog. No switch to a poster.
+    view.style.transform=k?'translate('+dx*k+'px,'+dy*k+'px) scale('+(1+(w-1)*k)+','+(1+(h-1)*k)+')':'';
+    // Feather the edge of the new sky until the moving canvas fills the window.
+    const edge=104-43*k;
+    view.style.maskImage=flight>0&&flight<1?'radial-gradient(ellipse at center, black '+edge+'%, transparent '+(edge+11)+'%)':'';
+    dialog.style.setProperty('--arrival',String(1-k));
+}
 function tick(now){
   frame=0;
   if(!canDraw())return;
@@ -164,9 +191,9 @@ function tick(now){
   if(needsSize){
     const {clientWidth:w,clientHeight:h}=view;
     if(!w||!h)return;
-    renderer.resize(w,h,quality);needsSize=false;
+    renderer.resize(w,h,driving?quality:miniScale);needsSize=false;
   }
-  const dt=Math.min(.05,elapsed*.001);last=now;
+  const dt=Math.min(.05,elapsed*.001),travelStep=Math.min(.12,elapsed*.001);last=now;
   if(idleMotion||(driving&&!paused&&!reduceMotion))time+=dt;
   const desired=goalYaw+(reduceMotion?0:lean);
   const speed=reduceMotion?1:1-Math.exp(-dt*10);
@@ -201,17 +228,9 @@ function tick(now){
   if(driving){
     if(limited)flight=leaving?0:1;
     else if(reduceMotion)flight=leaving||!renderer.ready()?0:1;
-    else if(leaving)flight=Math.max(0,flight-dt/1.16);
-    else if(renderer.ready())flight=Math.min(1,flight+dt/1.74);
-    const w=rect.width/Math.max(1,view.clientWidth),h=rect.height/Math.max(1,view.clientHeight);
-    const k=1-flight*flight*(3-2*flight);
-    const dx=rect.left+rect.width/2-view.clientWidth/2,dy=rect.top+rect.height/2-view.clientHeight/2;
-    // Scale a single live canvas into the dialog. No switch to a poster.
-    view.style.transform=k?'translate('+dx*k+'px,'+dy*k+'px) scale('+(1+(w-1)*k)+','+(1+(h-1)*k)+')':'';
-    // Feather the edge of the new sky until the moving canvas fills the window.
-    const edge=104-43*k;
-    view.style.maskImage=flight>0&&flight<1?'radial-gradient(ellipse at center, black '+edge+'%, transparent '+(edge+11)+'%)':'';
-    dialog.style.setProperty('--arrival',String(1-k));
+    else if(leaving)flight=Math.max(0,flight-travelStep/1.16);
+    else if(renderer.ready())flight=Math.min(1,flight+travelStep/1.74);
+    if(flight<1||view.style.transform)frameDrive();
     if(leaving&&flight===0){finishClose();return}
   }
   const m=renderer.mini;
@@ -224,9 +243,16 @@ function tick(now){
     stage.style.setProperty('--scene-hue',[266,331,201,189,157,48,245][artIndex]);
   }
   if(m&&!driving&&!m.busy){
-    const label=m.label(taps)||m.label(0);
+    const label=m.label(m.action(taps));
+    const progress=Math.floor(m.progress*100);
+    if(sceneProgress!==progress){sceneProgress=progress;controls.style.setProperty('--remaining',progress+'%')}
     const action=$('touch');
     if(label&&action.title!==label){action.title=label;action.setAttribute('aria-label',label)}
+  }
+  if(!limited&&idleMotion&&detail.value==='auto'&&!m?.busy&&miniScale>.7){
+    // Ignore occasional scene builds. Only back off after sustained missed frames.
+    miniSlow=elapsed>54?miniSlow+1:Math.max(0,miniSlow-2);
+    if(miniSlow>24){miniScale=Math.max(.7,miniScale-.15);miniSlow=0;needsSize=true;}
   }
   if(!limited&&active&&quality>.62){
     slow=elapsed>35?slow+1:Math.max(0,slow-1);
@@ -260,13 +286,13 @@ function open(map=false,selection=-1){
   if(driving||!renderer)return;
   opener=map?$('destinations'):play;
   rect=view.getBoundingClientRect();leaving=false;street=true;flight=limited?1:0;
-  clear();stop();pointer=null;setHover(-1);driving=true;
+  clear();stop();pointer=null;setHover(-1);driving=true;find.hidden=true;
   dialog.style.setProperty('--arrival',String(flight));
   document.dispatchEvent(new Event('feje:drive'));
   stage.style.minHeight=stage.offsetHeight+'px';
   $('road').append(view);
   renderer.prepare?.();dialog.showModal();
-  if(!flight)view.style.transform='translate('+(rect.left+(rect.width-view.clientWidth)/2)+'px,'+(rect.top+(rect.height-view.clientHeight)/2)+'px) scale('+rect.width/view.clientWidth+','+rect.height/view.clientHeight+')';
+  if(!flight)frameDrive();
   document.body.dataset.cityActive='';
   if(map){
     showMenu('World map');
@@ -345,16 +371,25 @@ on(dialog,'keydown',e=>{
   if(k==='enter'&&e.target===dialog&&car.nearby!==-1&&!$('visit').hidden)$('visit').click();
 });
 on(window,'keyup',e=>{if(held.delete(e.key.toLowerCase()))request();});
-on(view,'pointerdown',e=>{
+const road=$('road');
+// The canvas moves and scales during arrival. Read steering in stable screen coordinates.
+function beginPointer(e){
   if(e.button!==0||drag||!renderer||paused)return;
-  const rect=canvas.getBoundingClientRect();
+  const rect=(driving?road:canvas).getBoundingClientRect();
   pointer=null;
   drag={id:e.pointerId,x:e.clientX-rect.left,y:e.clientY-rect.top,start:e.clientX,startY:e.clientY,origin:goalYaw,angle:tilt,moved:false,rect};
   if(!driving)renderer.mini?.hold();
-  canvas.setPointerCapture?.(e.pointerId);request();
+  (driving?road:canvas).setPointerCapture?.(e.pointerId);request();
+}
+on(view,'pointerdown',e=>{if(!driving)beginPointer(e)});
+on(road,'pointerdown',beginPointer);
+on(road,'pointermove',e=>{
+  if(drag?.id!==e.pointerId)return;
+  drag.x=e.clientX-drag.rect.left;drag.y=e.clientY-drag.rect.top;request();
 });
+for(const event of ['pointerup','pointercancel','lostpointercapture'])on(road,event,e=>{if(e.pointerId===drag?.id)drag=null});
 on(view,'pointermove',e=>{
-  if(!renderer)return;
+  if(!renderer||driving)return;
   if(!drag){
     if(!driving&&(e.pointerType==='mouse'||e.pointerType==='pen')){
       // Coalesce high-frequency pen and mouse samples into one raycast per frame.
@@ -375,14 +410,14 @@ on(view,'pointerup',e=>{
   const {x,y,moved}=drag;drag=null;
   if(!driving&&!moved){
     const i=renderer.pick(x,y);
-    if(i>=STOPS.length){renderer.mini.tap(i-STOPS.length,reduceMotion);request()}
+    if(i>=STOPS.length)tapObject(i-STOPS.length);
     else if(i>=0)open(true,i);
   }
 });
 for(const event of ['pointercancel','lostpointercapture'])on(view,event,e=>{if(e.pointerId===drag?.id)drag=null;});
 
 function useMap(){
-  limited=true;controls.hidden=true;pointer=null;
+  limited=true;detail.hidden=true;controls.hidden=true;pointer=null;
   stop();clear();
   renderer?.dispose();
   const replacement=canvas.cloneNode(false);
@@ -399,6 +434,8 @@ async function start(){
       picker.replaceChildren(...names.map(n=>new Option(n,n)));
       if(disposed)return;
       renderer=createView(canvas);renderer.connect(request,useMap);
+      try{const value=localStorage.getItem('feje.mini.detail');if(['balanced','high','ultra'].includes(value)){detail.value=value;renderer.mini.preset(value)}}catch{}
+      detail.hidden=false;
       view.dataset.projection='3d';controls.hidden=false;
       on(canvas,'webglcontextlost',e=>{e.preventDefault();useMap();},{once:true});
     }

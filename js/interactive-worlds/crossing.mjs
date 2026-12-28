@@ -4,7 +4,7 @@ import {group,tau,clamp} from '../sculpt.mjs';
 const places=['Neon Crossing','Midnight Arcade','Skyline Station'];
 const signs=[['ゲーム','夜市','24H','喫茶','本屋','東京'],['ARCADE','ラーメン','KARAOKE','音楽','ゲーム','2F'],['新宿','渋谷','LINE 02','駅','東京','METRO']];
 const pink=0xff68bf,cyan=0x85eeff,ivory=0xffedbb,ink=0x161936;
-export function build({root,api,scene,hot,preview,light,state,set,rand,box:B,orb:O,drum:D,sign,line:L}){
+export function build({root,api,scene,hot,preview,light,state,set,rand,box:B,orb:O,drum:D,sign,line:L,halo,shadow}){
  set(0,2.6,-4,15,.053,.19);state.min=-.1;state.max=1.1;
  scene.background=new T.Color(0x43265d);scene.fog=new T.FogExp2(0x603774,.043);
  const labels=[],moving=[],windows=[],train=group(root),junction=group(root);
@@ -51,6 +51,21 @@ export function build({root,api,scene,hot,preview,light,state,set,rand,box:B,orb
     B(root,s*(1.86+x),.026,z+rand()*3,.08+rand()*.29,.012,rand()*4+.3,i%2?0x244368:0x4c2858);
    }
    windows.push(ad);
+   if(!preview||i<4){
+    halo(pole,-s*.63,6.27,0,3.7,ivory,.37);
+    halo(row,0,.05,.28,4.2,color,.21);
+    const awning=group(shop,0,2.48,3.51);
+    if(i%3===1){
+     for(let n=0;n<10;n++)B(awning,n*.56-2.53,0,.21,.56,.12,.92,n%2?ivory:0xd3386a,'',.37);
+    }else{
+     const drinks=group(shop,1.82,1.35,3.53);
+     B(drinks,0,0,0,1.37,2.43,.79,i%2?0x3465bb:0xc94369);
+     B(drinks,0,.31,.4,1.14,1.34,.04,0xc5ffff,'shine');
+     for(let r=0;r<3;r++)for(let k=0;k<5;k++)D(drinks,k*.216-.432,r*.417-.11,.46,.086,.23,[0xd4546b,0x35688e,0xc2993b][(k+r)%3]);
+     B(drinks,0,-.77,.43,.9,.28,.07,ink);
+     hot(drinks,()=>{api.say('Got a melon soda for the ride :)');api.beep()});
+    }
+   }
   }
   for(let i=0;i<3;i++){
    const car=hot(group(root),()=>{rush=1;api.beep()});
@@ -60,6 +75,8 @@ export function build({root,api,scene,hot,preview,light,state,set,rand,box:B,orb
     B(car,x,.64,1.39,.31,.18,.09,ivory,'shine');B(car,x,.68,-1.38,.41,.21,.09,pink,'shine');
     for(const z of [-.86,.86])D(car,x*1.37,.38,z,.319,.24,0x09091e,'',0,0,1.57);
    }
+   shadow(car,0,.05,0,2.6,4.3,0x070516,.94);
+   for(const x of [-.49,.49])halo(car,x,.64,1.42,1.8,ivory,.82);
    car.rotation.y=s===1?0:Math.PI;moving.push({car,s,i});
   }
   for(let i=0;i<8;i++)B(root,s*(rand()*6+4),6,-24-i*2,4,10+rand()*19,5,0x473562);
@@ -72,6 +89,16 @@ export function build({root,api,scene,hot,preview,light,state,set,rand,box:B,orb
   B(train,i*4,4.77,-8.92,3.91,.23,.069,pink,'shine');
   for(let j=-1;j<=1;j++)B(train,i*4+j,5.54,-8.9,.81,.66,.047,ivory,'shine');
  }
+ for(const y of [6.67,6.8])B(root,0,y,-10,32,.033,.033,ink);
+ const signal=group(root,3.64,0,-1.6),bulbs=[];
+ D(signal,0,2.35,0,.099,4.67,ink);B(signal,-.92,4.6,0,2.1,.098,.098,ink);
+ B(signal,-1.7,4.41,0,1.58,.62,.38,ink);
+ for(let i=0;i<3;i++){
+  const g=group(signal,i*.47-2.17,4.42,.24);
+  const tone=[0x64ffca,0xffc852,0xff4f77][i];
+  O(g,0,0,0,.185,tone,.185,.095,'shine');halo(g,0,0,.09,1.39,tone,.75);bulbs.push(g);
+ }
+ hot(signal,()=>{traffic=!traffic;trafficBtn?.setAttribute('aria-pressed',traffic);if(trafficBtn)trafficBtn.textContent=traffic?'Traffic on':'Traffic off'});
  hot(train,()=>change(2));
  const drops=new T.InstancedMesh(new T.BoxGeometry(.012,.26,.012),new T.MeshBasicMaterial({transparent:true,opacity:.47,color:cyan}),preview?110:610);
  drops.frustumCulled=false;root.add(drops);
@@ -94,29 +121,45 @@ export function build({root,api,scene,hot,preview,light,state,set,rand,box:B,orb
  }));surface.rotation.x=-Math.PI/2;surface.position.y=.04;root.add(surface);
  let festival=false,traffic=true,rush=0,speed=1,weather=65,area=0,t=0,picker;
  function change(i){
-  area=i;if(picker)picker.value=i;
+  ride=false;rideButton?.setAttribute('aria-pressed',false);area=i;if(picker)picker.value=i;
   for(const set of labels)set.forEach((l,n)=>l.visible=n===i);
-  state.target.set(0,[2.6,2.3,4.3][i],[-4,-.74,-10][i]);state.yaw=[.053,-.32,.19][i];state.pitch=[.19,.084,.29][i];
+  state.distance=15;state.target.set(0,[2.6,2.3,4.3][i],[-4,-.74,-10][i]);state.yaw=[.053,-.32,.19][i];state.pitch=[.19,.084,.29][i];
   api.discover('district-'+i,places[i]+'. '+['Tap a taxi.','Try the fireworks.','Watch for the train.'][i]);
  }
- let pan,mileage=0;
- return {pan(dx){pan.updateValue(+pan.value+dx);state.yaw=pan.value*.007},controls(){
+ let taxi,pan,mileage=0,trafficBtn,ride=false,rideButton;
+ return {stop(){if(ride)change(area)},reset(){ride=false;rideButton?.setAttribute('aria-pressed',false)},pan(dx){pan.updateValue(+pan.value+dx);state.yaw=pan.value*.007},controls(){
   picker=api.select('Neighborhood',places.map((s,i)=>[i,s]),v=>change(+v));api.button('Discover this district',()=>change(area));
+  rideButton=api.button('Ride along',b=>{
+   if(ride){change(area);return}
+   if(!traffic)trafficBtn.click();
+   taxi=moving.slice(0,3).reduce((a,b)=>Math.abs(a.car.position.z)<Math.abs(b.car.position.z)?a:b).car;
+   ride=true;b.setAttribute('aria-pressed',true);state.zoom=1;
+   api.say('Following the taxi. Tap Ride along to get off.');
+  },false);
   api.button('Fireworks',b=>{festival=!festival;b.setAttribute('aria-pressed',festival);state.target.y=festival?5.58:[2.6,2.3,4.3][area]},false);
+  api.button('Street view',()=>{change(area);state.zoom=1;state.distance=11;state.pitch=.074});
   api.range('Rain',0,100,65,5,v=>weather=v);
   api.select('Time',[[0,'Midnight'],[1,'Sunrise'],[2,'Blue hour']],v=>{
    scene.background.set([0x43265d,0xffb499,0x3963a6][v]);scene.fog.color.copy(scene.background);light.sun.intensity=[2,4,1.4][v];
   });
   api.select('Neon theme',[[0,'Rose'],[1,'Sunset'],[2,'Mint']],v=>{light.rim.color.set([pink,ivory,cyan][v]);light.sun.color.copy(light.rim.color)});
-  api.button('Traffic on',b=>{traffic=!traffic;b.textContent=traffic?'Traffic on':'Traffic off';b.setAttribute('aria-pressed',traffic)},true);
+  trafficBtn=api.button('Traffic on',b=>{traffic=!traffic;b.textContent=traffic?'Traffic on':'Traffic off';b.setAttribute('aria-pressed',traffic)},true);
   api.range('Motion',.25,2,1,.25,v=>speed=v);
   pan=api.range('View pan',-80,80,0,1,v=>state.yaw=v*.007);
  },update(dt){
-  t+=dt*speed;rush=clamp(rush-dt);mileage+=dt*(speed*4.7+rush*7);
+  t+=dt*speed;rush=clamp(rush-dt);
+  const phase=t%11,brake=phase<6?1:phase<7.5?(7.5-phase)/1.5:phase<9.8?0:(phase-9.8)/1.2;
+  bulbs.forEach((g,i)=>g.visible=i===(phase<6||phase>9.8?0:phase<7.5?1:2));
+  mileage+=traffic?dt*(speed*4.7+rush*7)*brake:0;
   surface.material.uniforms.time.value=t;surface.material.uniforms.rain.value=weather/100;
   train.position.x=20*Math.sin(t*.48);
   windows.forEach((o,i)=>o.scale.y=.82+.18*Math.sin(i+t*3));
-  for(const {car,s,i} of moving){car.visible=traffic;car.position.set(s*1.69,.025,s*((mileage+i*14+5)%42-22))}
+  for(const {car,s,i} of moving){car.position.set(s*1.69,.025,s*((mileage+i*14+5)%42-22))}
+  if(ride){
+   const z=taxi.position.z;
+   state.yaw=.09;state.pitch=.22;state.distance=5.9;state.target.set(-1.69,1.25,z-.75);
+   if(z>13||z< -16){change(area);state.distance=15;api.say('Back at the crossing.')}
+  }
   drops.count=Math.floor((preview?110:api.tier()==='Low'?260:610)*weather/100);
   for(let i=0;i<drops.count;i++){
    temp.position.set(Math.sin(i*82)*4.8,12-(i*22.16+13*t)%12,Math.cos(i*73)*14-2);
