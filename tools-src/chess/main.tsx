@@ -1,0 +1,146 @@
+import React,{useState,useEffect,useMemo,useRef,useReducer,useLayoutEffect} from 'react';
+import {createRoot} from 'react-dom/client';
+import {Chess} from 'chess.js';
+import {Board} from './ui/Board';
+import {PositionEditor} from './ui/PositionEditor';
+import {Engine,scoreText,whiteScore} from './engine/uci';
+import {defaults} from './types';
+import {strengthPresets} from './engine/legit';
+import {initialWorkspace,workspaceReducer} from './chess/workspace';
+import {pvSan,playUci,terminalMessage,validatePosition,coords} from './chess/position';
+import {assessMove} from './chess/review';
+import {RotateCcw,ArrowLeftRight,Undo2,Redo2} from 'lucide-react';
+
+function restore(){
+ try{
+  const data=JSON.parse(localStorage.getItem('feje.chess.game'));
+  if(Array.isArray(data)&&data.length&&data.every(f=>typeof f==='string'&&!validatePosition(f)))return {...initialWorkspace,fen:data.at(-1),history:data};
+ }catch{}
+ return initialWorkspace;
+}
+function transition(before,after){
+ const c=new Chess(before);
+ return c.moves({verbose:true}).find(m=>m.after===after);
+}
+function App(){
+ const [state,dispatch]=useReducer(workspaceReducer,undefined,restore);
+ const {fen,history}=state,editing=state.mode==='edit';
+ const [flip,setFlip]=useState(false),[promotion,setPromotion]=useState(''),[future,redo]=useState([]);
+ const [message,say]=useState(''),[status,report]=useState(''),[error,fail]=useState('');
+ const [running,run]=useState(true),[visible,show]=useState(!document.hidden),[hint,hints]=useState(true);
+ const [player,play]=useState('both'),[level,choose]=useState('stockfish'),[elo,rate]=useState(1650);
+ const [speed,setSpeed]=useState(1800),[retry,reset]=useState(0),[result,update]=useState(null);
+ const engine=useMemo(()=>new Engine(),[]),previous=useRef(null),[draft,setDraft]=useState('');
+ const game=useMemo(()=>new Chess(fen),[fen]),turn=game.turn(),orientation=flip?'b':'w';
+ const repetition=history.filter(f=>f.split(' ').slice(0,4).join(' ')===fen.split(' ').slice(0,4).join(' ')).length>=3;
+ const end=terminalMessage(fen)||(repetition?'Draw · threefold repetition':'');
+ const auto=player!=='both'&&player!==turn;
+ const lines=result?.fen===fen?result.lines:[],top=lines[0];
+ const percentile=game.isCheckmate()?(turn==='w'?0:100):end||!top?50:50+49*Math.tanh(whiteScore(top,fen)/440);
+ const moves=useMemo(()=>history.slice(1).map((after,i)=>transition(history[i],after)),[history]);
+ const last=moves.at(-1),active=visible&&running&&!editing&&!end;
+ const board=useRef(null);
+ useEffect(()=>{
+  const change=()=>show(!document.hidden);
+  document.addEventListener('visibilitychange',change);
+  return ()=>{document.removeEventListener('visibilitychange',change);engine.dispose()};
+ },[]);
+ useEffect(()=>{try{localStorage.setItem('feje.chess.game',JSON.stringify(history))}catch{}},[history]);
+ useLayoutEffect(()=>{
+  if(!last||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const [x,y]=coords(last.from,orientation),[a,b]=coords(last.to,orientation);
+  const piece=board.current?.querySelector('[data-square="'+last.to+'"]');
+  const size=board.current?.querySelector('.chessboard')?.clientWidth/8;
+  piece?.animate([{transform:'translate('+(x-a)*size+'px,'+(y-b)*size+'px) scale(1.12)'},{transform:'none'}],{duration:225,easing:'cubic-bezier(.18,.8,.3,1)'});
+ },[last]);
+ useEffect(()=>{
+  let disposed=false,timer;
+  update(null);fail('');
+  if(!active)return;
+  engine.onError=s=>{if(!disposed)fail(s)};
+  engine.onStatus=s=>{if(!disposed)report(s)};
+  engine.onResult=r=>{
+   if(disposed||r.fen!==fen)return;
+   update(r);
+   if(r.finished&&auto&&r.lines[0]){
+    timer=setTimeout(()=>{if(!disposed&&!document.hidden)apply(r.lines[0].pv[0],true)},230);
+   }
+  };
+  const training=level!=='stockfish'&&(auto||player==='both');
+  engine.analyze(fen,{...defaults,hash:16,time:speed,depth:speed>3000?28:21,
+    configuration:training?'legit':'stockfish',playingStrength:training?level:'default',customElo:elo})
+    .catch(e=>{if(!disposed)fail(e.message)});
+  return ()=>{disposed=true;clearTimeout(timer);engine.cancel()};
+ },[fen,active,player,level,elo,speed,retry]);
+ function clear(){engine.cancel();previous.current=null;setPromotion('');say('');update(null)}
+ function replace(fen){
+  clear();redo([]);play('both');dispatch({type:'replace',manual:true,fen});
+ }
+ function apply(uci,computer=false){
+  const move=playUci(fen,uci);
+  if(!move||end){say('That move isn’t legal.');return}
+  clear();redo([]);
+  if(!computer&&top&&result?.finished&&level==='stockfish')previous.current={fen,top};
+  dispatch({type:'move',fen:move.fen});
+ }
+ function move(from,to){
+  if(auto||promotion||end)return;
+  const legal=game.moves({square:from,verbose:true}).find(m=>m.to===to);
+  if(legal?.promotion){setPromotion(from+to);return}
+  apply(from+to);
+ }
+ function load(){
+  try{
+   const value=draft.trim();
+   if(!value)throw Error('Paste a FEN or a PGN first.');
+   if(value.split(/\s/)[0].split('/').length===8){
+    const invalid=validatePosition(value);if(invalid)throw Error(invalid);
+    replace(value);
+   }else{
+    const c=new Chess();c.loadPgn(value);
+    const list=c.history({verbose:true});
+    if(!list.length)throw Error('No moves found in that PGN.');
+    replace(list[0].before);redo(list.map(m=>m.after));
+    say('Game loaded. Use Redo to step through the moves.');
+   }
+   setDraft('');
+  }catch(e){say(e.message)}
+ }
+ const base=previous.current;
+ const label=end||((turn==='w'?'White':'Black')+' to move'+(game.inCheck()?' · Check':''));
+ return <>
+ <div className="game-title"><div><p className="eyebrow">Chess / Stockfish 19</p><h1>ChessAssist<span>.</span></h1></div>
+ <strong role="status">{editing?'Editing':label}</strong></div>
+ {editing?<PositionEditor embedded detection={{fen,orientation}} onClose={()=>dispatch({type:'play'})} onConfirm={(f,o)=>{setFlip(o==='b');replace(f)}}/>:
+ <div className="game">
+ <section ref={board}>
+ <div className="play-area"><div className="meter" role="meter" aria-label="White's advantage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percentile)} aria-valuetext={top?scoreText(top,fen):label}><div style={{height:percentile+'%',...(flip?{top:0}:{bottom:0})}}/></div>
+ <Board fen={fen} orientation={orientation} onMove={!auto&&!end?move:undefined} arrow={hint&&!auto?top?.pv[0]:undefined} lastMove={last?last.from+last.to:undefined}/>
+ {promotion&&<div className="promote" role="group" aria-label="Promote pawn">{['q','r','b','n'].map((p,i)=><button key={p} onClick={()=>apply(promotion+p)}>{['Queen','Rook','Bishop','Knight'][i]}</button>)}<button onClick={()=>setPromotion('')}>Cancel</button></div>}</div>
+ <div className="actions">
+ <button disabled={!last} onClick={()=>{clear();play('both');redo([fen,...future]);dispatch({type:'undo'})}}><Undo2/>Undo</button>
+ <button disabled={!future.length} onClick={()=>{clear();play('both');dispatch({type:'move',fen:future[0]});redo(future.slice(1))}}><Redo2/>Redo</button>
+ <button onClick={()=>setFlip(!flip)}><ArrowLeftRight/>Flip</button>
+ <button onClick={()=>{clear();redo([]);dispatch({type:'reset'})}}><RotateCcw/>New</button></div>
+ <div className="moves">{moves.map((m,i)=>m&&<span key={i}>{m.color==='w'?m.before.split(' ')[5]+'. ':''}{m.san} </span>)}</div>
+ </section>
+ <section className="card analysis">
+ <div className="score"><strong>{end?label:top?scoreText(top,fen):'Stockfish'}</strong><span className={status.startsWith('Loading')?'busy':''}>{error?'Offline':!running?'Paused':end?'':status+(top?' · Depth '+top.depth:'')}</span></div>
+ {error&&<p role="alert">{error} <button onClick={()=>{engine.reset();reset(retry+1)}}>Retry</button></p>}
+ <div className="fields"><label>Play as<select value={player} onChange={e=>{run(true);play(e.target.value);setPromotion('')}}><option value="both">Both sides</option><option value="w">White</option><option value="b">Black</option></select></label>
+ <label>Strength<select value={level} onChange={e=>choose(e.target.value)}><option value="stockfish">Stockfish</option>{strengthPresets.filter(p=>p.id!=='default').map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label></div>
+ {level==='custom'&&<label>Practice rating · {elo}<input type="range" min="400" max="2800" step="50" value={elo} onChange={e=>rate(+e.target.value)}/></label>}
+ <label>Think time<select value={speed} onChange={e=>setSpeed(+e.target.value)}><option value="450">Quick · 0.45 s</option><option value="1800">Normal · 1.8 s</option><option value="6500">Deep · 6.5 s</option><option value="18000">Extra · 18 s</option></select></label>
+ <div className="row"><button onClick={()=>run(!running)}>{running?'Stop analysis':'Resume analysis'}</button><button onClick={()=>hints(!hint)}>{hint?'Hide hints':'Show hints'}</button></div>
+ {hint&&!auto&&lines.map(l=><button className="line" key={l.rank} onClick={()=>apply(l.pv[0])} disabled={!!promotion}><b>{scoreText(l,fen)}</b><span>{pvSan(fen,l.pv.slice(0,6)).join(' ')}</span></button>)}
+ {base&&top&&result.finished&&<p>{assessMove(base.fen,fen,base.top,top)}</p>}
+ <button className="primary" onClick={()=>{clear();dispatch({type:'edit'})}}>Edit position</button>
+ <details><summary>FEN &amp; PGN</summary><label>Current position<input readOnly value={fen} onFocus={e=>e.target.select()}/></label>
+ <textarea aria-label="FEN or PGN" placeholder="Paste a position or a game here" value={draft} onChange={e=>setDraft(e.target.value)}/>
+ <button onClick={load}>Load</button></details>
+ <p role="status">{message}</p>
+ </section>
+ </div>}
+ </>;
+}
+createRoot(document.getElementById('chess')!).render(<App/>);

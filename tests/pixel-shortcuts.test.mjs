@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {mountPixelShortcuts} from '../js/pixel-shortcuts.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-test('three native destinations in order, accessible links and scalable vector marks',()=>{
+test('four native destinations in order, accessible links and scalable vector marks',()=>{
  const html=read('index.html'),cluster=html.match(/<div class="profile-action-cluster"[\s\S]*?<\/div>/)[0];
  const links=[...cluster.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)].map(m=>m[0]);
  assert.equal(links.length,4);assert.match(links.pop(),/href="\/tools"/);assert.match(links[0],/href="https:\/\/www\.roblox\.com\/users\/\d+\/profile"/);

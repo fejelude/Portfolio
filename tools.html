@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tools | Itsmefeje</title>
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64"><link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="/css/tools.css">
+</head>
+<body><header><div class="wrap"><a class="brand" href="/"><b aria-hidden="true">&lt;/&gt;</b> Itsmefeje</a><a href="/#interactives-entry">← Back to home</a></div></header>
+<main class="wrap">
+<section id="catalog">
+<div class="intro"><p class="eyebrow">FEJE / TOOLS</p>
+<h1>My tools<span>.</span></h1>
+<p><em>Random tools I made because apparently I have too much free time. Feel free to use them hehe :)</em></p></div>
+<div class="tools-grid">
+<a class="tile" href="/tools/chess" style="--tint:#c0a2ff">
+<div data-icon="chess" aria-hidden="true"><span>✦</span></div>
+<div><p class="eyebrow">Chess <span aria-hidden="true">↗</span></p><h2>ChessAssist</h2><p>For when you're losing to a 600 elo player and start questioning your intelligence.</p></div></a>
+<a class="tile" href="#stories" style="--tint:#ffadd9">
+<div data-icon="stories" aria-hidden="true"><span>✦</span></div>
+<div><p class="eyebrow">Instagram <span aria-hidden="true">↗</span></p><h2>Story viewer</h2><p>For my fellow stalkers. I won't ask questions if you don't :3</p></div></a>
+<a class="tile" href="#instagram" style="--tint:#ffaf99">
+<div data-icon="instagram" aria-hidden="true"><span>✦</span></div>
+<div><p class="eyebrow">Instagram <span aria-hidden="true">↗</span></p><h2>Video downloader</h2><p>Because sending yourself Reels on another account is getting ridiculous.</p></div></a>
+<a class="tile" href="#tiktok" style="--tint:#81ece0">
+<div data-icon="tiktok" aria-hidden="true"><span>✦</span></div>
+<div><p class="eyebrow">TikTok <span aria-hidden="true">↗</span></p><h2>Video downloader</h2><p>No watermark. Who the fuck needs that bouncing TikTok logo anyway?</p></div></a>
+<a class="tile" href="#youtube" style="--tint:#ff97ac">
+<div data-icon="youtube" aria-hidden="true"><span>✦</span></div>
+<div><p class="eyebrow">YouTube <span aria-hidden="true">↗</span></p><h2>Media downloader</h2><p>Sometimes I just feel like downloading YouTube videos. So I made this.</p></div></a>
+</div>
+<p class="note">Downloads use direct file links or your own copies. Watermarks stay as they are. The story viewer opens Instagram exports.</p>
+</section>
+<section id="workspace" hidden>
+<a class="back" href="#catalog">← All tools</a>
+<div class="title"><p class="eyebrow" id="platform"></p><h1 id="name" tabindex="-1"></h1></div>
+<div class="card">
+<div id="stories" hidden>
+<p>Open your Instagram export ZIP or select story photos and videos. They stay on your device. Instagram doesn’t offer anonymous story searches by username.</p>
+<label class="choose">Choose stories or ZIP<input id="archive" type="file" multiple accept=".zip,video/*,image/jpeg,image/webp,image/png"></label>
+<div id="library" hidden>
+<label>Find a story<input type="search" id="search" placeholder="Username, date or file name"></label>
+<p id="profile"></p><div id="story-view"></div>
+<div class="row"><button id="prev">← Previous</button><output id="counter"></output><button id="next">Next →</button></div>
+</div></div>
+<div id="media" hidden>
+<form id="inspect">
+<label for="link" id="prompt"></label>
+<div class="row"><input type="url" inputmode="url" autocomplete="off" id="link" required placeholder="https://"><button class="primary">Open link</button></div>
+</form>
+<p id="hint" class="note"></p>
+<label class="choose">Choose a file instead<input id="local" type="file" accept="video/*,audio/*,.mkv,.mov"></label>
+<button id="sample">Try my clip</button>
+<div id="post" hidden></div>
+<div id="options" hidden>
+<div id="preview"></div><h2 id="filename"></h2><p id="details"></p>
+<div class="fields"><label>Format<select id="format"></select></label><label id="quality-field">Quality<select id="quality"></select></label></div>
+<p id="size" class="note"></p>
+<button class="primary" id="save">Download</button> <a class="choose" id="saved" hidden>Save again</a>
+</div></div>
+<div id="transfer" hidden><progress id="progress" max="1"></progress><button id="cancel">Cancel</button></div>
+<p role="status" id="status"></p>
+</div>
+</section></main>
+<script type="module" src="/js/tools.mjs"></script>
+</body></html>
