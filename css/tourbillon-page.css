@@ -1,0 +1,19 @@
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:dark}
+.watch-page{
+ margin:0;min-height:100vh;color:#fff2d7;font:400 1rem/1.5 Inter,system-ui,sans-serif;
+ background:radial-gradient(ellipse at 5% 15%,#20507566,transparent 52%),
+ radial-gradient(ellipse at 85% 70%,#24536755,transparent 46%),#060d19
+}
+.watch-header,.watch-page .ft-section>.container{width:min(95%,1100px);margin-inline:auto}
+.watch-page .ft-section{padding-block:8px 36px}
+.watch-header{
+ display:flex;align-items:center;justify-content:space-between;gap:14px;
+ padding:14px 4px;font-size:clamp(.73rem,2vw,.87rem)
+}
+.watch-header a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;color:#e7d4b1}
+.watch-header .watch-brand{font:700 clamp(.95rem,3vw,1.2rem) 'Space Grotesk',sans-serif;color:#fff8ee;letter-spacing:-.04em}
+.watch-brand span{color:#efc28a;margin-right:8px}
+.watch-header a:hover{color:#a5eceb}
+.watch-header a:focus-visible{outline:2px solid #f8d8a6;outline-offset:3px}
+.watch-page button{cursor:pointer}

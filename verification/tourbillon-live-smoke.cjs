@@ -7,13 +7,7 @@ const assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 const out=path.join(__dirname,'home-world-results');
 const mime={'.html':'text/html','.css':'text/css','.mjs':'text/javascript','.webp':'image/webp','.woff':'font/woff','.mp4':'video/mp4'};
-const section=readFile(path.join(root,'index.html'),'utf8').then(html=>{
- const watch=html.match(/<section id="tourbillon"[\s\S]*?<\/section>/)[0];
- return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
- <title>Daedalus · Live WebGL review</title><link rel="stylesheet" href="/css/feje-tourbillon.css">
- <style>*{box-sizing:border-box}body{margin:0;background:#0e121b}.ft-section{padding-inline:16px}.container{margin:auto}</style>
- <body class="feje-world-home">${watch}<div aria-hidden="true" style="height:120vh"></div><script type="module" src="/js/feje-tourbillon.mjs"></script></body></html>`;
-});
+const section=readFile(path.join(root,'tourbillon.html'),'utf8');
 // Delay the renderer import so cold-start tests can check the loading state.
 let beforePreview;
 const server=createServer(async(req,res)=>{
@@ -76,6 +70,7 @@ async function verifyPreview(page){
  await stage.scrollIntoViewIfNeeded();
  await page.waitForFunction(()=>document.querySelector('[data-ft-stage]').hasAttribute('data-ft-painted')||
    !document.querySelector('[data-ft-fallback]').hidden,null,{timeout:45000});
+ if(await page.locator('[data-ft-exit]').isVisible()) await page.locator('[data-ft-exit]').click();
  assert.equal(await stage.locator('video').count(),0);
  const bounds=await stage.boundingBox();assert.ok(Math.abs(bounds.width/bounds.height-16/9)<.02);
  if(await stage.locator('.ft-model').isVisible()){
@@ -196,6 +191,8 @@ async function desktop(browser,url){
   const canvas=page.locator('.ft-model'),stage=page.locator('[data-ft-stage]');
   await stage.scrollIntoViewIfNeeded();
   await canvas.waitFor({timeout:45000});
+  await page.locator('[data-ft-live]').waitFor();
+  await page.locator('[data-ft-exit]').click();
   assert.equal(await page.locator('[data-ft-ratio]').first().isHidden(),true);
   assert.equal(await page.locator('[data-ft-pause]').count(),0);
   const previewMetrics=await page.evaluate(()=>({contextRequests:window.ftContextRequests,rendererResources:performance.getEntriesByType('resource').filter(e=>/feje-tourbillon-(renderer|model)\.mjs/.test(e.name)).length}));
@@ -282,6 +279,7 @@ async function mobile(browser,url){
   await page.goto(url);
   const stage=page.locator('[data-ft-stage]'),canvas=page.locator('.ft-model');
   await stage.scrollIntoViewIfNeeded();
+  await verifyPreview(page);
   await verifyPixelControl(page,'explore','mobile');
   await stage.screenshot({path:path.join(out,'daedalus-preview-mobile.png')});
   await enter(page);
@@ -343,7 +341,6 @@ async function crossEngine(url){
      await page.goto(url,{waitUntil:'domcontentloaded'});
      const stage=page.locator('[data-ft-stage]'),canvas=stage.locator('.ft-model');
      await stage.scrollIntoViewIfNeeded();
-     await page.getByRole('button',{name:'Explore in 3D'}).click();
      await page.waitForFunction(()=>document.querySelector('[data-ft-stage]').hasAttribute('data-ft-live')
       ||!document.querySelector('[data-ft-fallback]').hidden);
      const live=(await stage.getAttribute('data-ft-live'))!==null;

@@ -67,7 +67,7 @@ async function inspect(browser,profile,label,url,enhanced,record){
    assert.equal(sky.length,2);assert.ok(sky.every(s=>s.pointer==='none'&&s.canvases));
    assert.equal(await page.locator('#interactives-entry a.ix-cta').getAttribute('href'),'/interactives');
    assert.equal(await page.locator('#services .svc-cta').getAttribute('href'),'#contact');
-   assert.equal(await page.locator('#tourbillon [data-ft-ratio]').count(),4);
+   assert.equal(await page.locator('#tourbillon [data-ft-explore]').getAttribute('href'),'/tourbillon');
    assert.equal(await page.locator('[data-particle-portrait]').count(),1);
    assert.equal(await page.locator('[data-about-passengers]').count(),1);
    await page.setViewportSize({width:profile.viewport.width,height:Math.max(500,profile.viewport.height-140)});

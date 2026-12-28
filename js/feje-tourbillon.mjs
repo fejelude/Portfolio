@@ -1,18 +1,10 @@
+import {manilaParts,movementSeconds} from './feje-tourbillon-time.mjs';
 import {loading as reveal} from './reveal.mjs';
 import {mountAstrolabe,SKY_PERIOD} from './feje-tourbillon-astrolabe.mjs';
 
 export const ASPECTS=Object.freeze({normal:'4 / 3',landscape:'16 / 9',portrait:'3 / 4',square:'1 / 1'});
-const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Manila',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+export {manilaParts,movementSeconds};
 const storageKey='fejelude.tourbillon.aspect.v1';
-
-export function manilaParts(date){
- const pieces={};for(const part of fmt.formatToParts(date))if(['hour','minute','second'].includes(part.type))pieces[part.type]=Number(part.value);
- return {...pieces,millisecond:date.getUTCMilliseconds()};
-}
-// Every modeled shaft returns to its starting orientation after this span.
-export function movementSeconds({hour,minute,second,millisecond=0}){
- return (hour%12)*3600+minute*60+second+millisecond/1000;
-}
 
 export function mountTourbillon(root){
  if(!root)return ()=>{};
@@ -48,7 +40,7 @@ export function mountTourbillon(root){
  let visible=alwaysVisible,onStage=alwaysVisible,suspended=false,mode='preview';
  let observer,resizer,model,canvasEvents,selected='',clock=0,astroTimer=0,frame=0,clockParts,skySeconds=0,last=0,lastPaint=-Infinity,dirty=true;
  let epoch=0,painted=false,ratio='landscape',astroStart=performance.now();
- let shot='portrait',retire=0,failed=false,wantsControls=false;
+ let shot='portrait',retire=0,failed=false,wantsControls=true;
  const pointers=new Map();
  const live=()=>visible&&!document.hidden&&!suspended;
  const inView=()=>live()&&onStage;
@@ -130,12 +122,13 @@ export function mountTourbillon(root){
   canvas.replaceWith(replacement);canvas=replacement;
  }
  function showControls(){
+  const restoreFocus=document.activeElement===explore;
   mode='live';stage.dataset.ftMode=mode;
   setReady(true);fallback.hidden=true;
   status.textContent='Interactive mechanical watch ready';
   clearTimeout(astroTimer);
   setRatio(ratio);
-  exit.focus({preventScroll:true});
+  if(restoreFocus)exit.focus({preventScroll:true});
  }
  function returnToPreview(){
   wantsControls=false;mode='preview';stage.dataset.ftMode=mode;
@@ -146,7 +139,7 @@ export function mountTourbillon(root){
  }
  function fail(error){
   console.warn('Tourbillon renderer unavailable',error);
-  const restore=wantsControls||mode==='live';
+  const restore=mode==='live'||document.activeElement===explore;
   selected='';hotspots.forEach(b=>b.setAttribute('aria-pressed','false'));note.textContent=defaultNote;
   failed=true;wantsControls=false;mode='preview';stage.dataset.ftMode=mode;
   stage.dataset.aspect='landscape';
@@ -176,7 +169,7 @@ export function mountTourbillon(root){
    canvasEvents=new AbortController();installCanvasEvents();
    model=createWatchRenderer(canvas,{mobile});
    if(!model)throw Error('WebGL2 unavailable');
-   model.preview(true);resize();selectShot(shot);
+   model.preview(!wantsControls);resize();selectShot(shot);
    if('ResizeObserver' in window){resizer=new ResizeObserver(resize);resizer.observe(stage)}
    invalidate();
   }catch(error){

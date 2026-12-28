@@ -9,7 +9,8 @@ if(!baseline)throw Error('Pass a checkout of the base revision');
 const roots={before:path.resolve(baseline),after:path.resolve(__dirname,'..')};
 const output=path.join(__dirname,'daedalus-astral-results');
 const mime={'.css':'text/css','.mjs':'text/javascript','.webp':'image/webp','.woff':'font/woff'};
-const sections=Object.fromEntries(Object.entries(roots).map(([key,root])=>[key,readFile(path.join(root,'index.html'),'utf8').then(html=>
+const sections=Object.fromEntries(Object.entries(roots).map(([key,root])=>[key,readFile(path.join(root,'tourbillon.html'),'utf8')
+ .catch(error=>{if(error.code!=='ENOENT')throw error;return readFile(path.join(root,'index.html'),'utf8')}).then(html=>
  html.match(/<section id="tourbillon"[\s\S]*?<\/section>/)[0].replaceAll('src="/assets/','src="/'+key+'/assets/'))]));
 
 const server=createServer(async(req,res)=>{
@@ -53,6 +54,7 @@ async function capture(browser,url,revision,device){
   await page.goto(url+'/'+revision+'/card');
   const card=page.locator('.ft-card'),stage=card.locator('.ft-stage'),surface=card.locator('.ft-model');
   await surface.waitFor({timeout:45000});
+  if(await card.locator('[data-ft-explore]').isVisible())await card.locator('[data-ft-explore]').click();
   for(const name of mobile?['normal','portrait','square','landscape']:['normal','landscape']){
    await card.locator('[data-ft-ratio="'+name+'"]').click();
    await stage.scrollIntoViewIfNeeded();
