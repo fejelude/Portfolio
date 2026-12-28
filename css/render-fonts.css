@@ -1,0 +1,16 @@
+/* Latin variable subsets from @fontsource-variable 6.0.1. Each family
+   includes its original SIL Open Font License in /assets/fonts/. */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/assets/fonts/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("/assets/fonts/space-grotesk/files/space-grotesk-latin-wght-normal.woff2") format("woff2");
+}

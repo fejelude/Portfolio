@@ -32,7 +32,7 @@ export function traffic(){
         for(let j=-3;j<=3;j++){
           const u=(x+(axis?i:j))*12,v=(z+(axis?j:i))*12;
           for(const sign of [-1,1]){
-            temp.position.set(u+sign*(axis?1.99:1.72),2.27,v+sign*(axis?1.72:1.99));
+            temp.position.set(u+sign*(axis?2:1.8),2.27,v+sign*(axis?1.8:2));
             temp.rotation.set(0,0,0);temp.updateMatrix();
             lamps.setMatrixAt(m,temp.matrix);lamps.setColorAt(m++,color.setHex(led));
           }

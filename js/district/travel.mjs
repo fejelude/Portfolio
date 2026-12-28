@@ -84,7 +84,9 @@ export function atlas($,on,depart){
       walk.textContent='Walk '+selected[0]+' in Atlas';
       walk.href='/render/atlas/?city='+selected[0].toLowerCase();
     }else walk.removeAttribute('href');
-    $('route-info').textContent=REGIONS[selected[1]]+' · '+count(saved(selected))+' / 12 ◆ · '+(blocks?blocks.toLocaleString()+' blocks':'Here');
+    let best=0;
+    try{best=Number(localStorage.getItem('feje.trial.'+selected[0]));}catch{}
+    $('route-info').textContent=REGIONS[selected[1]]+' · '+count(saved(selected))+' / 12 ◆ · '+(blocks?blocks.toLocaleString()+' blocks':'Here')+(Number.isFinite(best)&&best>0?' · Best '+best.toFixed(1)+'s':'');
   }
   function choose(p){
     group=PLACES.filter(c=>!region.value||region.value===c[1]).sort((a,b)=>a[0].localeCompare(b[0]));

@@ -21,7 +21,11 @@ export function mountCityAtmosphere(root,win=root?.ownerDocument?.defaultView){
  let frame=0,last=0,time=0,paintAt=0,paused=false,suspended=false,visible=true,dirty=true,pointer={x:0,y:0},current={x:0,y:0},scroll=0,width=1,height=1,quality=112,average=16.7,resizeObserver,observer,paintCount=0;
  const allowed=()=>!signal.aborted&&motionAllowed({hidden:doc.hidden,paused,reduced:media.matches,suspended,visible});
  const on=(el,event,fn,opts)=>el?.addEventListener(event,fn,{...opts,signal});
- const updateScroll=()=>{scroll=clamp(win.scrollY/Math.max(1,doc.documentElement.scrollHeight-height),0,1);};
+ function updateScroll(){
+  scroll=clamp(win.scrollY/Math.max(1,doc.documentElement.scrollHeight-height),0,1);
+  // Mobile browsers can throttle animation frames during a touch scroll.
+  if(allowed()){updateLayers();dirty=true;}
+ }
  function resize(){width=Math.max(1,root.clientWidth);height=Math.max(1,root.clientHeight);updateScroll();if(ctx){const size=weatherSize(width,height);if(canvas.width!==size.w||canvas.height!==size.h){canvas.width=size.w;canvas.height=size.h;scene=street(size.w,size.h);}ctx.imageSmoothingEnabled=false;}dirty=true;}
  function updateLayers(still=false){for(const layer of layers){const p=parallaxTarget(still?{x:0,y:0}:current,still?0:scroll,Number(layer.dataset.cityDepth));layer.style.setProperty('--alley-x',p.x.toFixed(2)+'px');layer.style.setProperty('--alley-y',p.y.toFixed(2)+'px');}}
  function paint(t,staticOnly=false){
@@ -58,14 +62,17 @@ export function mountCityAtmosphere(root,win=root?.ownerDocument?.defaultView){
  }
  function tick(now){frame=0;if(!allowed())return;const dt=last?clamp((now-last)/1000,0,.1):0;last=now;time+=dt;if(dt>0)average=average*.96+dt*1000*.04;
   if(average>30)quality=56;else if(average<21)quality=width<600?76:112;
-  current.x=approach(current.x,pointer.x,dt);current.y=approach(current.y,pointer.y,dt);
-  updateLayers();
+  if(current.x!==pointer.x||current.y!==pointer.y){
+   current.x=approach(current.x,pointer.x,dt);current.y=approach(current.y,pointer.y,dt);
+   if(Math.hypot(current.x-pointer.x,current.y-pointer.y)<.001)current={...pointer};
+   updateLayers();
+  }
   if(dirty||now-paintAt>=32){paint(time);paintAt=now;dirty=false;}
   frame=win.requestAnimationFrame(tick);
  }
  function stop(){if(frame)win.cancelAnimationFrame(frame);frame=0;last=0;current={x:0,y:0};updateLayers(true);if(!doc.hidden)paint(time,true);}
  function sync(){body.toggleAttribute('data-city-still',!allowed());if(button){button.hidden=media.matches;button.setAttribute('aria-pressed',String(paused));const label=paused?'Resume city atmosphere':'Pause city atmosphere';button.title=label;button.setAttribute('aria-label',label);}
-  if(allowed()){if(!frame){last=0;frame=win.requestAnimationFrame(tick);}}else stop();
+  if(allowed()){if(!frame){updateScroll();last=0;frame=win.requestAnimationFrame(tick);}}else stop();
  }
  on(win,'pointermove',e=>{if(!allowed())return;if(e.pointerType==='mouse'&&fine.matches||e.pointerType==='touch')pointer=normalizePointer(e.clientX,e.clientY,width,height);},{passive:true});
  const reset=()=>{pointer={x:0,y:0};};

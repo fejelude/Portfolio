@@ -1,5 +1,4 @@
-/* Render directory only. All architecture is pre-painted in six original SVGs.
-   A responsive picture selects one composition per depth, no engine or external art. */
+/* The procedural street covers the original layered fallback once its canvas is ready. */
 body.render-collection{background:#0b202a;color:#f7f2e8;position:relative;isolation:isolate}
 .render-alley{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 50% 54%,#28505a,#101e29 63%,#080f14);contain:strict}
 .alley-layer{display:block;position:absolute;inset:-3%;pointer-events:none;transform:translate3d(var(--alley-x,0px),var(--alley-y,0px),0);will-change:transform}

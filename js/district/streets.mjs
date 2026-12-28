@@ -1,6 +1,6 @@
 import * as T from '../vendor/three-r160.1.mjs';
 import {batch,random} from './mesh.mjs';
-import {district} from './routes.mjs';
+import {district,BOUNDS} from './routes.mjs';
 
 const SWATCHES={
  JPN:[0xff5c99,0x5ceeff,0xab84ff,0xffad77],
@@ -158,7 +158,7 @@ function chunk(cx,cz,atlas,facades,ocean,rotor){
  }
  for(let i=0;i<4;i++){
    const x=cx*24+(i%2)*12+6,z=cz*24+(i>>1)*12+6;
-   if(Math.abs(x)<12&&Math.abs(z)<12)continue;
+   const plaza=Math.abs(x)<12&&Math.abs(z)<12;
    const {place,urban,code,sea,old,palms,snow,desert,central}=district(x,z);
    const colors=SWATCHES[code]||SWATCHES.CHN,accent=pick(colors);
    const rx=x-place[2],rz=z-place[3];
@@ -172,11 +172,25 @@ function chunk(cx,cz,atlas,facades,ocean,rotor){
        B(X,.023,Z+j*.49+2*s,.59,.016,.26,0xbfa8e1);
      }
    }
+   if(plaza)continue;
+   // Each outward-facing lane ends at a lit rail just past the front bumper.
+   for(const side of [-1,1]){
+     const edgeX=x-6===BOUNDS[side<0?0:1],edgeZ=z-6===BOUNDS[side<0?2:3];
+     if(!edgeX&&!edgeZ)continue;
+     for(const axis of [0,1]){
+       if(axis?!edgeZ:!edgeX)continue;
+       const X=x-6+(axis?0:1.65*side),Z=z-6+(axis?1.65*side:0);
+       B(X,.66,Z,axis?4:.15,.44,axis ? .15 : 4,dark);
+       for(const k of [-1.68,1.68])B(X+axis*k,.55,Z+(1-axis)*k,.14,1.1,.14,steel);
+       for(let k=-1.6;k<=1.61;k+=.8)B(X+axis*k,.66,Z+(1-axis)*k,axis ? .45 : .17,.28,axis ? .17 : .45,amber,1.5);
+     }
+   }
    if(!sea){
      const p=x-3.7,q=z-3.7;
      C(p,2.62,q,.07,5.24,steel);
      B(p,5,q,1,.1,.11,steel);
-     for(const k of [-.35,.35]){
+     const nextStreet=!district(x,z+12).sea&&!(Math.abs(x)<12&&Math.abs(z+12)<12);
+     if(nextStreet)for(const k of [-.35,.35]){
        L(p+k,5,q,p+k,4.55,q+6,.028,dark);
        L(p+k,4.55,q+6,p+k,5,q+12,.028,dark);
      }
@@ -272,6 +286,18 @@ function chunk(cx,cz,atlas,facades,ocean,rotor){
      panel(x+dx*3.41,low?2.21:2.94,z+dz*3.41,low?2.05:3.1,low?.94:1.46,index,a);
      for(let j=-2;j<=2;j++){
        B(x+dx*3.177+dz*j,1.28,z+dz*3.177+dx*j,.061,1.77,.061,dark);
+     }
+     // Give the glass some depth with a recessed door and lit display shelves.
+     const front=(side,y,d,w,h,color,lit=0)=>{
+       B(x+dx*d+dz*side,y,z+dz*d+dx*side,dx ? .05 : w,h,dz ? .05 : w,color,lit);
+     };
+     front(.5,1.19,3.18,.88,1.95,dark);
+     front(.5,1.38,3.21,.69,1.18,0x453456);
+     front(.75,1.12,3.24,.06,.45,light);
+     for(const k of [-1.5,1.5]){
+       front(k,.83,3.18,.9,.53,steel);
+       front(k,1.12,3.21,.9,.05,light,1.18);
+       front(k,1.64,3.2,.92,.08,accent,1.2);
      }
      if((a+i)%2===0)for(const sign of [-1,1]){
        const X=x+dx*3.46+dz*sign*2.53,Z=z+dz*3.46+dx*sign*2.53;

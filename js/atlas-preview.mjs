@@ -54,6 +54,7 @@ buttons.forEach((b,i)=>b.onclick=()=>{
  box.parentNode.querySelector('a').href='/render/atlas/?city='+b.textContent.toLowerCase();
  paint();
 });
+canvas.onpointerleave=()=>{lean=0};
 canvas.onpointermove=e=>{if(!motion.matches)lean=6*(e.offsetX/canvas.clientWidth-.5)};
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(box);
 motion.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);
