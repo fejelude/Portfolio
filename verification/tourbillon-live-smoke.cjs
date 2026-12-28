@@ -1,6 +1,6 @@
 const {chromium,firefox,webkit,devices}=require('playwright');
 const {createServer}=require('node:http');
-const {readFile,mkdir,access}=require('node:fs/promises');
+const {readFile,mkdir}=require('node:fs/promises');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 
@@ -14,13 +14,12 @@ const section=readFile(path.join(root,'index.html'),'utf8').then(html=>{
  <style>*{box-sizing:border-box}body{margin:0;background:#0e121b}.ft-section{padding-inline:16px}.container{margin:auto}</style>
  <body class="feje-world-home">${watch}<div aria-hidden="true" style="height:120vh"></div><script type="module" src="/js/feje-tourbillon.mjs"></script></body></html>`;
 });
-// Hold the actual HTTP response, including WebKit native media range requests
-// that bypass Playwright routing. Profiles use this loopback server in sequence.
+// Delay the renderer import so cold-start tests can check the loading state.
 let beforePreview;
 const server=createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,'http://localhost');
-  if(url.pathname==='/assets/tourbillon/daedalus-preview.mp4')await beforePreview?.();
+  if(url.pathname==='/js/feje-tourbillon-renderer.mjs')await beforePreview?.();
   if(url.pathname==='/'){res.writeHead(200,{'Content-Type':'text/html'});res.end(await section);return}
   const file=path.resolve(root,'.'+url.pathname);
   if(!file.startsWith(root+path.sep))throw Error('path');
@@ -72,36 +71,21 @@ async function enter(page){
  await stage.locator('.ft-model').waitFor({timeout:45000});
  await page.waitForFunction(()=>document.querySelector('[data-ft-stage]').hasAttribute('data-ft-live'));
 }
-async function verifyPreviewMedia(page){
- const stage=page.locator('[data-ft-stage]'),video=page.locator('[data-ft-video]');
+async function verifyPreview(page){
+ const stage=page.locator('[data-ft-stage]');
  await stage.scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>document.querySelector('[data-ft-stage]').hasAttribute('data-ft-painted')||
+   !document.querySelector('[data-ft-fallback]').hidden,null,{timeout:45000});
+ assert.equal(await stage.locator('video').count(),0);
  const bounds=await stage.boundingBox();assert.ok(Math.abs(bounds.width/bounds.height-16/9)<.02);
- assert.equal(await video.evaluate(v=>v.controls),false);
- assert.equal(await page.locator('[data-ft-pause]').count(),0);
- const exists=await access(path.join(root,'assets/tourbillon/daedalus-preview.mp4')).then(()=>true,()=>false);
- if(!exists){
-  console.warn('Missing source MP4: cinematic playback and loop verification blocked');
-  return;
- }
- await page.waitForFunction(()=>{const v=document.querySelector('[data-ft-video]');return !v.paused&&v.currentTime>0});
- const media=await video.evaluate(v=>({duration:v.duration,muted:v.muted,loop:v.loop,inline:v.playsInline,width:v.videoWidth,height:v.videoHeight}));
- assert.ok(Math.abs(media.duration-8)<.2&&media.muted&&media.loop&&media.inline&&Math.abs(media.width/media.height-16/9)<.02);
- await video.evaluate(v=>v.currentTime=v.duration-.3);
- await page.waitForFunction(()=>document.querySelector('[data-ft-video]').currentTime<2);
- await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
- await page.waitForFunction(()=>document.querySelector('[data-ft-video]').paused);
- await stage.scrollIntoViewIfNeeded();
- await page.waitForFunction(()=>!document.querySelector('[data-ft-video]').paused);
- await page.emulateMedia({reducedMotion:'reduce'});
- await page.waitForFunction(()=>document.querySelector('[data-ft-video]').paused);
- await page.emulateMedia({reducedMotion:'no-preference'});
- // Layout above the watch can change when reduced motion toggles.
- await stage.scrollIntoViewIfNeeded();
- await page.waitForFunction(()=>!document.querySelector('[data-ft-video]').paused);
- console.log('Daedalus cinematic media',JSON.stringify(media));
+ if(await stage.locator('.ft-model').isVisible()){
+  for(const name of ['globe','gears','balance','portrait']){
+   const button=page.locator('[data-ft-shot="'+name+'"]');
+   await button.click();assert.equal(await button.getAttribute('aria-pressed'),'true');
+  }
+  assert.equal(await stage.getAttribute('data-ft-mode'),'preview');
+ }else await page.locator('.ft-watch-poster').evaluate(image=>image.decode());
 }
-// Cold-cache browser contexts with a deliberately held MP4 response. This is
-// test-only network latency: production has no delay before the first frame.
 async function coldPreview(url,{onlyChromium=false}={}){
  const profiles=[
   ['desktop-chromium',chromium,{viewport:{width:1280,height:900}}],
@@ -113,69 +97,28 @@ async function coldPreview(url,{onlyChromium=false}={}){
   ]:[])
  ];
  for(const [name,engine,profile] of profiles){
-  const browser=await engine.launch({headless:true});
-  let unblock,requested=false;
-  const blocked=new Promise(resolve=>unblock=resolve);
+  const browser=await engine.launch(engine===chromium?{args:['--enable-unsafe-swiftshader']}:{});
+  let release;
+  const blocked=new Promise(resolve=>release=resolve);
+  beforePreview=()=>blocked;
   try{
-   const context=await browser.newContext({...profile});
-   const page=await context.newPage();const errors=[];
-   page.on('pageerror',e=>errors.push(e.message));
-   beforePreview=()=>{requested=true;return blocked;};
+   const page=await browser.newPage({...profile,reducedMotion:'reduce'});
    await page.goto(url,{waitUntil:'domcontentloaded'});
-   const stage=page.locator('[data-ft-stage]'),poster=page.locator('.ft-watch-poster');
+   const stage=page.locator('[data-ft-stage]');
    await stage.scrollIntoViewIfNeeded();
-   await page.waitForFunction(()=>{const p=document.querySelector('.ft-watch-poster');return p.complete&&p.naturalWidth===960&&p.naturalHeight===540;});
-   await page.waitForFunction(()=>!document.querySelector('[data-ft-explore]').hidden);
-   const geometry=()=>stage.evaluate(s=>{
-    const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};
-    const p=s.querySelector('.ft-watch-poster'),v=s.querySelector('video'),b=s.querySelector('[data-ft-explore]');
-    return {stage:rect(s),poster:rect(p),video:rect(v),button:rect(b),posterFit:getComputedStyle(p).objectFit,videoFit:getComputedStyle(v).objectFit,revealed:s.hasAttribute('data-ft-video-playing'),ready:v.readyState,intrinsic:[v.videoWidth,v.videoHeight]};
-   });
-   const initial=await geometry();
-   assert.ok(Math.abs(initial.stage.w/initial.stage.h-16/9)<.02);
-   assert.deepEqual(initial.poster,initial.video);
-   assert.equal(initial.posterFit,'cover');assert.equal(initial.videoFit,'cover');
-   assert.equal(initial.revealed,false);assert.ok(initial.ready<2);
-   // On WebKit document.fonts.ready can depend on the page load event,
-   // which the held movie prevents. Check the only web font explicitly.
-   if(engine===webkit)await page.evaluate(async()=>{
-    const fonts=await document.fonts.load('24px "Pinyon Signature"');
-    if(!fonts.length||fonts.some(font=>font.status!=='loaded'))throw Error('Signature unavailable');
-   });
-   const prior=process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY;
-   try{
-    if(engine===webkit)process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY='1';
-    await stage.screenshot({path:path.join(out,'daedalus-cold-'+name+'-poster.png')});
-   }finally{
-    if(prior===undefined)delete process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY;
-    else process.env.PW_TEST_SCREENSHOT_NO_FONTS_READY=prior;
-   }
-   // Give the request time to reach the test gate; hold at least 750ms.
-   await page.waitForTimeout(750);
-   const held=await geometry();assert.equal(held.revealed,false);
-   assert.deepEqual(held.stage,initial.stage);assert.deepEqual(held.button,initial.button);
-   const codec=await page.locator('video').evaluate(v=>v.canPlayType('video/mp4; codecs="avc1.42E01E"'));
-   unblock();
-   if(codec){
-    await page.waitForFunction(()=>document.querySelector('[data-ft-stage]').hasAttribute('data-ft-video-playing'),{},{timeout:45000});
-    const ready=await geometry();
-    assert.ok(ready.ready>=2&&ready.intrinsic[0]>0&&ready.intrinsic[1]>0);
-    assert.ok(Math.abs(ready.intrinsic[0]/ready.intrinsic[1]-16/9)<.01);
-    assert.deepEqual(ready.stage,initial.stage);assert.deepEqual(ready.poster,ready.video);assert.deepEqual(ready.button,initial.button);
-    await stage.screenshot({path:path.join(out,'daedalus-cold-'+name+'-video.png')});
-    console.log('Daedalus cold preview',name,JSON.stringify({requested,stage:ready.stage,intrinsic:ready.intrinsic,button:ready.button}));
-   }else{
-    assert.equal((await geometry()).revealed,false);
-    console.warn('Daedalus cold preview',name,'H.264 unavailable in this engine; landscape fallback verified');
-   }
-   await page.emulateMedia({reducedMotion:'reduce'});
-   await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches&&document.querySelector('[data-ft-video]').paused&&!document.querySelector('[data-ft-stage]').hasAttribute('data-ft-video-playing'),null,{polling:100});
-   assert.deepEqual((await geometry()).stage,initial.stage);
-   assert.deepEqual(errors,[]);
-   await context.close();
-  }finally{beforePreview=null;unblock();await browser.close();}
+   await page.locator('[data-ft-mode=loading] .fj-loading').waitFor();
+   const initial=await stage.boundingBox();
+   assert.equal(await page.locator('.ft-model').isHidden(),true);
+   assert.equal(await page.locator('[data-ft-explore]').isDisabled(),true);
+   release();
+   await verifyPreview(page);
+   const settled=await stage.boundingBox();
+   assert.equal(initial.width,settled.width);assert.equal(initial.height,settled.height);
+   await stage.screenshot({path:path.join(out,'daedalus-cold-'+name+'.png')});
+  }finally{beforePreview=null;release();await browser.close()}
  }
 }
+
 async function recordSky(browser,url){
  const viewport={width:920,height:900};
  const context=await browser.newContext({viewport,deviceScaleFactor:.8,timezoneId:'America/Los_Angeles',
@@ -187,7 +130,7 @@ async function recordSky(browser,url){
   const stage=page.locator('[data-ft-stage]'),canvas=page.locator('.ft-model');
   const astro=page.locator('.ft-astrolabe');
   await stage.scrollIntoViewIfNeeded();
-  await verifyPreviewMedia(page);
+  await verifyPreview(page);
   await verifyPixelControl(page,'explore','desktop');
   await stage.screenshot({path:path.join(out,'daedalus-preview-desktop.png')});
   await enter(page);
@@ -252,11 +195,12 @@ async function desktop(browser,url){
   assert.equal(await insignia.evaluate(el=>getComputedStyle(el).userSelect),'none');
   const canvas=page.locator('.ft-model'),stage=page.locator('[data-ft-stage]');
   await stage.scrollIntoViewIfNeeded();
-  assert.equal(await canvas.isHidden(),true);
+  await canvas.waitFor({timeout:45000});
   assert.equal(await page.locator('[data-ft-ratio]').first().isHidden(),true);
   assert.equal(await page.locator('[data-ft-pause]').count(),0);
   const previewMetrics=await page.evaluate(()=>({contextRequests:window.ftContextRequests,rendererResources:performance.getEntriesByType('resource').filter(e=>/feje-tourbillon-(renderer|model)\.mjs/.test(e.name)).length}));
-  assert.deepEqual(previewMetrics,{contextRequests:0,rendererResources:0});
+  assert.equal(previewMetrics.contextRequests,1);
+  assert.equal(previewMetrics.rendererResources,2);
   console.log('Daedalus preview workload',JSON.stringify(previewMetrics));
   await enter(page);
   assert.ok(await canvas.evaluate(c=>!!c.getContext('webgl2')));
@@ -315,12 +259,12 @@ async function desktop(browser,url){
   await loss.dispose();
   for(let i=0;i<3;i++){
    await enter(page);
-   const retired=await canvas.elementHandle();
+   const shared=await canvas.elementHandle();
    await page.getByRole('button',{name:'Exit 3D'}).click();
-   assert.equal(await canvas.isHidden(),true);
+   assert.equal(await canvas.isVisible(),true);
    assert.equal(await stage.getAttribute('data-aspect'),'landscape');
-   assert.equal(await retired.evaluate(c=>c.isConnected),false);
-   await retired.dispose();
+   assert.equal(await shared.evaluate(c=>c.isConnected),true);
+   await shared.dispose();
   }
   await stage.screenshot({path:path.join(out,'daedalus-preview-return.png')});
   assert.deepEqual(errors,[]);

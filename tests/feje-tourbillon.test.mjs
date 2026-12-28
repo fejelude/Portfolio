@@ -356,7 +356,7 @@ test('graphics presets and persisted selection have been removed from the watch'
  assert.doesNotMatch(css,/ft-quality/);
  assert.doesNotMatch(app,/quality\.v1|setQuality|caseVisible/);
  assert.doesNotMatch(render,/setQuality|setCase/);
- assert.match(render,/Math\.min\(ceiling,watchPixelRatio\(params\(\)\)\)\*scale/);
+ assert.match(render,/Math\.min\(ceiling,watchPixelRatio\(params\(\)\),preview\?1\.35:Infinity\)\*scale/);
  assert.match(render,/const ceiling=software\?.*:Infinity/);
  assert.match(sky,/economy:\{value:0\}/);
  assert.match(render,/observatory\.setPixelRatio/);
@@ -395,14 +395,15 @@ test('gemstone layouts respect glazing and fixed ring bounds',()=>{
  }
 });
 
-test('cinematic preview has no video or movement controls and gates WebGL behind Explore',()=>{
+test('preview and inspection share one live watch, with four camera presets',()=>{
  const html=read('index.html'),app=read('js/feje-tourbillon.mjs'),renderer=read('js/feje-tourbillon-renderer.mjs');
- const video=html.match(/<video class="ft-preview-video"[^>]*>/)?.[0];
- assert.ok(video);for(const attr of ['muted','loop','playsinline','preload="none"'])assert.ok(video.includes(attr));
- assert.doesNotMatch(video,/\scontrols(?:\s|=|>)/);
- assert.doesNotMatch(html,/data-ft-pause/);
- assert.match(app,/on\(explore,'click',start\)/);
- assert.match(app,/if\(mode!=='preview'\|\|signal\.aborted\)return/);
+ assert.doesNotMatch(html,/data-ft-video|daedalus-preview\.mp4|data-ft-pause/);
+ assert.equal((html.match(/class="ft-model"/g)||[]).length,1);
+ for(const key of ['portrait','globe','gears','balance']){
+  assert.ok(html.includes('data-ft-shot="'+key+'"'));
+  assert.ok(renderer.includes(key+':{target:'));
+ }
+ assert.match(app,/if\(inView\(\)&&!model&&!failed\)start\(\)/);
  assert.match(app,/mode==='loading'&&painted/);
  assert.match(app,/canvas\.replaceWith\(replacement\)/);
  assert.match(renderer,/renderer\.forceContextLoss\(\)/);
@@ -421,24 +422,19 @@ test('Daedalus mode controls share a rounded bezel without changing the mode hoo
  assert.match(css,/min-height:44px/);assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
-test('cinematic first paint and Exit placement stay independent of video metadata and the WebGL scene',()=>{
+test('watch preview waits for a complete frame and keeps Exit below the model',()=>{
  const html=read('index.html'),css=read('css/feje-tourbillon.css'),app=read('js/feje-tourbillon.mjs');
  const poster=html.match(/<img class="ft-watch-poster"[^>]*>/)?.[0];
- const video=html.match(/<video class="ft-preview-video"[^>]*>/)?.[0];
- assert.ok(poster&&video);
- assert.match(poster,/width="960" height="540" loading="eager"/);
- assert.match(video,/poster="\/assets\/tourbillon\/daedalus-cinematic-poster\.webp"/);
- assert.match(video,/width="1280" height="720"/);
+ assert.match(poster,/width="960" height="540" loading="lazy"/);
  assert.match(html,/data-ft-stage data-aspect="landscape" data-ft-mode="preview"/);
  const viewport=html.slice(html.indexOf('<div class="ft-stage"'),html.indexOf('<div class="ft-footer"'));
  assert.doesNotMatch(viewport,/data-ft-exit/);
  const footer=html.slice(html.indexOf('<div class="ft-footer"'),html.indexOf('<p data-ft-fallback'));
  assert.match(footer,/<div class="ft-view-controls"[\s\S]*?<div class="ft-mode-actions">[\s\S]*?data-ft-exit[\s\S]*?<p id="ft-detail"/);
  assert.match(css,/\.ft-watch-poster\{object-fit:cover;object-position:center/);
- assert.match(css,/\.ft-preview-video\{[^}]*object-fit:cover;object-position:center/);
  assert.match(css,/\.ft-pixel-exit\{position:relative/);
- assert.match(app,/video\.requestVideoFrameCallback\(present\)/);
- assert.match(app,/video\.readyState>=2/);
+ assert.match(app,/if\(!model\.canDraw\(\)\)/);
+ assert.match(app,/canvas\.hidden=!painted/);
 });
 
 test('the dial paints both day and night without interrupting watch startup',()=>{

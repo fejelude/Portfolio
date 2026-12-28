@@ -8,6 +8,8 @@ on:
       - render.html
       - css/render-gateway.css
       - js/render-gateway.mjs
+      - js/night-line.mjs
+      - js/harbour.mjs
       - js/home-atmosphere.mjs
       - assets/render/**
       - tests/render-gateway.test.mjs

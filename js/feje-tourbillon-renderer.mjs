@@ -6,6 +6,9 @@ import {watchPixelRatio} from './feje-tourbillon-quality.mjs';
 
 const fit=(n,min,max)=>Math.min(max,Math.max(min,n));
 const views={
+ portrait:{target:[0,.31,0],azimuth:1.84,elevation:.79,distance:9.62},
+ globe:{target:SATELLITES.earth,azimuth:-2.8,elevation:.36,distance:2.84,tracking:true,relative:true},
+ balance:{target:SATELLITES.regulator,azimuth:-.26,elevation:.47,distance:2.96,tracking:true,relative:true},
  exploded:{target:[0,.35,0],azimuth:1.18,elevation:.26,distance:12.4},
  crown:{target:[2.67,0,0],azimuth:1.22,elevation:.46,distance:1.49},
  winding:{target:[.93,-.54,.42],azimuth:1.13,elevation:-1.31,distance:3.1},
@@ -13,7 +16,7 @@ const views={
  carrier:{target:[0,.62,0],azimuth:.78,elevation:1.23,distance:6.50},
  tourbillon:{target:[-1.41,1.10,.22],azimuth:.11,elevation:.68,distance:3.20,tracking:true},
  escapement:{target:[-1.37,1.14,.22],azimuth:.28,elevation:1.18,distance:2.67,tracking:true},
- gears:{target:[-.48,.57,.52],azimuth:-1.08,elevation:.88,distance:3.82,tracking:true,relative:true},
+ gears:{target:[-.14,.63,.08],azimuth:.13,elevation:1.29,distance:3.02,tracking:true,relative:true},
  dial:{target:[SATELLITES.dial[0],.965,SATELLITES.dial[2]],azimuth:-2.78,elevation:.15,distance:1.80,tracking:true},
  orbit:{target:[.57,1.32,-.8],azimuth:.82,elevation:.62,distance:5.85,tracking:true},
  case:{target:[.26,.29,.82],azimuth:1.37,elevation:.16,distance:7.15},
@@ -28,12 +31,12 @@ export function overviewFraming(aspect){
 
 function roomEnvironment(renderer){
  const room=new T.Scene();
- room.background=new T.Color(0x424855);
+ room.background=new T.Color(0x1c2330);
  const panel=new T.PlaneGeometry(1,1);
  const sources=[
-  [[-3,6,4],[5.8,2.8],0xffded0,3.6],
+  [[-3,6,4],[4.2,1.6],0xffd899,4.9],
   [[4,2,2],[1.5,4.6],0xd6e8ff,2.7],
-  [[-1,5,-4],[4.8,3.0],0xdce7ff,3.2],
+  [[-1,5,-4],[4.3,1.2],0xdce7ff,3.5],
   [[0,.4,7],[4.1,2],0xffe7c9,1.7],
   [[-6,1,-.5],[.8,3.9],0xf1fff9,2.0],
   [[2,5,6],[.38,5.5],0xffffff,4.3],
@@ -72,7 +75,7 @@ export function createWatchRenderer(canvas,{mobile=false}={}){
  if(!context)return null;
  const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias});
  renderer.toneMapping=T.ACESFilmicToneMapping;
- renderer.toneMappingExposure=1.21;
+ renderer.toneMappingExposure=1.03;
  renderer.setClearColor(0x000000,0);
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(38,1,.10,110);
  let reflection,pendingFrame;
@@ -94,8 +97,10 @@ export function createWatchRenderer(canvas,{mobile=false}={}){
  rebuildReflections();
 
  const {overview}=views;
- let spread=0,rotation=0;
+ let spread=0,rotation=0,preview=false,tilt=0,lift=0;
  const rim=new T.DirectionalLight(0xffcd87,.82);scene.add(rim);
+ const key=new T.SpotLight(0xffdeb0,68,16,.5,.94,2);
+ scene.add(key);
  let overviewPose=overviewFraming(4/3);
  const target=new T.Vector3(...overviewPose.target),desiredTarget=target.clone();
  const current={...overviewPose},goal={...overviewPose};
@@ -113,7 +118,7 @@ export function createWatchRenderer(canvas,{mobile=false}={}){
  const stats={frames:0,triangles:0,drawCalls:0,pixelRatio,economy};
  function applyResolution(){
   const ceiling=software?Math.min(1,Math.sqrt(360000/Math.max(1,width*height))):Infinity;
-  pixelRatio=Math.min(ceiling,watchPixelRatio(params()))*scale;
+  pixelRatio=Math.min(ceiling,watchPixelRatio(params()),preview?1.35:Infinity)*scale;
   stats.pixelRatio=pixelRatio;
   bufferDirty=true;
   observatory.setPixelRatio(pixelRatio);
@@ -144,19 +149,26 @@ export function createWatchRenderer(canvas,{mobile=false}={}){
   Object.assign(goal,pose,{azimuth:current.azimuth+Math.atan2(Math.sin(turn),Math.cos(turn))});
  }
  function settleCamera(delta,immediate){
-  const weight=immediate?1:1-Math.exp(-Math.max(.005,delta)*7.5);
+  const weight=immediate?1:1-Math.exp(-Math.max(.005,delta)*(preview?4.25:7.5));
   target.lerp(desiredTarget,weight);
   let moving=target.distanceToSquared(desiredTarget)>.000001;
   for(const key of ['azimuth','elevation','distance']){
    current[key]+=(goal[key]-current[key])*weight;
    moving ||= Math.abs(goal[key]-current[key])>.001;
   }
-  const e=current.elevation,a=current.azimuth+(activeView.relative?watch.carrier.rotation.y:0),d=current.distance;
+  const e=fit(current.elevation+lift,-1.44,1.5),a=current.azimuth+tilt+(activeView.relative?watch.carrier.rotation.y:0),d=current.distance;
   camera.position.set(target.x+d*Math.cos(e)*Math.sin(a),target.y+d*Math.sin(e),target.z+d*Math.cos(e)*Math.cos(a));
   camera.lookAt(target);
   return moving;
  }
  return {
+  preview(value){
+   if(preview===value)return;
+   preview=value;
+   samples=cost=slowFrames=headroom=0;
+   if(!preview)scale=1;
+   applyResolution();
+  },
   wind(by){rotation+=by;},
   resize,focus,stats,rebuildReflections,
   canDraw(){
@@ -170,7 +182,7 @@ export function createWatchRenderer(canvas,{mobile=false}={}){
    goal.elevation=fit(goal.elevation+dy,-1.40,1.49);
   },
   zoom(factor){goal.distance=fit(goal.distance*factor,focusDetail?.74:1.65,21)},
-  draw(seconds,delta,immediate=false,skySeconds=seconds,paintInterval=delta,hour=12){
+  draw(seconds,delta,immediate=false,skySeconds=seconds,paintInterval=delta,hour=12,look={x:0,y:0}){
    const start=performance.now();
    if(bufferDirty&&width>0&&height>0){
     // Resize and draw in one task so a compositor never receives a cleared
@@ -185,7 +197,11 @@ export function createWatchRenderer(canvas,{mobile=false}={}){
    const sun=Math.max(0,Math.cos((hour-12)*Math.PI/12));
    rim.intensity=.45+.56*sun;rim.position.set(5*Math.cos(skySeconds*.09),3,5*Math.sin(skySeconds*.09));
    if(activeView.tracking)desiredTarget.set(...activeView.target).applyAxisAngle(yAxis,watch.carrier.rotation.y);
-   observatory.update(skySeconds,{economy,focus:focusDetail,sun,hour});
+   observatory.update(skySeconds,{economy,focus:focusDetail&&activeView!==views.portrait,sun,hour});
+   const sway=preview&&!immediate,weight=immediate?1:1-Math.exp(-delta*5);
+   key.position.set(-2.8+2.4*Math.sin(skySeconds*Math.PI/10),5.7,2.3);
+   tilt+=((sway ? .28*look.x+.09*Math.sin(skySeconds*Math.PI/10):0)-tilt)*weight;
+   lift+=((sway ? -.15*look.y+.034*Math.cos(skySeconds*Math.PI/10):0)-lift)*weight;
    const settling=settleCamera(delta,immediate)||Math.abs(goalSpread-spread)>.001;
    renderer.render(scene,camera);
    if(pendingFrame)context.deleteSync(pendingFrame);

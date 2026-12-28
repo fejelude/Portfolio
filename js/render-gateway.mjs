@@ -1,6 +1,5 @@
 import {loading} from './reveal.mjs';
-// Poster-first cinematic playback follows Daedalus's decoded-frame handoff.
-// One observer, no continuous JS animation scheduler or graphics engine.
+// Directory cards keep their own media lifecycle. The homepage is a live scene.
 export function renderMotionAllowed({visible,hidden,suspended,reduced,paused}){
  return visible&&!hidden&&!suspended&&!reduced&&!paused;
 }
@@ -12,6 +11,9 @@ export function mountRenderGateway(root,win=root?.ownerDocument?.defaultView){
  const life=new win.AbortController(),{signal}=life;
  let visible=!win.IntersectionObserver,onStage=!win.IntersectionObserver,suspended=false,paused=false;
  let waiting;
+ if(stage?.querySelector?.('.night-line'))import('./night-line.mjs').then(({mountLine})=>{
+  if(!signal.aborted)mountLine(stage,signal);
+ }).catch(()=>{if(!signal.aborted)loading(stage).fail()});
  let wanted=false,requested=false,failed=false,attempt=0,frame=null,observer=null,rect=null,lastPointer=-Infinity;
  const on=(el,type,fn,opts)=>el?.addEventListener(type,fn,{...opts,signal});
  const active=()=>!signal.aborted&&renderMotionAllowed({visible,hidden:doc.hidden,suspended,reduced:reduced.matches,paused});

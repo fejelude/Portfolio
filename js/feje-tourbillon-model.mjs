@@ -7,7 +7,7 @@ import {coastlines} from './feje-tourbillon-coastlines.mjs';
 import {JEWEL_LAYOUT,ringSites,moonPositions,facetGeometry,gemstone,setBrilliants,setBaguettes,finishing} from './feje-tourbillon-joaillerie.mjs';
 const mat = (color,metalness,roughness,extra={}) =>
  new T.MeshStandardMaterial({color,metalness,roughness,...extra});
-const gold=mat(0xd9a085,.94,.19);
+const gold=mat(0xe4a072,.94,.19);
 const edge=mat(0xf7d3af,.96,.105);
 const brush=finishing(mat(0xb77d68,.91,.29),'brushing');
 const striped=mat(0xc0a291,.86,.36);
@@ -25,7 +25,7 @@ striped.onBeforeCompile=shader=>{
 const steel=finishing(mat(0xc7d3e0,.94,.20),'brushing');
 const dark=mat(0x253344,.72,.37);
 const blue=mat(0x0b315b,.48,.24);
-const enamel=finishing(new T.MeshPhysicalMaterial({color:0x092952,metalness:.40,roughness:.25,clearcoat:.87,clearcoatRoughness:.12}),'aventurine');
+const enamel=finishing(new T.MeshPhysicalMaterial({color:0x071f42,metalness:.46,roughness:.32,clearcoat:.48,clearcoatRoughness:.22}),'aventurine');
 const engineTurned=finishing(new T.MeshPhysicalMaterial({color:0x123f70,metalness:.56,roughness:.27,clearcoat:.75,clearcoatRoughness:.13}),'guilloche');
 const blued=mat(0x345979,.91,.19);
 const ruby=gemstone(0xa50e3d,1.76);
@@ -716,7 +716,7 @@ export function buildWatch(scene){
  rosette(back);
  const dialPlate=group(root,"Star plate");
  plate(dialPlate);
- softOcclusion(dialPlate,0,0,2.04,.38);
+ softOcclusion(dialPlate,0,0,2.04,.57);
  const carrier=group(root,'Four-arm orbital carrier');
  cylinder(root,'Fixed seat of the orbital bearing',0,.16,0,.50,.145,steel,48);
  ring(root,'Chamfered bearing race',0,.22,0,.465,.065,.058,edge,48);

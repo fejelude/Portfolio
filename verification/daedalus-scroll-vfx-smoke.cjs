@@ -110,7 +110,7 @@ async function verify(browser, url, engine, mobile, capture) {
     await page.waitForFunction(upper=>document.querySelector('.daedalus-scroll-sky').children[2].height === upper,upper);
 
     if (capture) {
-      assert.equal(await page.locator('.ft-model').isHidden(),true);
+      await page.waitForFunction(()=>document.querySelector('[data-ft-stage]').hasAttribute('data-ft-painted')||!document.querySelector('[data-ft-fallback]').hidden,null,{timeout:45000});
       const type = mobile ? 'phone' : 'desktop';
       const shots = phase => page.screenshot({path:path.join(output,type+'-'+phase+'.png'),scale:'css'});
       await shots('celestial');

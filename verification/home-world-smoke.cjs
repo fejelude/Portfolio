@@ -42,10 +42,10 @@ const server=createServer(async(req,res)=>{
         if(mode!=='no-js'){
           await page.waitForFunction(()=>/^\d{2}:\d{2}:\d{2}$/.test(document.querySelector('#ft-time')?.textContent||''));
           await tourbStage.scrollIntoViewIfNeeded();
-          await page.waitForFunction(()=>document.querySelector('.ft-watch-poster').naturalWidth===960);
+          await page.waitForFunction(()=>document.querySelector('[data-ft-stage]').hasAttribute('data-ft-painted')||!document.querySelector('[data-ft-fallback]').hidden,null,{timeout:90000});
           const canvas=watch.locator('.ft-model');
           const supports3D=mode!=='no-webgl'&&await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'));
-          assert.equal(await canvas.isHidden(),true);
+          assert.equal(await canvas.isVisible(),supports3D);
           await watch.getByRole('button',{name:'Explore in 3D'}).click();
           if(supports3D){
             await canvas.waitFor({timeout:90000});
@@ -84,7 +84,7 @@ const server=createServer(async(req,res)=>{
             assert.equal(await watch.locator('[data-ft-pause]').count(),0);
             await watch.getByRole('button',{name:'Exit 3D'}).click();
             await tourbStage.scrollIntoViewIfNeeded();
-            assert.equal(await canvas.isHidden(),true);
+            assert.equal(await canvas.isVisible(),true);
             assert.equal(await tourbStage.getAttribute('data-aspect'),'landscape');
             const previous=await watch.locator('#ft-time').textContent();
             await page.waitForFunction(last=>document.querySelector('#ft-time').textContent!==last,previous,{timeout:5000});

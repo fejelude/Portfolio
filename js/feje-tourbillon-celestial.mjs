@@ -72,8 +72,17 @@ void main(){
  vec3 turquoise=vec3(.015,.174,.168)*(lace*.74+veins*.82);
  vec3 veil=vec3(.009,.029,.055)*fine*ridge;
  vec3 color=ink+cobalt*(.55+.58*ash)+turquoise+veil;
- color*=.76+.24*ash;
- color+=daylight*(vec3(.014,.05,.085)+ash*vec3(.028,.038,.05));
+ color*=.32+.28*ash;
+ color+=daylight*(vec3(.008,.018,.048)+ash*vec3(.013,.024,.04));
+ // Point glints in sky coordinates keep their positions while the lens moves.
+ vec2 cell=vec2(atan(d.z,d.x),asin(clamp(d.y,-1.,1.)))*32.;
+ vec2 id=floor(cell);
+ float sparkle=fract(sin(dot(id,vec2(21.17,65.12)))*14256.23);
+ vec2 delta=fract(cell)-(.14+.72*vec2(sparkle,fract(sparkle*18.)));
+ float size=clamp(fwidth(cell.y)*1.42,.042,.09);
+ float core=1.-smoothstep(0.,size,length(delta));
+ float halo=exp(-length(delta)*20.);
+ color+=vec3(.91,.76,.5)*step(.79,sparkle)*(.78*core+.17*halo)*(.85+.15*flow.x);
  gl_FragColor=vec4(color,1.);
  #include <colorspace_fragment>
 }`;
@@ -148,7 +157,7 @@ function starLayers(root){
 }
 
 function meridian(scene){
- const root=new T.Group();root.position.y=-1.52;scene.add(root);
+ const root=new T.Group();root.position.y=-.95;scene.add(root);
  const points=[];
  for(const radius of [4.04,4.12,4.27]){
   for(let i=0;i<160;i++){
@@ -164,7 +173,33 @@ function meridian(scene){
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
  const lines=new T.LineSegments(geo,new T.LineBasicMaterial({color:0x7dc5c7,transparent:true,opacity:.31,depthWrite:false}));
  lines.name='Astral meridian and minute inlays';root.add(lines);
- return root;
+ // A sidereal-style graduated outer ring, with a 24 hour Manila indicator.
+ const graduation=[];
+ function tick(angle,inner,outer,skew=0){
+  graduation.push(inner*Math.sin(angle),0,-inner*Math.cos(angle),
+   outer*Math.sin(angle+skew),0,-outer*Math.cos(angle+skew));
+ }
+ for(let i=0;i<288;i++){
+  const a=TAU*i/288;
+  tick(a,4.52,i%12?i%3?4.58:4.64:4.78);
+  tick(a,4.49,4.49,TAU/288);tick(a,5.06,5.06,TAU/288);
+  if(i%12===0){
+   for(const sign of [-1,1]){
+    tick(a,4.72,4.84,sign*.019);tick(a,4.98,4.84,sign*.019);
+   }
+  }
+ }
+ const cuts=new T.BufferGeometry();
+ cuts.setAttribute('position',new T.Float32BufferAttribute(graduation,3));
+ const brass=new T.LineSegments(cuts,new T.LineBasicMaterial({color:0xffcd84,transparent:true,opacity:.64,depthWrite:false}));
+ root.add(brass);
+ const marker=new T.Group();
+ const jewel=new T.Mesh(new T.SphereGeometry(.068,16,12),new T.MeshBasicMaterial({color:0xffecc3}));
+ jewel.position.z=-4.33;marker.add(jewel);
+ const bezel=new T.Mesh(new T.TorusGeometry(.126,.014,8,36),new T.MeshBasicMaterial({color:0xffb64e}));
+ bezel.position.z=-4.33;bezel.rotation.x=Math.PI/2;marker.add(bezel);
+ root.add(marker);
+ return {root,marker,lines};
 }
 export function buildCelestialObservatory(scene){
  const skyGroup=new T.Group();skyGroup.name='Aqua nebula and reference constellations';scene.add(skyGroup);
@@ -185,8 +220,9 @@ export function buildCelestialObservatory(scene){
    uniforms.flow.value.set(Math.cos(angle),Math.sin(angle));
    stars.phase.value=angle;
    skyGroup.rotation.y=hour*Math.PI/12+.011*Math.sin(angle);
-   engraving.visible=!focus;
-   engraving.rotation.y=.027*Math.sin(angle);
+   engraving.root.visible=!focus;
+   engraving.lines.rotation.y=.027*Math.sin(angle);
+   engraving.marker.rotation.y=-hour*TAU/24;
   }
  };
 }
