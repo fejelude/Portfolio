@@ -38,7 +38,7 @@ const server=createServer(async(req,res)=>{
      assert.equal(await pointer.getAttribute('aria-hidden'),'true');
      assert.equal(await pointer.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
      assert.equal(await pointer.locator('.iw-cursor-drift').evaluate(el=>getComputedStyle(el).animationName),'iw-hero-cursor-fly');
-     assert.ok(await pointer.evaluate(el=>{const a=el.getBoundingClientRect(),nav=document.querySelector('.iw-nav').getBoundingClientRect();return a.width>50&&a.right<=innerWidth+1&&a.top>=nav.bottom-15}));
+     assert.ok(await pointer.evaluate(el=>{const a=el.getBoundingClientRect(),nav=document.querySelector('.iw-nav').getBoundingClientRect();return a.width===(innerWidth<=760?36:54)&&a.right<=innerWidth+1&&a.top>=nav.bottom-15}));
      await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>document.body.hasAttribute('data-motion-paused'));assert.equal(await pointer.locator('.iw-cursor-drift').evaluate(el=>getComputedStyle(el).animationName),'none');await page.emulateMedia({reducedMotion:'no-preference'});await page.waitForFunction(()=>!document.body.hasAttribute('data-motion-paused'));
      const dragon=page.locator('[data-iw-dragon]');await dragon.scrollIntoViewIfNeeded();await page.waitForFunction(()=>document.querySelector('[data-iw-dragon]').hasAttribute('data-visible'));
      const sprite=dragon.locator('canvas');

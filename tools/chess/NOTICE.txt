@@ -1,0 +1,30 @@
+ChessAssist web edition · Feje
+GPL-3.0-or-later. See LICENSE.txt and licenses/ in this directory.
+
+Source, modifications and reproducible build
+https://github.com/fejelude/Portfolio/tree/main/tools-src
+Derived from https://github.com/fejelude/ChessAssist/tree/09eb59d7c5a140eacd4ccbf2007f8177f8d5fc41
+The web edition keeps the board, position editor, validation, workspace, practice
+strengths, review and worker protocol. The site UI replaces the extension shell.
+Use Node 22 or later, then npm ci and npm run build in tools-src.
+
+Stockfish.js 19.0.2 · Nathan Rugg, Chess.com and the Stockfish contributors
+GPLv3. The single-threaded lite JS loader and WebAssembly binary are the
+unchanged stockfish-19-lite-single files from the locked npm release.
+Corresponding source and build scripts
+https://github.com/nmrugg/stockfish.js/tree/v19.0.2
+https://github.com/nmrugg/stockfish.js/archive/refs/tags/v19.0.2.tar.gz
+Matching network
+https://github.com/official-stockfish/networks/raw/master/nn-61e7af4bb97d.nnue
+Place the network in src and follow that release's Emscripten setup.
+Use node build.js --single-threaded --lite -f to rebuild.
+
+Unmodified Cburnett pieces by Cburnett, GPLv3 or later
+https://github.com/lichess-org/lila/tree/master/public/piece/cburnett
+https://commons.wikimedia.org/wiki/File:Chess_nlt45.svg
+
+React, React DOM, scheduler, chess.js and Lucide licenses are in licenses/.
+The media and archive tools separately use Mediabunny and zip.js.
+https://github.com/Vanilagy/mediabunny/tree/v1.66.8
+https://github.com/gildas-lormeau/zip.js
+Exact package integrity hashes are in tools-src/package-lock.json.

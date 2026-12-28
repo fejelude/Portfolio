@@ -23,7 +23,7 @@ async function check(browser,profile,label,url,after,expected){
  await context.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
  try{
   await page.goto(url,{waitUntil:'domcontentloaded'});
-  const group=page.locator('.profile-action-cluster'),links=group.locator('a');
+  const group=page.locator('.profile-action-cluster'),links=group.locator('a.pixel-shortcut');
   await group.scrollIntoViewIfNeeded();await page.waitForTimeout(650);
   const hrefs=await links.evaluateAll(els=>els.map(e=>[e.getAttribute('href'),e.getAttribute('target'),e.getAttribute('aria-label')]));
   assert.equal(await links.count(),3);
