@@ -1,0 +1,50 @@
+.feje-world-home #tourbillon .ft-showcase{
+ aspect-ratio:1280/660;max-width:100%;background:#040f22;
+ border-color:#a2845c;box-shadow:0 6px 25px #03071188
+}
+#tourbillon .ft-sky-watch{
+ position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;
+ cursor:pointer;image-rendering:auto
+}
+#tourbillon .ft-home-actions{
+ display:flex;gap:clamp(9px,2vw,22px);align-items:center;justify-content:space-between;
+ margin-top:clamp(14px,2.2vw,22px)
+}
+#tourbillon .ft-home-rule{flex:1;height:1px;background:linear-gradient(90deg,#cd996c22,#cfa87c,#cd996c22)}
+.ft-home-rule::after{
+ display:block;content:"";width:7px;height:7px;transform:translateY(-50%) rotate(45deg);
+ border:1px solid #d7ac76;background:#192738;margin:auto
+}
+#tourbillon .ft-home-actions :is(a,button){
+ box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+ min-height:48px;gap:9px;padding:10px clamp(12px,2vw,23px);
+ font:600 clamp(.83rem,1.5vw,.94rem)/1.4 Inter,system-ui,sans-serif;
+ text-decoration:none;cursor:pointer;letter-spacing:-.015em;
+ border-radius:10px;border:1px solid #987951;color:#ffdeb0;
+ background:linear-gradient(165deg,#19314a,#0c1828);
+ box-shadow:0 3px 0 #040914,inset 0 1px #fcf9e626
+}
+#tourbillon .ft-home-actions a[data-ft-explore]{
+ color:#161625;border-color:#ffe8be;
+ background:linear-gradient(116deg,#dfac72,#ffe4b3 36%,#fff6d8 50%,#f3c588 68%,#f7deb5) 10% 50% / 175% 100%;
+ box-shadow:0 3px 0 #855631,inset 0 1px #fffae6,0 4px 18px #eeb35d22
+}
+#tourbillon .ft-home-actions svg{flex:none;width:20px;height:20px}
+#tourbillon .ft-home-actions :focus-visible{outline:2px solid #9de9f1;outline-offset:4px}
+#tourbillon .ft-home-actions [hidden],#tourbillon .ft-sky-watch[hidden]{display:none}
+#tourbillon .ft-home-actions :is(a,button):hover{filter:brightness(1.08);background-position:95% 50%}
+@media(prefers-reduced-motion:no-preference){
+ #tourbillon .ft-home-actions :is(a,button,svg){transition:transform .32s,filter .3s,background-position .65s}
+ #tourbillon .ft-home-actions a:hover svg{transform:translate(2px,-2px)}
+ #tourbillon .ft-home-actions button:hover svg{transform:rotate(55deg)}
+ #tourbillon .ft-home-actions :is(a,button):active{transform:translateY(2px);transition-duration:.08s}
+}
+@media(max-width:680px){
+ .feje-world-home #tourbillon .ft-showcase{aspect-ratio:1.25}
+ #tourbillon .ft-home-rule{display:none}
+ #tourbillon .ft-home-actions :is(a,button){flex:auto;font-size:clamp(.74rem,3.1vw,.86rem);gap:5px;padding:8px 5px}
+ #tourbillon .ft-home-actions svg{width:17px;height:17px}
+}
+@media(max-width:365px){
+ #tourbillon .ft-home-actions{display:grid;grid-template-columns:1fr}
+}

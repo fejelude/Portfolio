@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {gearTrain,handAngles,moonPhase} from '../js/feje-tourbillon-dial.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {ASPECTS,manilaParts,movementSeconds} from '../js/feje-tourbillon.mjs';
@@ -241,13 +242,14 @@ test('the original home placement and four ratios are preserved',()=>{
  const html=read('index.html'),css=read('css/feje-tourbillon.css');
  assert.ok(html.indexOf('id="interactives-entry"')<html.indexOf('id="tourbillon"'));
  assert.ok(html.indexOf('id="tourbillon"')<html.indexOf('id="sofra-project"'));
- for(const id of Object.keys(ASPECTS))assert.ok(html.includes('data-ft-ratio="'+id+'"'));
+ const viewer=read('tourbillon.html');
+ for(const id of Object.keys(ASPECTS))assert.ok(viewer.includes('data-ft-ratio="'+id+'"'));
  for(const id of ['landscape','portrait','square'])assert.ok(css.includes('data-aspect='+id));
  assert.match(html,/ΔΑΙΔΑΛΟΣ/);
 });
 
 test('the watch uses live WebGL geometry and keeps a static compatibility poster',()=>{
- const html=read('index.html'),app=read('js/feje-tourbillon.mjs'),renderer=read('js/feje-tourbillon-renderer.mjs');
+ const html=read('tourbillon.html'),app=read('js/feje-tourbillon.mjs'),renderer=read('js/feje-tourbillon-renderer.mjs');
  assert.match(html,/<img class="ft-watch-poster"[^>]*daedalus-cinematic-poster\.webp/);
  assert.match(html,/<canvas class="ft-model"[^>]*hidden/);
  assert.match(app,/import\('\.\/feje-tourbillon-renderer\.mjs'\)/);
@@ -322,7 +324,7 @@ test('the observatory is pillar-free while its real watch and cosmic platform su
 });
 
 test('premium Daedalus card stays local, accessible and pauses its ambient animation',()=>{
- const html=read('index.html'),css=read('css/feje-tourbillon.css'),app=read('js/feje-tourbillon.mjs');
+ const html=read('index.html'),css=read('css/feje-tourbillon.css'),app=read('js/feje-tourbillon-showcase.mjs');
  const card=html.slice(html.indexOf('id="tourbillon"'),html.indexOf('id="tourbillon"')+5200);
  assert.match(html,/family=Cormorant\+Garamond/);
  assert.match(html,/family=Cinzel/);
@@ -336,8 +338,8 @@ test('premium Daedalus card stays local, accessible and pauses its ambient anima
  assert.match(css,/@keyframes ft-atelier-streak/);
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.match(css,/#tourbillon\[data-ft-card-motion\]/);
- assert.match(app,/root\.toggleAttribute\('data-ft-card-motion',live\(\)&&!reduceMotion\)/);
- assert.match(app,/timeZone:'Asia\/Manila'/);
+ assert.match(app,/root\.toggleAttribute\('data-ft-card-motion',active\)/);
+ assert.match(read('js/feje-tourbillon-time.mjs'),/timeZone:'Asia\/Manila'/);
 });
 
 test('the Tourbillon starts at the former high fidelity on desktop and mobile, with hardware limits',()=>{
@@ -351,7 +353,7 @@ test('the Tourbillon starts at the former high fidelity on desktop and mobile, w
 });
 
 test('graphics presets and persisted selection have been removed from the watch',()=>{
- const html=read('index.html'),app=read('js/feje-tourbillon.mjs'),render=read('js/feje-tourbillon-renderer.mjs'),sky=read('js/feje-tourbillon-celestial.mjs'),css=read('css/feje-tourbillon.css');
+ const html=read('tourbillon.html'),app=read('js/feje-tourbillon.mjs'),render=read('js/feje-tourbillon-renderer.mjs'),sky=read('js/feje-tourbillon-celestial.mjs'),css=read('css/feje-tourbillon.css');
  assert.doesNotMatch(html,/data-ft-quality|Graphics presets|data-ft-case/);
  assert.doesNotMatch(css,/ft-quality/);
  assert.doesNotMatch(app,/quality\.v1|setQuality|caseVisible/);
@@ -396,7 +398,7 @@ test('gemstone layouts respect glazing and fixed ring bounds',()=>{
 });
 
 test('preview and inspection share one live watch, with four camera presets',()=>{
- const html=read('index.html'),app=read('js/feje-tourbillon.mjs'),renderer=read('js/feje-tourbillon-renderer.mjs');
+ const html=read('tourbillon.html'),app=read('js/feje-tourbillon.mjs'),renderer=read('js/feje-tourbillon-renderer.mjs');
  assert.doesNotMatch(html,/data-ft-video|daedalus-preview\.mp4|data-ft-pause/);
  assert.equal((html.match(/class="ft-model"/g)||[]).length,1);
  for(const key of ['portrait','globe','gears','balance']){
@@ -410,7 +412,7 @@ test('preview and inspection share one live watch, with four camera presets',()=
 });
 
 test('Daedalus mode controls share a rounded bezel without changing the mode hooks',()=>{
- const html=read('index.html'),css=read('css/feje-tourbillon.css');
+ const html=read('tourbillon.html'),css=read('css/feje-tourbillon.css');
  for(const [mode,name] of [['explore','Explore in 3D'],['exit','Exit 3D']]){
   const button=html.match(new RegExp('<button[^>]*data-ft-'+mode+'[^>]*>[\\s\\S]*?<\\/button>'))?.[0];
   assert.ok(button);assert.ok(button.includes('aria-label="'+name+'"'));
@@ -423,7 +425,7 @@ test('Daedalus mode controls share a rounded bezel without changing the mode hoo
 });
 
 test('watch preview waits for a complete frame and keeps Exit below the model',()=>{
- const html=read('index.html'),css=read('css/feje-tourbillon.css'),app=read('js/feje-tourbillon.mjs');
+ const html=read('tourbillon.html'),css=read('css/feje-tourbillon.css'),app=read('js/feje-tourbillon.mjs');
  const poster=html.match(/<img class="ft-watch-poster"[^>]*>/)?.[0];
  assert.match(poster,/width="960" height="540" loading="lazy"/);
  assert.match(html,/data-ft-stage data-aspect="landscape" data-ft-mode="preview"/);
@@ -448,4 +450,38 @@ test('the dial paints both day and night without interrupting watch startup',()=
  const day=arcs;assert.ok(day>6);
  paint({hour:22,minute:15,second:0},12);
  assert.equal(caption.textContent,'Manila night');assert.equal(arcs,day*2);
+});
+
+test('the homepage dial keeps the 3D watch and its fallback assets behind a real link',()=>{
+ const home=read('index.html');
+ const scripts=['showcase','dial','time','astrolabe'].map(name=>read('js/feje-tourbillon-'+name+'.mjs')).join('\n');
+ assert.match(home,/<a href="\/tourbillon" data-ft-explore>Explore Tourbillon/);
+ assert.match(home,/data-wind/);
+ assert.match(home,/class="ft-sky-watch"/);
+ assert.doesNotMatch(home,/ft-watch-poster|data-ft-shot=|class="ft-model"|feje-tourbillon\.mjs|daedalus-cinematic-poster/);
+ assert.doesNotMatch(scripts,/feje-tourbillon-(renderer|model|celestial)|three-r|webgl2|daedalus-cinematic-poster/);
+ assert.match(read('tourbillon.html'),/href="\/#tourbillon"/);
+});
+
+test('dial hands keep Manila time across noon and midnight independently of winding',()=>{
+ const t=movementSeconds(manilaParts(new Date('2026-12-28T19:15:30.500Z')));
+ const [hour,minute,second]=handAngles(t);
+ close(hour/TAU,(3+15/60+30.5/3600)/12);
+ close(minute/TAU,(15+30.5/60)/60);
+ close(second/TAU,30.5/60);
+ assert.deepEqual(handAngles(43200),handAngles(0));
+ close(moonPhase(Date.UTC(2000,0,6,18,14)),0);
+ close(moonPhase(Date.UTC(2000,0,6,18,14)+29.53058885*43200000),.5);
+});
+
+test('both visible pinions meet the driver half a tooth out of phase through winding',()=>{
+ for(const turn of [0,.05,.83,1.08,56.12]){
+  const [wheel,...pinions]=gearTrain(turn);
+  for(const p of pinions){
+   const bearing=Math.atan2(p.y-wheel.y,p.x);
+   const mesh=(bearing-wheel.angle)*wheel.teeth+(bearing+Math.PI-p.angle)*p.teeth;
+   close(Math.cos(mesh),-1);
+   close(Math.hypot(p.x,p.y-wheel.y),1.375*(wheel.teeth+p.teeth));
+  }
+ }
 });

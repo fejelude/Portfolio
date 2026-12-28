@@ -96,8 +96,7 @@ async function verify(browser, url, engine, mobile, capture) {
     await position('top',.115);
     await waitAlpha(202,206);
     await settle();
-    const liveWatch=await page.locator('[data-ft-stage]').getAttribute('data-ft-mode')==='live';
-    assert.equal(liveWatch,false,'the watch stays in preview until requested');
+    assert.equal(await page.locator('#tourbillon .ft-model').count(),0,'3D viewer stays on the dedicated page');
     const paused = await digest();
     await page.waitForTimeout(300);
     assert.equal(await digest(),paused,'reduced-motion frame must stay still');
@@ -110,7 +109,7 @@ async function verify(browser, url, engine, mobile, capture) {
     await page.waitForFunction(upper=>document.querySelector('.daedalus-scroll-sky').children[2].height === upper,upper);
 
     if (capture) {
-      await page.waitForFunction(()=>document.querySelector('[data-ft-stage]').hasAttribute('data-ft-painted')||!document.querySelector('[data-ft-fallback]').hidden,null,{timeout:45000});
+      await page.waitForFunction(()=>document.querySelector('[data-ft-stage]').hasAttribute('data-ft-painted'),null,{timeout:45000});
       const type = mobile ? 'phone' : 'desktop';
       const shots = phase => page.screenshot({path:path.join(output,type+'-'+phase+'.png'),scale:'css'});
       await shots('celestial');

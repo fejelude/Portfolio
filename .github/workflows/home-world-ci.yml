@@ -25,6 +25,9 @@ on:
       - js/sofra-sakura-vfx.mjs
       - tests/sofra-sakura-vfx.test.mjs
       - verification/sofra-sakura-vfx-smoke.cjs
+      - tourbillon.html
+      - css/tourbillon-page.css
+      - css/tourbillon-showcase.css
       - css/feje-tourbillon.css
       - css/feje-tourbillon-scroll-vfx.css
       - js/feje-tourbillon*.mjs
@@ -61,7 +64,7 @@ jobs:
         run: node scripts/sync-site-updated.cjs --check
       - run: node --check js/hero-pixels.mjs && node --check js/sofra-feature.mjs && node --check js/home-collectibles.mjs && node --check js/home-world.mjs && node --check js/home-world-renderer.mjs && node --test tests/home-world.test.mjs
       - run: node --check js/interactives-entry.mjs && node --test tests/interactives.test.cjs
-      - run: node --check js/feje-tourbillon.mjs && node --check js/feje-tourbillon-renderer.mjs && node --test tests/feje-tourbillon.test.mjs
+      - run: node --check js/feje-tourbillon-showcase.mjs && node --check js/feje-tourbillon.mjs && node --check js/feje-tourbillon-renderer.mjs && node --test tests/feje-tourbillon.test.mjs
       - run: node --check js/feje-tourbillon-scroll-vfx.mjs && node --test tests/feje-tourbillon-scroll-vfx.test.mjs
       - run: node --check js/hero-terminal.mjs && node --test tests/hero-terminal.test.mjs
       - run: node --check js/roblox-creations.mjs && node --test tests/roblox-creations.test.cjs

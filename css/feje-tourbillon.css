@@ -38,7 +38,7 @@
 @keyframes ft-maker-glint{0%,15%,65%,100%{opacity:.25}24%,36%{opacity:1}}
 @media(max-width:390px){.feje-world-home .ft-kicker>.ft-maker-seal{flex-basis:28px;width:28px;height:28px}.feje-world-home .ft-maker-seal-art{width:28px;height:28px}}
 
-.feje-world-home .ft-title-block h2{
+.feje-world-home .ft-title-block :is(h1,h2){
  margin:0 0 8px;font:600 clamp(1.86rem,4vw,3.68rem)/1.04 Georgia,serif;
  letter-spacing:-.043em;color:#fff1dd;text-wrap:balance
 }
@@ -170,7 +170,7 @@
  opacity:.36;overflow:visible;
 }
 .feje-world-home .ft-zodiac-orbit{transform-origin:448px 64px}
-.feje-world-home .ft-title-block h2{
+.feje-world-home .ft-title-block :is(h1,h2){
  font-family:'Cormorant Garamond',Georgia,serif;
  font-size:clamp(2rem,4.45vw,4.25rem);font-weight:700;
  line-height:1.02;letter-spacing:-.025em;
@@ -264,11 +264,11 @@
 }
 @media(max-width:760px){
  .feje-world-home .ft-card-zodiac{top:12px;right:-18%;width:90%;opacity:.22}
- .feje-world-home .ft-title-block h2{font-size:clamp(1.98rem,6.9vw,3rem);line-height:.99}
+ .feje-world-home .ft-title-block :is(h1,h2){font-size:clamp(1.98rem,6.9vw,3rem);line-height:.99}
  .feje-world-home .ft-kicker{letter-spacing:.045em}
 }
 @media(max-width:360px){
- .feje-world-home .ft-title-block h2{font-size:1.87rem}
+ .feje-world-home .ft-title-block :is(h1,h2){font-size:1.87rem}
  .feje-world-home .ft-card-zodiac{opacity:.15}
 }
 
@@ -286,7 +286,7 @@
 }
 .feje-world-home #tourbillon .ft-card::before{border-color:#bfaa8064}
 .feje-world-home #tourbillon .ft-top{padding:5px 4px 19px;gap:16px 24px;border-color:#b5a68a44}
-.feje-world-home #tourbillon .ft-title-block h2{
+.feje-world-home #tourbillon .ft-title-block :is(h1,h2){
  color:var(--ft-porcelain);
  font:400 clamp(2.9rem,6.8vw,5.25rem)/1.13 "Pinyon Signature","Cormorant Garamond",Georgia,serif;
  letter-spacing:0;text-shadow:0 2px 19px #96a8c321;text-wrap:initial;
@@ -313,7 +313,7 @@
 .feje-world-home #tourbillon :is(.ft-aspect,.ft-hotspot):focus-visible{outline-color:#a3f4f1}
 .feje-world-home #tourbillon .ft-footer{align-items:start;gap:8px 14px}
 @media(max-width:760px){
- .feje-world-home #tourbillon .ft-title-block h2{font-size:clamp(2.50rem,9.7vw,4.35rem)}
+ .feje-world-home #tourbillon .ft-title-block :is(h1,h2){font-size:clamp(2.50rem,9.7vw,4.35rem)}
  .feje-world-home #tourbillon .ft-almanac{grid-template-columns:minmax(0,1fr) auto}
  .feje-world-home #tourbillon .ft-astrolabe{margin-inline:0;justify-self:end}
  .feje-world-home #tourbillon .ft-inspect{grid-template-columns:repeat(2,minmax(0,1fr))}

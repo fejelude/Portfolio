@@ -36,63 +36,31 @@ const server=createServer(async(req,res)=>{
         assert.equal(await page.locator('h1').count(),1);
         const watch=page.locator('#tourbillon');
         assert.equal(await watch.count(),1);
-        assert.equal(await watch.locator('[data-ft-ratio]').count(),4);
+        assert.equal(await watch.locator('[data-ft-explore]').getAttribute('href'),'/tourbillon');
+        assert.equal(await watch.locator('.ft-model,.ft-watch-poster').count(),0);
         await watch.scrollIntoViewIfNeeded();
         const tourbStage=watch.locator('[data-ft-stage]');
         if(mode!=='no-js'){
           await page.waitForFunction(()=>/^\d{2}:\d{2}:\d{2}$/.test(document.querySelector('#ft-time')?.textContent||''));
           await tourbStage.scrollIntoViewIfNeeded();
-          await page.waitForFunction(()=>document.querySelector('[data-ft-stage]').hasAttribute('data-ft-painted')||!document.querySelector('[data-ft-fallback]').hidden,null,{timeout:90000});
-          const canvas=watch.locator('.ft-model');
-          const supports3D=mode!=='no-webgl'&&await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'));
-          assert.equal(await canvas.isVisible(),supports3D);
-          await watch.getByRole('button',{name:'Explore in 3D'}).click();
-          if(supports3D){
-            await canvas.waitFor({timeout:90000});
-            if(mode==='desktop'||mode==='mobile'){
-              await page.screenshot({path:path.join(out,'tourbillon-'+name+'-'+mode+'.png'),timeout:90000});
-            }
-          }else{
-            await watch.locator('[data-ft-fallback]').waitFor({timeout:20000});
-            assert.equal(await canvas.isHidden(),true);
+          await watch.locator('[data-ft-painted]').waitFor();
+          await watch.locator('[data-wind]').click();
+          assert.equal(await watch.locator('.ft-sky-watch').isVisible(),true);
+          if(mode==='desktop'||mode==='mobile'){
+            await page.screenshot({path:path.join(out,'tourbillon-'+name+'-'+mode+'.png'),timeout:90000});
           }
+          const assets=await page.evaluate(()=>performance.getEntriesByType('resource').map(item=>new URL(item.name).pathname));
+          assert.deepEqual(assets.filter(file=>/feje-tourbillon(?:-renderer|-model|-mechanism|-celestial)?\.mjs|daedalus-cinematic-poster/.test(file)),[]);
           const live=await watch.locator('#ft-time').textContent();
           const local=await page.evaluate(()=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Manila',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date()));
           const secs=t=>t.split(':').map(Number).reduce((s,n,i)=>s+n*[3600,60,1][i],0);
           assert.ok(Math.min(Math.abs(secs(live)-secs(local)),86400-Math.abs(secs(live)-secs(local)))<=2,'clock does not match Manila');
-          if(supports3D)for(const [aspect,ratio] of [['landscape',16/9],['portrait',3/4],['square',1],['normal',4/3]]){
-            await watch.locator('[data-ft-ratio="'+aspect+'"]').click();
-            const box=await tourbStage.boundingBox();
-            assert.ok(Math.abs(box.width/box.height-ratio)<.02,'bad ratio: '+aspect);
-            assert.equal(await watch.locator('[data-ft-ratio="'+aspect+'"]').getAttribute('aria-pressed'),'true');
-            const layout=await page.evaluate(()=>{
-              const width=document.documentElement.scrollWidth;
-              return {width,viewport:innerWidth,outliers:width<=innerWidth+1?[]:[...document.body.querySelectorAll('*')]
-                .filter(el=>el.getBoundingClientRect().right>innerWidth+1)
-                .slice(0,8).map(el=>({tag:el.localName,id:el.id,class:el.getAttribute('class')}))};
-            });
-            assert.ok(layout.width<=layout.viewport+1,JSON.stringify({browser:name,mode,aspect,...layout}));
-            if(supports3D){
-              const view=await canvas.boundingBox();
-              assert.ok(Math.abs(view.width/view.height-ratio)<.02,'camera surface does not follow the frame');
-            }
-          }
-          if(supports3D){
-            await watch.locator('[data-ft-inspect="tourbillon"]').click();
-            assert.match(await watch.locator('#ft-detail').textContent(),/one turn per minute/);
-            if(mode==='reduced')assert.equal(await tourbStage.getAttribute('data-running'),null);
-            assert.equal(await watch.locator('[data-ft-pause]').count(),0);
-            await watch.getByRole('button',{name:'Exit 3D'}).click();
-            await tourbStage.scrollIntoViewIfNeeded();
-            assert.equal(await canvas.isVisible(),true);
-            assert.equal(await tourbStage.getAttribute('data-aspect'),'landscape');
-            const previous=await watch.locator('#ft-time').textContent();
-            await page.waitForFunction(last=>document.querySelector('#ft-time').textContent!==last,previous,{timeout:5000});
-          }
+          if(mode==='reduced')assert.equal(await tourbStage.getAttribute('data-running'),null);
+          assert.equal(await watch.locator('[data-ft-pause]').count(),0);
+          await page.waitForFunction(last=>document.querySelector('#ft-time').textContent!==last,live,{timeout:5000});
         }else{
-          assert.equal(await watch.locator('.ft-watch-poster').count(),1);
-          await watch.locator('.ft-watch-poster').scrollIntoViewIfNeeded();
-          assert.equal(await watch.locator('.ft-watch-poster').evaluate(img=>img.complete&&img.naturalWidth===960),true);
+          assert.equal(await watch.locator('[data-wind]').isHidden(),true);
+          assert.equal(await watch.locator('[data-ft-explore]').isVisible(),true);
           assert.equal(await watch.locator('#ft-time').textContent(),'--:--:--');
         }
 

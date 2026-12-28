@@ -14,7 +14,7 @@ const server = createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':'text/html'}).end('<!doctype html><style>body{margin:0;background:#0b1420}canvas{display:block}</style><canvas></canvas>');
    return;
   }
-  const file = path.resolve(root,'.'+(pathname==='/'?'/index.html':decodeURIComponent(pathname)));
+  const file = path.resolve(root,'.'+(pathname==='/'?'/tourbillon.html':decodeURIComponent(pathname)));
   if(!file.startsWith(root+path.sep))throw Error('path');
   const bytes=await readFile(file);
   res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'}).end(bytes);
@@ -70,22 +70,15 @@ async function inspect(browser,url,mobile){
   assert.equal(await dial.getAttribute('aria-pressed'),'true');
   assert.equal(await gear.getAttribute('aria-pressed'),'false');
   const clock=watch.locator('#ft-time');
-  const pause=watch.locator('[data-ft-pause]');
-  // The standard smoke test covers pointer activation. Here exercise the same
-  // DOM control without scroll/compositor hit-testing on software WebGL.
-  const toggleMovement=()=>pause.evaluate(button=>{
-   if(button.disabled)throw Error('Pause control is unavailable');
-   button.click();
-  });
-  await toggleMovement();
-  assert.equal(await pause.getAttribute('aria-pressed'),'true');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>!document.querySelector('[data-ft-stage]').hasAttribute('data-running'));
   const first=await clock.getAttribute('datetime');
   await page.waitForFunction(first=>document.querySelector('#ft-time').dateTime!==first,first);
   const [value,expected]=await clock.evaluate(el=>[el.textContent,
    new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Manila',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date(el.dateTime))]);
   assert.equal(value,expected);
-  await toggleMovement();
-  assert.equal(await pause.getAttribute('aria-pressed'),'false');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(()=>document.querySelector('[data-ft-stage]').hasAttribute('data-running'));
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({mobile,images:images.map(({png,...shot})=>shot)}));
  }finally{

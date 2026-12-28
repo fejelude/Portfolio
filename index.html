@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="css/sofra-sakura-vfx.css">
   <link rel="stylesheet" href="css/feje-tourbillon.css">
   <link rel="stylesheet" href="css/feje-tourbillon-scroll-vfx.css">
+  <link rel="stylesheet" href="/css/tourbillon-showcase.css">
   <link rel="stylesheet" href="css/roblox-creations.css">
   <link rel="stylesheet" href="css/services-directory.css">
   <link rel="stylesheet" href="css/home-atmosphere.css">
@@ -334,7 +335,7 @@
             <div class="ft-title-block">
               <p class="ft-kicker"><span class="ft-maker-seal" aria-hidden="true"><svg class="ft-maker-seal-art" viewBox="0 0 32 32" aria-hidden="true"><g class="ft-maker-seal-wheel" fill="none" stroke="#ebc187"><circle cx="16" cy="16" r="12" stroke-dasharray="4 2" stroke-width="3"/><circle cx="16" cy="16" r="9"/><ellipse cx="16" cy="16" rx="15" ry="6" transform="rotate(-45 16 16)"/></g><circle class="ft-maker-seal-jewel" cx="16" cy="16" r="4" fill="#87eaff"/></svg></span> ΔΑΙΔΑΛΟΣ <span class="ft-slash">/</span> BUILT WITH CODE</p>
               <h2 id="ft-title"><span class="ft-title-name">Fejelude's Tourbillon.</span><span class="ft-title-echo" aria-hidden="true">Fejelude's Tourbillon.</span></h2>
-              <p>I built this watch in 3D. The little gold sun goes around the dial once a day, on Philippine time.</p>
+              <p>I made a watch that keeps Philippine time. Try winding it :)</p>
             </div>
             <div class="ft-almanac">
               <div class="ft-timeblock" role="group" aria-label="Live Philippine time">
@@ -348,64 +349,20 @@
               </figure>
             </div>
           </div>
-          <div class="ft-settings" data-ft-interactive hidden role="group" aria-label="Watch display aspect ratio">
-            <span class="ft-settings-label">FRAME</span>
-            <button class="ft-aspect" type="button" data-ft-ratio="normal" aria-pressed="true">Normal</button>
-            <button class="ft-aspect" type="button" data-ft-ratio="landscape" aria-pressed="false">Landscape</button>
-            <button class="ft-aspect" type="button" data-ft-ratio="portrait" aria-pressed="false">Portrait</button>
-            <button class="ft-aspect" type="button" data-ft-ratio="square" aria-pressed="false">Square</button>
+          <div class="ft-stage ft-showcase" data-ft-stage data-aspect="landscape" data-ft-mode="preview">
+            <canvas class="ft-sky-watch" width="1280" height="660" role="img" aria-label="A gold wristwatch with a rotating star chart and visible gears. Its hands show Philippine time." hidden></canvas>
+            <noscript><p>Open the watch to see the dial and movement.</p></noscript>
           </div>
-          <div class="ft-stage" data-ft-stage data-aspect="landscape" data-ft-mode="preview">
-            <div class="ft-watch" data-ft-watch>
-              <div class="ft-cinematic">
-                <noscript><img class="ft-watch-poster" src="/assets/tourbillon/daedalus-cinematic-poster.webp" width="960" height="540" loading="lazy" alt="Daedalus, my astronomical wristwatch"></noscript>
-              </div>
-              <button type="button" class="ft-pixel-control ft-pixel-explore" data-ft-explore aria-label="Explore in 3D" hidden>
-                <svg class="ft-pixel-frame" viewBox="0 0 176 44" aria-hidden="true" preserveAspectRatio="none"><rect class="ft-pixel-body" x="1" y="1" width="174" height="42" rx="14"/><rect class="ft-pixel-trace" pathLength="100" x="1" y="1" width="174" height="42" rx="14"/></svg>
-                <svg class="ft-pixel-icon" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" focusable="false"><defs><linearGradient id="orbit-cube" x2="0.38" y2="1"><stop stop-color="white"/><stop offset=".52" stop-color="#ffdd99"/><stop offset="1" stop-color="#ffdd99" stop-opacity=".62"/></linearGradient></defs><path d="M18 4L31 11V25L18 32L5 25V11ZM5 11L18 18L31 11M18 18V32" fill="none" stroke="url(#orbit-cube)" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round"/></svg>
-                <span class="ft-pixel-label">Explore in 3D</span>
-
-              </button>
-              <canvas class="ft-model" tabindex="-1" aria-label="Orbit the mechanical watch. Arrow keys rotate, plus and minus zoom, and Home resets the view." hidden></canvas>
-            </div>
+          <div class="ft-home-actions">
+            <button type="button" data-wind hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19.6 8A8.5 8.5 0 1 0 20.4 13M20 3v5h-5"/><path d="m12 8 1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2Z"/></svg>
+              Wind the crown
+            </button>
+            <span class="ft-home-rule" aria-hidden="true"></span>
+            <a href="/tourbillon" data-ft-explore>Explore Tourbillon
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg>
+            </a>
           </div>
-          <div class="ft-views" role="group" aria-label="Watch close-ups" hidden>
-            <button type="button" data-ft-shot="portrait" aria-pressed="true">Watch</button>
-            <button type="button" data-ft-shot="globe" aria-pressed="false">Globe</button>
-            <button type="button" data-ft-shot="gears" aria-pressed="false">Gears</button>
-            <button type="button" data-ft-shot="balance" aria-pressed="false">Tourbillon</button>
-          </div>
-          <div class="ft-footer" data-ft-interactive hidden>
-            <div class="ft-inspect" role="group" aria-label="Inspect the watch">
-              <button class="ft-hotspot" type="button" data-ft-inspect="carrier" aria-pressed="false" disabled>Carrier</button>
-              <button class="ft-hotspot" type="button" data-ft-inspect="orbit" aria-pressed="false" disabled>Earth &amp; moon</button>
-              <button class="ft-hotspot" type="button" data-ft-inspect="gears" aria-pressed="false" disabled>Gear train</button>
-              <button class="ft-hotspot" type="button" data-ft-inspect="dial" aria-pressed="false" disabled>Time dial</button>
-              <button class="ft-hotspot" type="button" data-ft-inspect="tourbillon" aria-pressed="false" disabled>Tourbillon</button>
-              <button class="ft-hotspot" type="button" data-ft-inspect="escapement" aria-pressed="false" disabled>Escapement</button>
-              <button class="ft-hotspot" type="button" data-ft-inspect="case" aria-pressed="false" disabled>Case &amp; lugs</button>
-              <button class="ft-hotspot" type="button" data-ft-inspect="back" aria-pressed="false" disabled>Caseback</button>
-              <button class="ft-hotspot" type="button" data-ft-inspect="exploded" aria-pressed="false" disabled>Exploded view</button>
-              <button class="ft-hotspot" type="button" data-ft-inspect="crown" aria-pressed="false" disabled>Crown</button>
-              <button class="ft-hotspot" type="button" data-ft-inspect="winding" aria-pressed="false" disabled>Winding gears</button>
-            </div>
-            <div class="ft-view-controls" role="group" aria-label="Watch view">
-              <button class="ft-aspect" type="button" data-ft-view="in" aria-label="Zoom in" disabled>+</button>
-              <button class="ft-aspect" type="button" data-ft-view="out" aria-label="Zoom out" disabled>−</button>
-              <button class="ft-aspect" type="button" data-ft-view="reset" disabled>Reset view</button>
-            </div>
-            <div class="ft-mode-actions">
-              <button type="button" class="ft-pixel-control ft-pixel-exit" data-ft-exit aria-label="Exit 3D" hidden>
-                <svg class="ft-pixel-frame" viewBox="0 0 112 44" aria-hidden="true" preserveAspectRatio="none"><rect class="ft-pixel-body" x="1" y="1" width="110" height="42" rx="14"/><rect class="ft-pixel-trace" pathLength="100" x="1" y="1" width="110" height="42" rx="14"/></svg>
-                <svg class="ft-pixel-icon" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true" focusable="false"><defs><linearGradient id="orbit-exit" x2="0.38" y2="1"><stop stop-color="white"/><stop offset=".52" stop-color="#ffdd99"/><stop offset="1" stop-color="#ffdd99" stop-opacity=".62"/></linearGradient></defs><path d="M18 4L31 11V25L18 32L5 25V11ZM5 11L18 18L31 11M18 18V32" fill="none" stroke="url(#orbit-exit)" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round"/></svg>
-                <span class="ft-pixel-label">Exit 3D</span>
-              </button>
-            </div>
-            <p id="ft-detail" role="status">Pinch or use + and − to zoom.</p>
-          </div>
-          <p data-ft-fallback role="status" hidden>3D is unavailable. You can try Explore in 3D again. Philippine time is still live above.</p>
-          <span class="ft-mode-status" data-ft-status role="status"></span>
-          <noscript><p class="ft-nojs">Enable JavaScript to run the Philippine clock and change the frame. The static display is available without it.</p></noscript>
         </article>
       </div>
     </section>
@@ -1155,7 +1112,7 @@ void main() {
   <script type="module" src="js/about-passengers.mjs"></script>
   <script type="module" src="js/sofra-feature.mjs"></script>
   <script type="module" src="js/sofra-sakura-vfx.mjs"></script>
-  <script type="module" src="js/feje-tourbillon.mjs"></script>
+  <script type="module" src="js/feje-tourbillon-showcase.mjs"></script>
   <script type="module" src="js/feje-tourbillon-scroll-vfx.mjs"></script>
   <script type="module" src="js/roblox-creations.mjs"></script>
   <script type="module" src="js/services-directory.mjs"></script>
