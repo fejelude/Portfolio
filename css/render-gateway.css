@@ -115,3 +115,73 @@
  .render-emblem-solid{opacity:1!important}.render-emblem-wire,.render-emblem-pixels,.render-emblem-scan{opacity:0!important}
  .render-screen .render-preview{opacity:0!important}
 }
+/* The train window on the homepage. City pages keep their own framing. */
+#render-gateway .render-card{
+ --station:#ff7343;
+ clip-path:none;border-radius:19px;border-color:#79625188;
+ background:radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--station) 12%,transparent),transparent 54%),linear-gradient(144deg,#15232a,#0e121d 66%,#181725);
+ box-shadow:inset 0 1px #ffcda22b,0 20px 64px #04091f44;
+}
+#render-gateway .render-card::before,#render-gateway .render-card::after{display:none}
+#render-gateway .render-card h2 span{color:var(--station)}
+#render-gateway .render-screen{
+ overflow:hidden;border:1px solid #a1979659;border-radius:14px;box-shadow:0 1px 1px #edcf9e4d,0 -2px 9px #0009;
+ background:linear-gradient(#171831,#50395a,#20182e);
+}
+#render-gateway .render-screen-corners{display:none}
+.night-line{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.night-line:active{cursor:grabbing}
+.night-line:focus-visible{outline:2px solid #8eeafb;outline-offset:-4px}
+#render-gateway .render-screen:after{
+ content:"";position:absolute;pointer-events:none;inset:0;
+ background:linear-gradient(112deg,transparent 11%,#ffdcc909 11.1%,#ffffff01 25%,transparent 25.2%,transparent 69%,#e5f6ff08 69.2%,transparent 81%);
+ box-shadow:inset 0 0 0 5px #0509186b,inset 0 0 47px #06081a9c;border-radius:inherit
+}
+.line-caption:not([hidden]){
+ position:absolute;top:clamp(17px,3vw,34px);left:clamp(17px,3vw,34px);color:#fff;
+ display:flex;align-items:center;gap:12px;pointer-events:none;text-shadow:0 2px 12px #121532;
+ font:600 clamp(.78rem,1.5vw,1rem)/1.2 "Space Grotesk",system-ui,sans-serif;letter-spacing:.07em
+}
+.line-caption span:first-child{border-right:1px solid #fff8;padding-right:12px;font-weight:500}
+#render-gateway [hidden]{display:none!important}
+.line-tunnel{
+ position:absolute;inset:0;pointer-events:none;transform:translateX(105%);
+ background:linear-gradient(transparent 38%,#ffc47b99 38.6%,#6f382822 39%,transparent 46%,#6edef055 46.5%,transparent 47%),
+ repeating-linear-gradient(90deg,#090d1c,#111527 18%,#191c2c 19%,#080e19 20%)
+}
+.line-train,.line-stops button{
+ display:flex;align-items:center;justify-content:center;
+ border:1px solid transparent;min-height:44px;color:#cad3e0;background:none;
+ border-radius:8px;padding:0 15px;gap:9px;font:600 .9rem/1.1 "Space Grotesk",system-ui,sans-serif;
+ cursor:pointer;touch-action:manipulation
+}
+.line-train{
+ position:absolute;right:clamp(10px,2.2vw,24px);bottom:clamp(10px,2.2vw,22px);z-index:1;
+ color:#fff5dc;background:#101527e6;border-color:#ffe1c345;box-shadow:0 3px 10px #0a082278
+}
+.line-train svg{width:19px;height:19px;color:var(--station)}
+#render-gateway .render-actions{justify-content:space-between;flex-wrap:wrap}
+.line-stops:not([hidden]){display:flex;background:#060a15a8;border:1px solid #77758554;padding:4px;border-radius:12px;gap:4px}
+.line-stops button[aria-pressed=true]{
+ background:linear-gradient(145deg,color-mix(in srgb,var(--station) 21%,#101522),#131522);
+ color:#fff7eb;border-color:color-mix(in srgb,var(--station) 62%,#42455a);
+ box-shadow:inset 0 1px #ffffff1e,0 3px 6px #0004
+}
+.line-stops button:focus-visible,.line-train:focus-visible{outline:2px solid var(--render-cyan);outline-offset:2px}
+#render-gateway .render-link{clip-path:none;border-radius:9px;padding-inline:13px;border-color:#cd805599}
+#render-gateway .render-link:before{display:none}
+@media(hover:hover){
+ .line-stops button:hover,.line-train:hover{color:#fff;border-color:#ccbedc83;background-color:#2a2e44}
+}
+@media(prefers-reduced-motion:no-preference){
+ .line-stops button,.line-train{transition:color .18s,border-color .22s,transform .24s}
+ .line-stops button:active,.line-train:active{transform:translateY(2px)}
+}
+@media(max-width:680px){
+ #render-gateway .render-actions{flex-direction:column-reverse;align-items:stretch}
+ #render-gateway .line-stops button{flex:auto;padding-inline:4px;font-size:.8rem}
+ #render-gateway .render-screen{margin-inline:-8px;width:calc(100% + 16px)}
+ #render-gateway .render-future-sign{max-width:19vw}
+ #render-gateway .line-train{font-size:.75rem;padding-inline:10px;gap:6px}
+ #render-gateway .line-caption{top:13px;left:15px;gap:7px}
+}

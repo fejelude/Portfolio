@@ -334,7 +334,7 @@
             <div class="ft-title-block">
               <p class="ft-kicker"><span class="ft-maker-seal" aria-hidden="true"><svg class="ft-maker-seal-art" viewBox="0 0 32 32" aria-hidden="true"><g class="ft-maker-seal-wheel" fill="none" stroke="#ebc187"><circle cx="16" cy="16" r="12" stroke-dasharray="4 2" stroke-width="3"/><circle cx="16" cy="16" r="9"/><ellipse cx="16" cy="16" rx="15" ry="6" transform="rotate(-45 16 16)"/></g><circle class="ft-maker-seal-jewel" cx="16" cy="16" r="4" fill="#87eaff"/></svg></span> ΔΑΙΔΑΛΟΣ <span class="ft-slash">/</span> BUILT WITH CODE</p>
               <h2 id="ft-title"><span class="ft-title-name">Fejelude's Tourbillon.</span><span class="ft-title-echo" aria-hidden="true">Fejelude's Tourbillon.</span></h2>
-              <p>A wristwatch I built in 3D. It keeps Philippine time.</p>
+              <p>I built this watch in 3D. The little gold sun goes around the dial once a day, on Philippine time.</p>
             </div>
             <div class="ft-almanac">
               <div class="ft-timeblock" role="group" aria-label="Live Philippine time">
@@ -358,13 +358,7 @@
           <div class="ft-stage" data-ft-stage data-aspect="landscape" data-ft-mode="preview">
             <div class="ft-watch" data-ft-watch>
               <div class="ft-cinematic">
-                <img class="ft-watch-poster" src="/assets/tourbillon/daedalus-cinematic-poster.webp" width="960" height="540" loading="eager" decoding="async" alt="A rose-gold astronomical wristwatch with a sapphire dome, navy leather straps, a globe and a faceted moon">
-                <video class="ft-preview-video" aria-hidden="true" poster="/assets/tourbillon/daedalus-cinematic-poster.webp" width="1280" height="720" data-ft-video data-src="/assets/tourbillon/daedalus-preview.mp4" muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback tabindex="-1"></video>
-                <svg class="ft-preview-constellations" aria-hidden="true" viewBox="0 0 800 450" preserveAspectRatio="none" fill="none">
-                  <g stroke="#d9bc83" stroke-width=".8" opacity=".56"><path d="M16 66 54 27 104 44 135 18M680 426 717 396 767 411 786 367M14 112V14h115M786 338v98H670"/><path d="M16 66h3m35-39h3m47 17h3m31-26h3m542 408h3m34-30h3m47 15h3m16-44h3" stroke-width="3"/></g>
-                  <g class="ft-preview-spark" fill="#b9fff4"><path d="M35 94h2v3h3v2h-3v3h-2v-3h-3v-2h3zM746 348h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></g>
-                  <path class="ft-preview-comet" d="M80 14 122 39" stroke="#b8f9ee" stroke-width="1.5" stroke-linecap="round"/>
-                </svg>
+                <noscript><img class="ft-watch-poster" src="/assets/tourbillon/daedalus-cinematic-poster.webp" width="960" height="540" loading="lazy" alt="Daedalus, my astronomical wristwatch"></noscript>
               </div>
               <button type="button" class="ft-pixel-control ft-pixel-explore" data-ft-explore aria-label="Explore in 3D" hidden>
                 <svg class="ft-pixel-frame" viewBox="0 0 176 44" aria-hidden="true" preserveAspectRatio="none"><rect class="ft-pixel-body" x="1" y="1" width="174" height="42" rx="14"/><rect class="ft-pixel-trace" pathLength="100" x="1" y="1" width="174" height="42" rx="14"/></svg>
@@ -372,8 +366,14 @@
                 <span class="ft-pixel-label">Explore in 3D</span>
 
               </button>
-              <canvas class="ft-model" tabindex="0" aria-label="Orbit the mechanical watch. Arrow keys rotate, plus and minus zoom, and Home resets the view." hidden></canvas>
+              <canvas class="ft-model" tabindex="-1" aria-label="Orbit the mechanical watch. Arrow keys rotate, plus and minus zoom, and Home resets the view." hidden></canvas>
             </div>
+          </div>
+          <div class="ft-views" role="group" aria-label="Watch close-ups" hidden>
+            <button type="button" data-ft-shot="portrait" aria-pressed="true">Watch</button>
+            <button type="button" data-ft-shot="globe" aria-pressed="false">Globe</button>
+            <button type="button" data-ft-shot="gears" aria-pressed="false">Gears</button>
+            <button type="button" data-ft-shot="balance" aria-pressed="false">Tourbillon</button>
           </div>
           <div class="ft-footer" data-ft-interactive hidden>
             <div class="ft-inspect" role="group" aria-label="Inspect the watch">
@@ -434,7 +434,7 @@
             <div>
               <p class="render-kicker">REAL-TIME GRAPHICS</p>
               <h2 id="render-title">Render<span>.</span></h2>
-              <p class="render-description">The ultimate web 3D experience I built with JavaScript, TypeScript, WebGPU, and Three.js.</p>
+              <p class="render-description">I like building cities at night. Pick a stop :)</p>
             </div>
             <svg class="render-future-sign" viewBox="0 0 112 64" role="img" aria-label="未来 · Future" focusable="false">
               <title lang="ja">未来</title>
@@ -468,8 +468,14 @@
             </svg>
           </header>
           <figure class="render-screen" data-render-stage>
-            <img class="render-poster" src="/assets/render/render-poster.webp" width="1280" height="720" alt="The illuminated fejelude3D sign suspended over a rain-lit futuristic city" decoding="async" loading="eager" fetchpriority="low">
-            <video class="render-preview" data-render-video data-src="/assets/render/render-preview.mp4" poster="/assets/render/render-poster.webp" width="1280" height="720" muted playsinline loop preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback></video>
+            <noscript><img class="render-poster" src="/assets/render/render-poster.webp" width="1280" height="720" alt="Neon signs above a street in the rain" loading="lazy"></noscript>
+            <canvas class="night-line" width="1280" height="720" aria-keyshortcuts="ArrowLeft ArrowRight" aria-label="The Tokyo skyline from the train"></canvas>
+            <div class="line-tunnel" aria-hidden="true"></div>
+            <figcaption class="line-caption" hidden><span lang="ja">東京</span><span>Tokyo</span></figcaption>
+            <button class="line-train" type="button" hidden>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 11h14M12 11V6M5 6h14M9 18l-3 3M15 18l3 3M8 14h1M15 14h1"/></svg>
+              <span>Send a train</span>
+            </button>
             <svg class="render-screen-corners" viewBox="0 0 800 450" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M8 38V8h56m672 0h56v30M8 412v30h56m672 0h56v-30" stroke="#ffcc87" stroke-width="1" fill="none"/><path d="M8 45v4m784-4v4M8 401v4m784-4v4" stroke="#7ce2e6" stroke-width="3"/></svg>
           </figure>
           <footer class="render-actions">
@@ -479,7 +485,11 @@
  <g class="render-emblem-solid"><path d="m20 7 13 7-13 7-13-7z" fill="#ffc879"/><path d="m7 14 13 7v13L7 27z" fill="#28434a"/><path d="m20 21 13-7v13l-13 7z" fill="#af4d32"/><path d="m20 7 13 7-13 7-13-7zM7 14v13l13 7 13-7V14M20 21v13" fill="none" stroke="#ffe2a3" stroke-width=".8" shape-rendering="geometricPrecision"/><path d="M11 19h2v3h-2zm4 3h2v3h-2zm10-1h4v2h-4zm0 4h4v2h-4z" fill="#81e7ec"/><path d="M17 12h5v2h-5z" fill="#fff2d3"/></g>
  <path class="render-emblem-scan" d="M3 19h34v1H3z" fill="#ff693b"/>
 </svg><span>Explore Render</span><svg class="render-arrow" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2 7h9V4h2v2h2v4h-2v2h-2V9H2z"/></svg></a>
-            <span class="render-action-trace" aria-hidden="true"></span>
+            <div class="line-stops" role="group" aria-label="City outside the train" hidden>
+              <button type="button" data-stop="0" aria-pressed="true">Tokyo</button>
+              <button type="button" data-stop="1" aria-pressed="false">Hong Kong</button>
+              <button type="button" data-stop="2" aria-pressed="false">Shanghai</button>
+            </div>
           </footer>
         </article>
       </div>

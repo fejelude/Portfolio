@@ -15,60 +15,45 @@ function server(dir){return http.createServer(async(req,res)=>{try{
  }catch{res.writeHead(404);res.end();}});}
 const origin=s=>'http://127.0.0.1:'+s.address().port;
 const profiles={desktop:{viewport:{width:1440,height:900}},phone:{viewport:{width:390,height:844},hasTouch:true,isMobile:true},landscape:{viewport:{width:844,height:390},hasTouch:true,isMobile:true},tablet:{viewport:{width:768,height:1024},hasTouch:true,isMobile:true}};
-const stage='[data-render-stage]',video='[data-render-video]';
+const stage='[data-render-stage]';
 const position=async(page,selector)=>{await page.locator(selector).evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));};
-const snapshot=page=>page.locator(video).evaluate(v=>({time:v.currentTime,paused:v.paused,ready:v.readyState,src:v.getAttribute('src'),w:v.videoWidth,h:v.videoHeight,duration:v.duration,error:v.error?.code||null,revealed:v.parentElement.hasAttribute('data-render-playing'),tail:v.parentElement.hasAttribute('data-render-loop-tail')}));
 async function metrics(page){return page.evaluate(async()=>{const intervals=[],longTasks=[];let o;try{o=new PerformanceObserver(l=>longTasks.push(...l.getEntries().map(e=>e.duration)));o.observe({type:'longtask',buffered:false});}catch{};await new Promise(resolve=>{let last=performance.now(),start=last;function frame(now){intervals.push(now-last);last=now;if(now-start<1500)requestAnimationFrame(frame);else resolve();}requestAnimationFrame(frame);});o?.disconnect();intervals.sort((a,b)=>a-b);return {median:intervals[Math.floor(intervals.length*.5)],p95:intervals[Math.floor(intervals.length*.95)],longTasks,heap:performance.memory?.usedJSHeapSize??null,resources:performance.getEntriesByType('resource').filter(x=>x.name.includes('/assets/render/')).map(x=>({name:x.name.split('/').at(-1),transfer:x.transferSize,duration:x.duration}))};});}
 async function run(browser,engine,profileName,profile,host,baseline){
  const label=engine+'-'+profileName,context=await browser.newContext({...profile,recordVideo:{dir:out,size:profile.viewport}});
  const page=await context.newPage(),record=page.video(),errors=[],result={engine,profileName};page.on('pageerror',e=>errors.push(e.message));
- let release;const gate=new Promise(r=>release=r);
- let hold=true;
- await context.route('**/*',async r=>{const u=r.request().url();if(!u.startsWith(host))return r.abort();if(hold&&u.endsWith('/assets/render/render-preview.mp4'))await gate;return r.continue();});
+ await context.route('**/*',r=>r.request().url().startsWith(host)?r.continue():r.abort());
  const shot=name=>page.screenshot({path:path.join(out,label+'-'+name+'.png'),scale:'css'});
  try{
  await page.goto(host+'/',{waitUntil:'domcontentloaded'});
- await page.waitForFunction(()=>document.querySelector('[data-render-video]'));
- assert.equal((await snapshot(page)).src,null,'no eager video');
+ assert.equal(await page.locator('[data-render-video]').count(),0);
+ assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(x=>x.name.endsWith('/harbour.mjs'))),false);
  result.home=await metrics(page);
- await position(page,'#tourbillon');await page.waitForTimeout(500);
  await position(page,stage);
- await page.locator('.render-poster').evaluate(i=>i.decode());
- assert.equal((await snapshot(page)).revealed,false);assert.equal(await page.locator(video).evaluate(v=>getComputedStyle(v).opacity),'0');
- await shot('delayed-poster');
- hold=false;release();
- const supported=await page.locator(video).evaluate(v=>!!v.canPlayType('video/mp4; codecs="avc1.42E01E"'));
- result.h264=supported;
- if(supported){
- await page.waitForFunction(()=>document.querySelector('[data-render-stage]').hasAttribute('data-render-playing'),null,{timeout:25000});
- const first=await snapshot(page);assert.ok(first.ready>=2&&first.w===1280&&first.h===720&&first.duration>=7.9);
- assert.ok(await page.locator(video).evaluate(v=>v.muted&&v.loop&&v.playsInline));
- result.first=first;await shot('playing');
- await page.locator(video).evaluate(v=>{v.currentTime=v.duration-.6;});
- await page.waitForFunction(()=>{const v=document.querySelector('[data-render-video]');return v.currentTime<1&&!v.seeking;},null,{timeout:8000});
- result.loop=await snapshot(page);
- // Centering a neighboring section can leave 35 px of the video visible
- // on a tall phone viewport. Verify real zero intersection instead of
- // treating a still-visible stage as a playback suspension failure.
- await page.locator(stage).evaluate(el=>{
-  const r=el.getBoundingClientRect(),y=window.scrollY,max=Math.max(0,document.documentElement.scrollHeight-innerHeight);
-  const below=r.bottom+y+24,above=r.top+y-innerHeight-24;
-  window.scrollTo({top:below<=max?Math.max(0,below):Math.max(0,above),behavior:'instant'});
- });
- await page.waitForFunction(()=>{const r=document.querySelector('[data-render-stage]').getBoundingClientRect();return r.bottom<=0||r.top>=innerHeight;});
- await page.waitForFunction(()=>document.querySelector('[data-render-video]').paused);
- result.offscreen=await snapshot(page);await page.waitForTimeout(350);
- await position(page,stage);await page.waitForFunction(()=>!document.querySelector('[data-render-video]').paused);
- }else{await page.waitForTimeout(600);assert.equal((await snapshot(page)).revealed,false);}
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal overflow');
- await shot('gateway');result.stationary=await metrics(page);
+ await page.locator('[data-line-ready]').waitFor();
+ await shot('gateway');
+ result.stationary=await metrics(page);
  await page.emulateMedia({reducedMotion:'reduce'});
- // The video may already be paused before the media query change is dispatched.
- await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches&&
-   document.querySelector('[data-render-video]').paused&&
-   !document.querySelector('#render-gateway').hasAttribute('data-render-active'),null,{polling:80});
- assert.equal((await snapshot(page)).paused,true);assert.equal(await page.locator('#render-gateway').getAttribute('data-render-active'),null);
+ await position(page,stage);
+ await page.waitForFunction(()=>!document.querySelector('[data-render-stage]').hasAttribute('data-line-running'));
+ const pixels=()=>page.locator('.night-line').evaluate(c=>c.toDataURL());
+ const tokyo=await pixels();
+ await page.locator('[data-stop="1"]').click();
+ const harbour=await pixels();
+ assert.notEqual(harbour,tokyo);
+ await page.locator('[data-stop="2"]').click();
+ const shanghai=await pixels();
+ assert.notEqual(harbour,shanghai);assert.equal(shanghai,await pixels());
+ await page.locator('.line-train').click();
+ assert.notEqual(shanghai,await pixels());
+ await page.locator('.night-line').press('ArrowRight');
+ await shot('train');
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal overflow');
  await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.locator('[data-stop="0"]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-stop="0"]').getAttribute('aria-pressed')==='true');
+ await position(page,'#sofra-project');
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await page.waitForFunction(()=>!document.querySelector('[data-render-stage]').hasAttribute('data-line-running'));
  // Record continuous natural scroll in both directions at the three chapters.
  for(const reverse of [false,true]){
  const selectors=reverse?['#sofra-project','#tourbillon']:['#tourbillon','#sofra-project'];
@@ -84,43 +69,37 @@ async function run(browser,engine,profileName,profile,host,baseline){
  assert.equal(await back.count(),1,'one directory return link, independent of city exercise links');
  await back.click();await page.waitForURL('**/#render-gateway');
  await page.emulateMedia({reducedMotion:'reduce'});await position(page,stage);
- await page.waitForFunction(()=>!document.querySelector('[data-render-stage]').hasAttribute('data-render-playing')&&document.querySelector('[data-render-video]').paused);
- assert.equal((await snapshot(page)).paused,true);await shot('reduced');
+ await page.locator('[data-line-ready]').waitFor();await shot('reduced');
  result.errors=errors;
  // Existing homepage has independent integrations; surface, don't suppress errors.
- assert.ok(!errors.some(e=>/render-gateway|renderMotionAllowed/.test(e)),errors.join('\n'));
+ assert.ok(!errors.some(e=>/render-gateway|renderMotionAllowed|night-line|harbour/.test(e)),errors.join('\n'));
  if(baseline){const b=await browser.newContext(profile);try{const p=await b.newPage();await p.route('**/*',r=>r.request().url().startsWith(baseline)?r.continue():r.abort());await p.goto(baseline+'/',{waitUntil:'domcontentloaded'});result.baselineHome=await metrics(p);}finally{await b.close();}}
- }finally{hold=false;release();await fs.writeFile(path.join(out,label+'.json'),JSON.stringify(result,null,2));await context.close();await record.saveAs(path.join(out,label+'.webm'));await record.delete();}
+ }finally{await fs.writeFile(path.join(out,label+'.json'),JSON.stringify(result,null,2));await context.close();await record.saveAs(path.join(out,label+'.webm'));await record.delete();}
 }
 
 async function special(browser,engine,host){
- const ctx=await browser.newContext({viewport:{width:1280,height:800},recordVideo:{dir:out,size:{width:1280,height:800}}});
- const p=await ctx.newPage(),rec=p.video(),label=engine+'-cold-reload',observations=[];
- let release,gate,blocked=true;const reset=()=>{gate=new Promise(r=>release=r);blocked=true;};reset();
- await ctx.route('**/*',async r=>{if(!r.request().url().startsWith(host))return r.abort();if(blocked&&r.request().url().endsWith('/assets/render/render-preview.mp4'))await gate;return r.continue();});
- const show=async()=>{await p.evaluate(()=>document.fonts.ready);await position(p,stage);await p.locator('.render-poster').evaluate(i=>i.decode());assert.equal((await snapshot(p)).revealed,false);assert.equal(await p.locator(video).evaluate(v=>getComputedStyle(v).opacity),'0');};
+ const page=await browser.newPage({viewport:{width:1280,height:800}});
  try{
- await p.goto(host+'/#render-gateway',{waitUntil:'domcontentloaded'});await show();
- await p.screenshot({path:path.join(out,label+'-poster.png')});await position(p,stage);blocked=false;release();
- const support=await p.locator(video).evaluate(v=>!!v.canPlayType('video/mp4; codecs="avc1.42E01E"'));
- if(support){await p.waitForFunction(()=>document.querySelector('[data-render-stage]').hasAttribute('data-render-playing'),null,{timeout:25000});observations.push(await snapshot(p));
- // Visibility-event simulation complements actual viewport suspension: browser
- // headless tabs do not reliably enter a physical OS background state.
- await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));});assert.equal((await snapshot(p)).paused,true);
- await p.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));});await p.waitForFunction(()=>!document.querySelector('[data-render-video]').paused);
- }
- reset();await p.reload({waitUntil:'domcontentloaded'});await show();await p.screenshot({path:path.join(out,label+'-refresh.png')});await position(p,stage);blocked=false;release();
- if(support){await p.waitForFunction(()=>document.querySelector('[data-render-stage]').hasAttribute('data-render-playing'),null,{timeout:25000});observations.push(await snapshot(p));}
- }finally{blocked=false;release();await ctx.close();await rec.saveAs(path.join(out,label+'.webm'));await rec.delete();}
- const denied=await browser.newContext({viewport:{width:390,height:844}});try{
- await denied.addInitScript(()=>{const original=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(this.matches('[data-render-video]'))return Promise.reject(new DOMException('Blocked for test','NotAllowedError'));return original.call(this);};});
- const page=await denied.newPage();await page.route('**/*',r=>r.request().url().startsWith(host)?r.continue():r.abort());await page.goto(host+'/#render-gateway',{waitUntil:'domcontentloaded'});await position(page,stage);
- await page.locator('.render-poster').evaluate(i=>i.decode());await page.waitForTimeout(700);assert.equal((await snapshot(page)).revealed,false);
- await page.screenshot({path:path.join(out,engine+'-autoplay-denied.png')});await page.locator('#render-gateway .render-link').click();await page.waitForURL('**/render');assert.equal(await page.locator('h1').textContent(),'Render.');
- }finally{await denied.close();}
- await fs.writeFile(path.join(out,label+'.json'),JSON.stringify({observations},null,2));
+  await page.route('**/*',r=>r.request().url().startsWith(host)?r.continue():r.abort());
+  await page.goto(host+'/#render-gateway',{waitUntil:'domcontentloaded'});
+  await position(page,stage);
+  await page.locator('[data-line-ready]').waitFor();
+  await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));});
+  assert.equal(await page.locator(stage).getAttribute('data-line-running'),null);
+  await page.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));});
+  await page.locator('[data-line-running]').waitFor();
+  await page.reload({waitUntil:'domcontentloaded'});
+  await position(page,stage);await page.locator('[data-line-ready]').waitFor();
+  await page.screenshot({path:path.join(out,engine+'-reload.png')});
+ }finally{await page.close()}
+ const plain=await browser.newPage({javaScriptEnabled:false});
+ try{
+  await plain.goto(host+'/#render-gateway',{waitUntil:'domcontentloaded'});
+  await plain.locator('#render-gateway .render-poster').scrollIntoViewIfNeeded();
+  await plain.locator('#render-gateway .render-poster').evaluate(i=>i.decode());
+  await plain.locator('#render-gateway .render-link').click();await plain.waitForURL('**/render');
+ }finally{await plain.close()}
 }
-
 
 async function artwork(browser,engine,name,profile,host){
  const label=engine+'-'+name+'-art',ctx=await browser.newContext({...profile,recordVideo:{dir:out,size:profile.viewport}});

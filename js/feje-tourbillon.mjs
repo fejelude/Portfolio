@@ -18,7 +18,9 @@ export function mountTourbillon(root){
  if(!root)return ()=>{};
  const stage=root.querySelector('[data-ft-stage]');let veil;
  let canvas=root.querySelector('.ft-model');
- const video=root.querySelector('[data-ft-video]'),explore=root.querySelector('[data-ft-explore]'),exit=root.querySelector('[data-ft-exit]');
+ const shots=root.querySelector('.ft-views'),buttons3D=[...root.querySelectorAll('[data-ft-shot]')];
+ const look={x:0,y:0};
+ const explore=root.querySelector('[data-ft-explore]'),exit=root.querySelector('[data-ft-exit]');
  const interactive=[...root.querySelectorAll('[data-ft-interactive]')],status=root.querySelector('[data-ft-status]');
  const astrolabe=mountAstrolabe(root.querySelector('[data-ft-astro]'),root.querySelector('[data-ft-astro-status]'));
  const output=root.querySelector('#ft-time'),note=root.querySelector('#ft-detail'),fallback=root.querySelector('[data-ft-fallback]');
@@ -45,13 +47,12 @@ export function mountTourbillon(root){
  let reduceMotion=reduced.matches;
  let visible=alwaysVisible,onStage=alwaysVisible,suspended=false,mode='preview';
  let observer,resizer,model,canvasEvents,selected='',clock=0,astroTimer=0,frame=0,clockParts,skySeconds=0,last=0,lastPaint=-Infinity,dirty=true;
- let epoch=0,painted=false,videoRequested=false,videoFailed=false,videoWanted=false,ratio='landscape',astroStart=performance.now();
- let videoFrame=null,videoAttempt=0;
+ let epoch=0,painted=false,ratio='landscape',astroStart=performance.now();
+ let shot='portrait',retire=0,failed=false,wantsControls=false;
  const pointers=new Map();
  const live=()=>visible&&!document.hidden&&!suspended;
- const inView=()=>live()&&onStage&&mode!=='preview';
+ const inView=()=>live()&&onStage;
  const moving=()=>inView()&&!reduceMotion;
- const previewVisible=()=>live()&&onStage&&mode!=='live'&&!reduceMotion;
  function setReady(ready){
   stage.toggleAttribute('data-ft-live',ready);
   interactive.forEach(node=>node.hidden=!ready);
@@ -59,7 +60,13 @@ export function mountTourbillon(root){
   exit.hidden=!ready;
   explore.hidden=ready;
   explore.disabled=mode==='loading';
-  canvas.hidden=!ready;
+  canvas.hidden=!painted;
+  canvas.tabIndex=ready?0:-1;
+  canvas.setAttribute('aria-hidden',String(!ready));
+  shots.hidden=ready||failed;buttons3D.forEach(b=>b.disabled=!painted);
+  stage.toggleAttribute('data-ft-painted',painted);
+  model?.preview(!ready);
+  stage.toggleAttribute('data-ft-preview-motion',!ready&&moving());
  }
  function setRatio(value){
   if(!Object.hasOwn(ASPECTS,value))return;
@@ -98,63 +105,19 @@ export function mountTourbillon(root){
   astrolabe(clockParts,skySeconds);
   astroTimer=setTimeout(animateAstro,125);
  }
- function cancelVideoFrame(){
-  if(!videoFrame)return;
-  if(videoFrame.kind==='video')video.cancelVideoFrameCallback?.(videoFrame.id);
-  else cancelAnimationFrame(videoFrame.id);
-  videoFrame=null;
+ function selectShot(name){
+  shot=name;
+  buttons3D.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ftShot===shot)));
+  model?.focus(shot);invalidate();
  }
- function queueVideoFrame(){
-  // Metadata alone is not a decoded picture. Keep the matching landscape
-  // poster underneath until the browser submits a video frame for display.
-  if(signal.aborted||!previewVisible()||!videoWanted||video.paused||
-   video.readyState<2||!video.videoWidth||!video.videoHeight||
-   stage.hasAttribute('data-ft-video-playing')||videoFrame)return;
-  const present=()=>{
-   videoFrame=null;
-   if(!signal.aborted&&previewVisible()&&videoWanted&&!video.paused&&
-    video.readyState>=2&&video.videoWidth&&video.videoHeight){
-    stage.setAttribute('data-ft-video-playing','');
-   }
-  };
-  if(typeof video.requestVideoFrameCallback==='function'){
-   videoFrame={kind:'video',id:video.requestVideoFrameCallback(present)};
-  }else{
-   // Older engines: wait for decoded current data and a rendering opportunity.
-   // No timer, metadata-only reveal or artificial loading delay.
-   videoFrame={kind:'animation',id:requestAnimationFrame(present)};
-  }
- }
- function syncVideo(){
-  const wanted=previewVisible();
-  stage.toggleAttribute('data-ft-preview-motion',wanted);
-  if(!wanted){
-   videoWanted=false;++videoAttempt;cancelVideoFrame();video.pause();
-   if(reduceMotion)stage.removeAttribute('data-ft-video-playing');
-   return;
-  }
-  if(videoFailed)return;
-  if(videoWanted){queueVideoFrame();return;}
-  videoWanted=true;
-  const attempt=++videoAttempt;
-  video.muted=true;video.defaultMuted=true;video.loop=true;video.playsInline=true;
-  if(!videoRequested){video.src=video.dataset.src;videoRequested=true;}
-  const result=video.play();
-  result?.then(()=>{if(attempt===videoAttempt)queueVideoFrame();}).catch(()=>{
-   if(attempt===videoAttempt&&videoWanted){
-    videoWanted=false;cancelVideoFrame();stage.removeAttribute('data-ft-video-playing');
-   }
-  });
- }
- on(video,'playing',()=>{
-  if(!previewVisible()||!videoWanted){video.pause();return;}
-  queueVideoFrame();
- });
- on(video,'loadeddata',queueVideoFrame);
- on(video,'timeupdate',queueVideoFrame);
- on(video,'emptied',()=>{cancelVideoFrame();stage.removeAttribute('data-ft-video-playing');});
- on(video,'error',()=>{videoFailed=true;videoWanted=false;++videoAttempt;cancelVideoFrame();stage.removeAttribute('data-ft-video-playing');});
- on(window,'online',()=>{if(videoFailed){videoFailed=false;videoWanted=false;videoRequested=false;syncVideo();}});
+ for(const button of buttons3D)on(button,'click',()=>selectShot(button.dataset.ftShot));
+ on(stage,'pointermove',e=>{
+  if(mode!=='preview'||reduceMotion||e.pointerType!=='mouse')return;
+  const rect=stage.getBoundingClientRect();
+  look.x=(e.clientX-rect.left)/rect.width*2-1;
+  look.y=(e.clientY-rect.top)/rect.height*2-1;
+ },{passive:true});
+ on(stage,'pointerleave',()=>{look.x=look.y=0});
  function release(){
   ++epoch;cancelAnimationFrame(frame);frame=0;
   resizer?.disconnect();resizer=null;const attempted=!!canvasEvents;canvasEvents?.abort();canvasEvents=null;
@@ -166,59 +129,87 @@ export function mountTourbillon(root){
   replacement.removeAttribute('width');replacement.removeAttribute('height');
   canvas.replaceWith(replacement);canvas=replacement;
  }
- function returnToPreview(message='',restoreFocus=false){
-  veil?.cancel();mode='preview';stage.dataset.ftMode=mode;stage.dataset.aspect='landscape';explore.removeAttribute('aria-busy');
-  setReady(false);release();focus('');
-  fallback.hidden=!message;status.textContent=message||'Cinematic preview';
-  videoWanted=false;syncVideo();sync();
-  if(restoreFocus)explore.focus({preventScroll:true});
+ function showControls(){
+  mode='live';stage.dataset.ftMode=mode;
+  setReady(true);fallback.hidden=true;
+  status.textContent='Interactive mechanical watch ready';
+  clearTimeout(astroTimer);
+  setRatio(ratio);
+  exit.focus({preventScroll:true});
+ }
+ function returnToPreview(){
+  wantsControls=false;mode='preview';stage.dataset.ftMode=mode;
+  stage.dataset.aspect='landscape';pointers.clear();
+  setReady(false);focus('');selectShot(shot);resize();sync();
+  status.textContent='Watch preview';
+  explore.focus({preventScroll:true});
+ }
+ function fail(error){
+  console.warn('Tourbillon renderer unavailable',error);
+  const restore=wantsControls||mode==='live';
+  selected='';hotspots.forEach(b=>b.setAttribute('aria-pressed','false'));note.textContent=defaultNote;
+  failed=true;wantsControls=false;mode='preview';stage.dataset.ftMode=mode;
+  stage.dataset.aspect='landscape';
+  veil?.cancel();release();setReady(false);
+  const host=stage.querySelector('.ft-cinematic');
+  if(!host.querySelector('img')){
+   const image=new Image();
+   image.className='ft-watch-poster';image.alt='Daedalus, my astronomical wristwatch';
+   image.src='/assets/tourbillon/daedalus-cinematic-poster.webp';host.append(image);
+  }
+  explore.removeAttribute('aria-busy');fallback.hidden=false;
+  status.textContent='3D unavailable';
+  if(restore)explore.focus({preventScroll:true});
  }
  async function start(){
-  if(mode!=='preview'||signal.aborted)return;
+  if(mode!=='preview'||model||signal.aborted)return;
   veil=reveal(stage);const session=++epoch;mode='loading';stage.dataset.ftMode=mode;
-  explore.disabled=true;explore.setAttribute('aria-busy','true');fallback.hidden=true;
+  explore.disabled=true;explore.setAttribute('aria-busy','true');fallback.hidden=true;shots.hidden=false;
   status.textContent='Preparing the mechanical watch';
   try{
    const {createWatchRenderer}=await import('./feje-tourbillon-renderer.mjs');
    if(signal.aborted||session!==epoch)return;
+   if(!inView()&&!wantsControls){
+    veil?.cancel();mode='preview';stage.dataset.ftMode=mode;
+    explore.removeAttribute('aria-busy');setReady(false);return;
+   }
    canvasEvents=new AbortController();installCanvasEvents();
    model=createWatchRenderer(canvas,{mobile});
    if(!model)throw Error('WebGL2 unavailable');
-   resize();
+   model.preview(true);resize();selectShot(shot);
    if('ResizeObserver' in window){resizer=new ResizeObserver(resize);resizer.observe(stage)}
    invalidate();
   }catch(error){
    if(session!==epoch||signal.aborted)return;
-   console.warn('Tourbillon renderer unavailable',error);
-   returnToPreview('3D unavailable',true);
-  }finally{if(session===epoch)explore.removeAttribute('aria-busy');}
+   fail(error);
+  }
  }
  function tick(now){
   frame=0;
   if(!inView()||!model)return;
-  const delta=last?Math.min(.09,(now-last)/1000):0;
-  last=now;
-  const animate=moving(),interval=mobile?40:32;
+  const animate=moving(),interval=mode==='preview'?(mobile?52:38):(mobile?40:32);
   try{
    if(mode==='loading'&&painted){
     if(!model.canDraw()){frame=requestAnimationFrame(tick);return;}
-    veil?.ready();mode='live';stage.dataset.ftMode=mode;
-    // First submitted frame has completed. The preview may now fade away.
-    setReady(true);explore.removeAttribute('aria-busy');fallback.hidden=true;
-    status.textContent='Interactive mechanical watch ready';clearTimeout(astroTimer);syncVideo();
-    if(ratio!=='landscape')setRatio(ratio);else setRatio('landscape');
-    exit.focus({preventScroll:true});
+    veil?.ready();explore.removeAttribute('aria-busy');
+    if(wantsControls)showControls();
+    else{
+     mode='preview';stage.dataset.ftMode=mode;
+     setReady(false);status.textContent='Watch preview';
+    }
    }
    if(dirty||!animate||now-lastPaint>=interval){
     if(!model.canDraw()){frame=requestAnimationFrame(tick);return;}
+    const delta=last?Math.min(.09,(now-last)/1000):0;
+    last=now;
     const seconds=movementSeconds(animate?manilaParts(new Date()):{...clockParts,millisecond:0});
     if(!reduceMotion)skySeconds=((now-astroStart)/1000)%SKY_PERIOD;
-    dirty=model.draw(seconds,delta,reduceMotion,skySeconds,Number.isFinite(lastPaint)?(now-lastPaint)/1000:0,clockParts.hour+clockParts.minute/60);
+    dirty=model.draw(seconds,delta,reduceMotion||!painted,skySeconds,Number.isFinite(lastPaint)?(now-lastPaint)/1000:0,clockParts.hour+clockParts.minute/60,look);
     astrolabe(clockParts,skySeconds);lastPaint=now;painted=true;
    }
    if(mode==='loading'||dirty||animate)frame=requestAnimationFrame(tick);
    else last=0;
-  }catch(error){console.warn('Tourbillon draw failed',error);returnToPreview('3D unavailable',true);}
+  }catch(error){fail(error)}
  }
  function invalidate(){
   dirty=true;
@@ -231,11 +222,21 @@ export function mountTourbillon(root){
   if(live()){updateTime();animateAstro();}
   stage.toggleAttribute('data-running',moving());
   if(!inView()){cancelAnimationFrame(frame);frame=0;}
-  last=0;lastPaint=-Infinity;syncVideo();invalidate();
+  clearTimeout(retire);
+  if(inView()&&!model&&!failed)start();
+  if(!inView()&&mode!=='live'&&(model||mode==='loading')){
+   retire=setTimeout(()=>{
+    if(inView()||mode==='live')return;
+    veil?.cancel();release();mode='preview';stage.dataset.ftMode=mode;
+    explore.removeAttribute('aria-busy');setReady(false);
+   },15000);
+  }
+  stage.toggleAttribute('data-ft-preview-motion',moving()&&mode!=='live');
+  last=0;lastPaint=-Infinity;invalidate();
  }
  function installCanvasEvents(){
   const listenCanvas=(event,handler)=>canvas.addEventListener(event,handler,{signal:canvasEvents.signal});
-  listenCanvas('webglcontextlost',event=>{event.preventDefault();returnToPreview('3D unavailable',true);});
+  listenCanvas('webglcontextlost',event=>{event.preventDefault();fail('WebGL context lost');});
   // A lost session is disposed; restored contexts belong to retired canvases.
   listenCanvas('webglcontextrestored',()=>{});
  listenCanvas('pointerdown',event=>{
@@ -274,8 +275,12 @@ export function mountTourbillon(root){
   event.preventDefault();invalidate();
  });
  }
- on(explore,'click',start);
- on(exit,'click',()=>returnToPreview('',true));
+ on(explore,'click',()=>{
+  wantsControls=true;failed=false;
+  if(model&&painted)showControls();
+  else start();
+ });
+ on(exit,'click',returnToPreview);
  if(!alwaysVisible){
   observer=new IntersectionObserver(entries=>{
    for(const entry of entries){
@@ -291,7 +296,7 @@ export function mountTourbillon(root){
  on(reduced,'change',e=>{reduceMotion=e.matches;sync();});
  on(window,'pageshow',()=>{suspended=false;sync()});
  on(window,'pagehide',event=>{suspended=true;sync();if(!event.persisted)dispose()});
- function dispose(){controller.abort();observer?.disconnect();clearTimeout(clock);clearTimeout(astroTimer);cancelVideoFrame();video.pause();release();}
+ function dispose(){controller.abort();observer?.disconnect();clearTimeout(clock);clearTimeout(astroTimer);clearTimeout(retire);veil?.cancel();release();}
  setReady(false);sync();
  return dispose;
 }

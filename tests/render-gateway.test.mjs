@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {journey} from '../js/night-line.mjs';
+import {stops} from '../js/harbour.mjs';
 import {CHAPTERS} from '../js/home-atmosphere.mjs';
 import {renderMotionAllowed,mountRenderGateway} from '../js/render-gateway.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url));
@@ -8,27 +10,30 @@ test('Render is between Daedalus and Sofra; clean URL and preview markup are ind
  const html=read('index.html').toString(),start=html.indexOf('id="render-gateway"'),end=html.indexOf('id="sofra-project"');
  assert.ok(html.indexOf('id="tourbillon"')<start&&start<end);
  const section=html.slice(start,end);
- assert.match(section,/href="\/render"/);assert.ok(section.includes('The ultimate web 3D experience I built with JavaScript, TypeScript, WebGPU, and Three.js.'));
- assert.match(section,/data-src="\/assets\/render\/render-preview.mp4"/);
- assert.match(section,/<video[^>]*muted playsinline loop preload="none"/);
- assert.doesNotMatch(section,/<canvas|<video[^>]*\ssrc="/);
+ assert.match(section,/href="\/render"/);
+ assert.match(section,/<canvas class="night-line"/);
+ assert.doesNotMatch(section,/<video|render-preview\.mp4/);
+ assert.equal((section.match(/data-stop="/g)||[]).length,stops.length);
+ for(const [i,stop] of stops.entries())assert.ok(section.includes('data-stop="'+i+'" aria-pressed="'+(i===0)+'">'+stop.name+'</button>'));
  assert.match(read('render.html').toString(),/href="\/#render-gateway"/);
  assert.equal(JSON.parse(read('vercel.json')).cleanUrls,true);
  const keys=CHAPTERS.map(x=>x[0]);assert.ok(keys.lastIndexOf('#tourbillon .ft-card')<keys.indexOf('#render-gateway .render-card')&&keys.lastIndexOf('#render-gateway .render-card')<keys.indexOf('#sofra-project .sofra-feature'));
 });
-test('supplied video is fast-start and video-only; poster is a real WebP',()=>{
- const b=read('assets/render/render-preview.mp4'),p=read('assets/render/render-poster.webp');
- assert.equal(b.toString('ascii',4,8),'ftyp');assert.ok(b.indexOf('moov')<b.indexOf('mdat'));
- const types=[];for(let i=0;i<b.length;){const size=b.readUInt32BE(i),type=b.toString('ascii',i+4,i+8);assert.ok(size>=8&&i+size<=b.length);types.push(type);i+=size;}
- assert.deepEqual(types,['ftyp','moov','mdat']);assert.equal(b.subarray(0,b.indexOf('mdat')).indexOf('soun'),-1);
- assert.ok(b.length>2e6&&b.length<2901781);assert.equal(p.toString('ascii',0,4),'RIFF');assert.equal(p.toString('ascii',8,12),'WEBP');
+test('the train crosses the scene on demand and parks for reduced motion',()=>{
+ assert.equal(journey(6,6,false),0);
+ assert.equal(journey(7.5,6,false),.5);
+ assert.equal(journey(9,6,false),1);
+ assert.equal(journey(9,null,true),-1);
+ assert.equal(journey(10,7,true),journey(12,7,true));
+ assert.ok(journey(1,1,true)>0&&journey(1,1,true)<1);
+ assert.equal(journey(12,null,false),journey(33,null,false));
 });
 test('motion is gated by all five visibility and accessibility conditions',()=>{
  const flags={visible:true,hidden:false,suspended:false,reduced:false,paused:false};
  assert.equal(renderMotionAllowed(flags),true);
  for(const key of Object.keys(flags))assert.equal(renderMotionAllowed({...flags,[key]:!flags[key]}),false,key);
 });
-test('poster is held until a decoded video frame; pause, visibility and reduced motion cancel pending reveal',async()=>{
+test('directory poster is held until a decoded video frame; pause, visibility and reduced motion cancel pending reveal',async()=>{
  const attrs=()=>{const set=new Map();return Object.assign(new EventTarget(),{
   setAttribute(k,v){set.set(k,v)},getAttribute(k){return set.get(k)??null},removeAttribute(k){set.delete(k)},hasAttribute(k){return set.has(k)},toggleAttribute(k,v){v?set.set(k,''):set.delete(k)},style:{setProperty(){},removeProperty(){}}
  });};
