@@ -59,6 +59,8 @@ const server=createServer(async(req,res)=>{
      await page.screenshot({path:path.join(out,engine+'-'+size.width+'-hub.png'),fullPage:true});
      for(const id of ids){
       await page.locator('[data-iw-card="'+id+'"]').click();await page.waitForURL(base+'/interactives/'+id);
+      await page.locator('#iw-stage[aria-busy="false"]').waitFor();
+      if(id==='os'&&await page.locator('#iw-stage .iw-3d').count())await click('Use computer');
       await page.locator('#iw-stage '+(id==='os'?'.iw-os':'canvas')).waitFor();await checkWidth();
       await click('Pause');assert.equal(await page.locator('#iw-pause').getAttribute('aria-pressed'),'true');
       if(id==='room'){
@@ -81,7 +83,7 @@ const server=createServer(async(req,res)=>{
        assert.equal(await surface.evaluate(el=>el.width),480);
        if(engine==='chromium'){
         const original=await surface.elementHandle();
-        const gl=await original.evaluateHandle(el=>el.getContext('webgl'));
+        const gl=await original.evaluateHandle(el=>el.getContext('webgl2')||el.getContext('webgl'));
         assert.ok(await gl.evaluate(ctx=>ctx!==null),'Chromium with SwiftShader should compile the shader');
         const recovery=await gl.evaluateHandle(ctx=>ctx.getExtension('WEBGL_lose_context'));
         await recovery.evaluate(ext=>ext.loseContext());

@@ -26,13 +26,52 @@ function stop(){cancelAnimationFrame(frame);frame=0;last=0;}
 function request(){if(canDraw()&&!frame)frame=requestAnimationFrame(tick);}
 function clear(){drag=null;held.clear();car.turn=null;}
 function resize(){needsSize=true;request();}
+let flight=0,leaving=false,pitch=.65,tilt=.65,scale=1,magnify=1,lean=0,inspecting=false;
+let rect,artIndex=-1,taps=0;
+const controls=$('worlds'),picker=$('scene');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function choose(n){
+ const m=renderer?.mini;if(!m||driving)return;
+ m.choose(n);setHover(-1);taps=0;request();
+}
+function magnification(k){
+ magnify=clamp(magnify*k,.75,2.5);renderer?.mini?.hold();request();
+}
+on($('prev'),'click',()=>choose(renderer.mini.wanted-1));
+on($('next'),'click',()=>choose(renderer.mini.wanted+1));
+on(picker,'change',()=>choose(picker.selectedIndex));
+on($('less'),'click',()=>magnification(.84));on($('more'),'click',()=>magnification(1.19));
+on($('touch'),'click',()=>{
+ const m=renderer.mini;
+ if(m.busy)return;
+ if(!m.label(taps))taps=0;
+ m.tap(taps++,reduceMotion);request();
+});
+on(picker,'pointerdown',()=>{inspecting=true});
+on(picker,'change',()=>{inspecting=false});
+on(picker,'keydown',e=>{inspecting=e.key!=='Escape'&&e.key!=='Enter'});
+on(controls,'focusout',()=>{inspecting=false});
+on(view,'wheel',e=>{
+ if(driving||limited||document.activeElement!==canvas||e.ctrlKey)return;
+ if((magnify>=2.5&&e.deltaY<0)||(magnify<=.75&&e.deltaY>0))return;
+ e.preventDefault();magnification(Math.exp(-.001*e.deltaY));
+},{passive:false});
+on(view,'keydown',e=>{
+ if(driving||limited)return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight')goalYaw+=(e.key==='ArrowLeft'?-1:1)*.26;
+ else if(e.key==='ArrowUp'||e.key==='ArrowDown')tilt=clamp(tilt+(e.key==='ArrowUp'?.1:-.1),.26,1.2);
+ else if(e.key==='+'||e.key==='=')magnification(1.2);
+ else if(e.key==='-')magnification(.82);
+ else return;
+ e.preventDefault();renderer.mini.hold();request();
+});
 function setHover(i){
   hover=i;
   $('hint').hidden=i<0;
-  $('hint').textContent=i<0?'':STOPS[i].label+' ↗';
+  $('hint').textContent=i<0?'':STOPS[i]?STOPS[i].label+' ↗':renderer.mini.label(i-STOPS.length);
   canvas.style.cursor=i!==-1?'pointer':'';
 }
-let street=!reduceMotion,boost=false,sampled=-1,stamp='',notice='',until=0;
+let street=true,boost=false,sampled=-1,stamp='',notice='',until=0;
 const chasing=()=>street&&!limited;
 const radarContext=$('radar').getContext('2d');
 const routePicker=atlas($,on,(place,route)=>{
@@ -118,7 +157,7 @@ function tick(now){
     const i=renderer.pick(...pointer);pointer=null;
     if(hover!==i)setHover(i);
   }
-  const active=isMoving();
+  const active=isMoving()&&!leaving&&(limited||flight===1);
   const idleMotion=!driving&&!still;
   const elapsed=last?now-last:16;
   if(!needsSize&&last&&!active&&!drag&&idleMotion&&elapsed<32){request();return;}
@@ -128,8 +167,10 @@ function tick(now){
     renderer.resize(w,h,quality);needsSize=false;
   }
   const dt=Math.min(.05,elapsed*.001);last=now;
-  if(idleMotion||(active&&!reduceMotion))time+=dt;
-  const desired=driving?0:goalYaw;
+  if(idleMotion||(driving&&!paused&&!reduceMotion))time+=dt;
+  const desired=goalYaw+(reduceMotion?0:lean);
+  const speed=reduceMotion?1:1-Math.exp(-dt*10);
+  scale+=(magnify-scale)*speed;pitch+=(tilt-pitch)*speed;
   yaw+=(desired-yaw)*(reduceMotion||limited||still?1:1-Math.exp(-dt*9));
   if(active){
     const [dx,dy]=inputs(dt),before=car.found;
@@ -157,12 +198,38 @@ function tick(now){
     }
     updateHUD();
   }
-  renderer.draw(car,time,yaw,driving,reduceMotion||(!driving&&still),dt,chasing());
+  if(driving){
+    if(limited)flight=leaving?0:1;
+    else if(reduceMotion)flight=leaving||!renderer.ready()?0:1;
+    else if(leaving)flight=Math.max(0,flight-dt/1.16);
+    else if(renderer.ready())flight=Math.min(1,flight+dt/1.74);
+    const w=rect.width/Math.max(1,view.clientWidth),h=rect.height/Math.max(1,view.clientHeight);
+    const k=1-flight*flight*(3-2*flight);
+    const dx=rect.left+rect.width/2-view.clientWidth/2,dy=rect.top+rect.height/2-view.clientHeight/2;
+    // Scale a single live canvas into the dialog. No switch to a poster.
+    view.style.transform=k?'translate('+dx*k+'px,'+dy*k+'px) scale('+(1+(w-1)*k)+','+(1+(h-1)*k)+')':'';
+    dialog.style.setProperty('--arrival',String(1-k));
+    if(leaving&&flight===0){finishClose();return}
+  }
+  const m=renderer.mini;
+  renderer.draw(car,time,yaw,driving,reduceMotion||(!driving&&still),dt,chasing(),{
+    flight,source:driving?rect:null,zoomFactor:scale,pitchAngle:pitch,held:!!drag||inspecting
+  });
+  if(m&&m.wanted!==artIndex){
+    artIndex=m.wanted;picker.selectedIndex=artIndex;setHover(-1);taps=0;
+    canvas.setAttribute('aria-label',picker.options[artIndex].text+' miniature. Use the arrows to turn and + or - to zoom.');
+    stage.style.setProperty('--scene-hue',[266,331,201,189,157,48,245][artIndex]);
+  }
+  if(m&&!driving&&!m.busy){
+    const label=m.label(taps)||m.label(0);
+    const action=$('touch');
+    if(label&&action.title!==label){action.title=label;action.setAttribute('aria-label',label)}
+  }
   if(!limited&&active&&quality>.62){
     slow=elapsed>35?slow+1:Math.max(0,slow-1);
     if(slow>18){quality=Math.max(.62,quality-.14);needsSize=true;slow=0;}
   }
-  if((active&&(!reduceMotion||car.race?.started||car.cruise||drag||held.size||Math.hypot(car.vx,car.vz)>.03))||idleMotion||
+  if((driving&&(leaving||flight<1||(!active&&!paused)))||(active&&(!reduceMotion||car.race?.started||car.cruise||drag||held.size||Math.hypot(car.vx,car.vz)>.03))||idleMotion||
     pointer||(!driving&&Math.abs(goalYaw-yaw)>.001))request();
   else last=0;
 }
@@ -189,10 +256,14 @@ function resume(){
 function open(map=false,selection=-1){
   if(driving||!renderer)return;
   opener=map?$('destinations'):play;
+  rect=view.getBoundingClientRect();leaving=false;street=true;flight=limited?1:0;
   clear();stop();pointer=null;setHover(-1);driving=true;
+  dialog.style.setProperty('--arrival',String(flight));
   document.dispatchEvent(new Event('feje:drive'));
+  stage.style.minHeight=stage.offsetHeight+'px';
   $('road').append(view);
   renderer.prepare?.();dialog.showModal();
+  if(!flight)view.style.transform='translate('+(rect.left+(rect.width-view.clientWidth)/2)+'px,'+(rect.top+(rect.height-view.clientHeight)/2)+'px) scale('+rect.width/view.clientWidth+','+rect.height/view.clientHeight+')';
   document.body.dataset.cityActive='';
   if(map){
     showMenu('World map');
@@ -203,10 +274,17 @@ function open(map=false,selection=-1){
   }else resume();
   resize();
 }
-function close(){
+function close(instant=false){
   if(!driving)return;
+  if(instant!==true&&!limited&&!reduceMotion&&dialog.open&&!leaving&&flight>0&&!paused){
+    leaving=true;clear();request();return;
+  }
+  finishClose();
+}
+function finishClose(){
+  leaving=false;flight=0;view.style.transform='';
   driving=false;paused=false;clear();stop();
-  stage.prepend(view);menu.hidden=true;$('meters').hidden=true;delete document.body.dataset.cityActive;
+  stage.prepend(view);stage.style.minHeight='';menu.hidden=true;$('meters').hidden=true;delete document.body.dataset.cityActive;
   if(dialog.open)dialog.close();
   opener?.focus({preventScroll:true});opener=null;
   resize();
@@ -219,7 +297,7 @@ on(dialog,'click',e=>{
   const link=e.target.closest('a');
   if(!link||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey||e.defaultPrevented)return;
   const fragment=link.getAttribute('href');
-  close();
+  close(true);
   // Restore the document scrollport before positioning a same-page stop.
   // Keep native fragment history and move keyboard focus out of the city.
   if(fragment?.startsWith('#'))requestAnimationFrame(()=>{
@@ -231,6 +309,7 @@ on(dialog,'click',e=>{
 });
 on(dialog,'cancel',e=>{e.preventDefault();close();});
 on(dialog,'close',()=>{if(!dialog.open)close();});
+for(const event of ['pointerenter','focus','pointerdown'])on(play,event,()=>renderer?.prepare?.());
 on(play,'click',()=>open());
 on($('destinations'),'click',()=>open(true));
 on($('exit'),'click',close);
@@ -267,7 +346,8 @@ on(view,'pointerdown',e=>{
   if(e.button!==0||drag||!renderer||paused)return;
   const rect=canvas.getBoundingClientRect();
   pointer=null;
-  drag={id:e.pointerId,x:e.clientX-rect.left,y:e.clientY-rect.top,start:e.clientX,startY:e.clientY,origin:goalYaw,moved:false,rect};
+  drag={id:e.pointerId,x:e.clientX-rect.left,y:e.clientY-rect.top,start:e.clientX,startY:e.clientY,origin:goalYaw,angle:tilt,moved:false,rect};
+  if(!driving)renderer.mini?.hold();
   canvas.setPointerCapture?.(e.pointerId);request();
 });
 on(view,'pointermove',e=>{
@@ -275,7 +355,7 @@ on(view,'pointermove',e=>{
   if(!drag){
     if(!driving&&(e.pointerType==='mouse'||e.pointerType==='pen')){
       // Coalesce high-frequency pen and mouse samples into one raycast per frame.
-      pointer=[e.offsetX,e.offsetY];request();
+      pointer=[e.offsetX,e.offsetY];lean=(e.offsetX/view.clientWidth-.5)*.14;request();
     }
     return;
   }
@@ -283,22 +363,23 @@ on(view,'pointermove',e=>{
   drag.x=e.clientX-drag.rect.left;drag.y=e.clientY-drag.rect.top;
   const change=e.clientX-drag.start;
   if(Math.hypot(change,e.clientY-drag.startY)>5)drag.moved=true;
-  if(!driving&&drag.moved&&!limited)goalYaw=drag.origin-change*.009;
+  if(!driving&&drag.moved&&!limited){goalYaw=drag.origin-change*.009;tilt=clamp(drag.angle+(e.clientY-drag.startY)*.006,.26,1.22)}
   request();
 });
-on(view,'pointerleave',()=>{pointer=null;if(!driving)setHover(-1);});
+on(view,'pointerleave',()=>{pointer=null;lean=0;if(!driving)setHover(-1);});
 on(view,'pointerup',e=>{
   if(!drag||drag.id!==e.pointerId)return;
   const {x,y,moved}=drag;drag=null;
   if(!driving&&!moved){
     const i=renderer.pick(x,y);
-    if(i>=0)open(true,i);
+    if(i>=STOPS.length){renderer.mini.tap(i-STOPS.length,reduceMotion);request()}
+    else if(i>=0)open(true,i);
   }
 });
 for(const event of ['pointercancel','lostpointercapture'])on(view,event,e=>{if(e.pointerId===drag?.id)drag=null;});
 
 function useMap(){
-  limited=true;pointer=null;
+  limited=true;controls.hidden=true;pointer=null;
   stop();clear();
   renderer?.dispose();
   const replacement=canvas.cloneNode(false);
@@ -311,10 +392,11 @@ async function start(){
   try{
     if(navigator.connection?.saveData)useMap();
     else{
-      const {createView}=await import('./view.mjs');
+      const [{createView},{names}]=await Promise.all([import('./view.mjs'),import('./miniatures.mjs')]);
+      picker.replaceChildren(...names.map(n=>new Option(n,n)));
       if(disposed)return;
       renderer=createView(canvas);renderer.connect(request,useMap);
-      view.dataset.projection='3d';
+      view.dataset.projection='3d';controls.hidden=false;
       on(canvas,'webglcontextlost',e=>{e.preventDefault();useMap();},{once:true});
     }
   }catch{useMap();}
@@ -340,7 +422,7 @@ on(document,'visibilitychange',()=>{
   if(document.hidden){clear();if(isMoving())showMenu('Paused',false);stop();}
   else{start();request();}
 });
-on(motion,'change',e=>{reduceMotion=e.matches;still=reduceMotion;if(reduceMotion)street=false;request();});
+on(motion,'change',e=>{reduceMotion=e.matches;still=reduceMotion;request();});
 on(window,'pageshow',()=>{suspended=false;start();resize();});
 on(window,'pagehide',e=>{
   suspended=true;clear();stop();

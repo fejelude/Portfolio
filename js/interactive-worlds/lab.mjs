@@ -112,7 +112,7 @@ function wheel(x,y,z,radius,width,name,axis){
 }
 
 const shellLift=[0,.78,0], canopyLift=[0,1.3,0],deckLift=[0,.65,0];
-const models=[
+export const models=[
  {name:'Concept EV',desc:'A low electric coupe with a removable canopy and a battery under the floor.',parts:[
   ...[-1.28,0,1.28].map(x=>box([x,-.24,0],[1.27,.15,1.68],'Battery platform','#566e88',[0,-.8,0])),
   carBody(),cabin(),

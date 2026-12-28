@@ -164,7 +164,15 @@
         </div>
         <div class="fj-stage" id="fj-stage" role="group" aria-label="Feje City">
           <div class="fj-view" id="fj-view">
-            <canvas id="fj-canvas" role="img" aria-label="A miniature night city with an arcade, a broadcast tower, a garden and a studio"></canvas>
+            <canvas id="fj-canvas" tabindex="0" role="img" aria-label="A miniature night city with an arcade, a broadcast tower, a garden and a studio"></canvas>
+          </div>
+          <div class="fj-worlds" hidden id="fj-worlds">
+            <button type="button" id="fj-prev" aria-label="Previous miniature">‹</button>
+            <select aria-label="Miniature world" id="fj-scene"></select>
+            <button type="button" id="fj-next" aria-label="Next miniature">›</button>
+            <button type="button" id="fj-less" aria-label="Zoom out">−</button>
+            <button type="button" id="fj-more" aria-label="Zoom in">+</button>
+            <button type="button" id="fj-touch" aria-label="Try something in this world">✦</button>
           </div>
           <div class="fj-strip" hidden id="fj-strip">
             <span id="fj-hint" hidden></span>
