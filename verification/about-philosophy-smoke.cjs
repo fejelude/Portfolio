@@ -19,7 +19,9 @@ function serverFor(root){return createServer(async(req,res)=>{try{
  }catch{res.writeHead(404);res.end();}});}
 
 async function inspect(browser,profile,label,url,enhanced){
- const context=await browser.newContext({...profile,recordVideo:{dir:path.join(out,'raw'),size:profile.viewport}});
+ // Keep the screenshots and viewport at full resolution. Bound the concurrent video encoder.
+ const videoSize=profile.viewport.width>960?{width:960,height:600}:profile.viewport;
+ const context=await browser.newContext({...profile,recordVideo:{dir:path.join(out,'raw'),size:videoSize}});
  const page=await context.newPage(),video=page.video(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await context.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
  try{
@@ -27,7 +29,7 @@ async function inspect(browser,profile,label,url,enhanced){
   await page.evaluate(()=>{document.documentElement.style.scrollBehavior='auto';});
   await page.waitForFunction(()=>document.body.hasAttribute('data-home-atmosphere'));
   const group=page.locator('#about .stats-row');
-  const snap=async name=>page.screenshot({path:path.join(out,label+'-'+name+'.png')});
+  const snap=async name=>page.screenshot({timeout:60000,path:path.join(out,label+'-'+name+'.png')});
   const jump=async selector=>{await page.locator(selector).scrollIntoViewIfNeeded();await page.waitForTimeout(200);};
   await jump('#about .profile-header');await snap('entrance');
   await jump('#about .about-philosophy');await snap('quote');

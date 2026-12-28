@@ -49,13 +49,16 @@ test('poster is held until a decoded video frame; pause, visibility and reduced 
  show(stage,false);assert.equal(video.paused,true);show(stage,true);assert.equal(video.paused,false);
  doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));assert.equal(video.paused,true);
  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));assert.equal(video.paused,false);
+ reduced.matches=true;video.dispatchEvent(new Event('timeupdate'));
+ assert.equal(video.paused,true);assert.equal(root.hasAttribute('data-render-active'),false);
+ reduced.matches=false;reduced.dispatchEvent(new Event('change'));assert.equal(video.paused,false);
  reduced.matches=true;reduced.dispatchEvent(new Event('change'));assert.equal(video.paused,true);assert.equal(stage.hasAttribute('data-render-playing'),false);
  assert.equal(control.hidden,true);dispose();assert.ok(pauses>0);
 });
 
 test('the handcrafted Japanese sign is vector pixel artwork and remains legible without motion',()=>{
  const html=read('index.html').toString(),sign=html.match(/<svg class="render-future-sign"[\s\S]*?<\/svg>/)[0];
- assert.match(sign,/aria-label="未来 — Future"/);assert.match(sign,/shape-rendering="crispEdges"/);
+ assert.match(sign,/aria-label="未来 · Future"/);assert.match(sign,/shape-rendering="crispEdges"/);
  assert.equal((sign.match(/class="render-future-stroke"/g)||[]).length,12);
  assert.doesNotMatch(sign,/<text\b|<image\b|<foreignObject\b/);
  const css=read('css/render-gateway.css').toString();

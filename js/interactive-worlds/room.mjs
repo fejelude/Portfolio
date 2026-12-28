@@ -5,11 +5,11 @@ export function mount(api){
  let hovered=null,rainLevel=1;
  const objects=[
  {id:'window',name:'Look outside',bounds:[37,49,103,86],act(){night=!night;api.discover('window',night?'Midnight has arrived.':'Good morning, little world!')}},
- {id:'computer',name:'Use computer',bounds:[232,78,144,73],act(){computer=!computer;api.discover('computer',computer?'Hello, world! The monitors are online.':'Even developers need rest.');}},
- {id:'lamp',name:'Toggle lamp',bounds:[380,73,41,81],act(){lamp=!lamp;api.discover('lamp',lamp?'Cozy mode activated.':'Lights out!');}},
+ {id:'computer',name:'Use computer',bounds:[232,78,144,73],act(){computer=!computer;api.discover('computer',computer?'Hello, world! The monitors are online.':'Okay fine, I’ll go to bed.');}},
+ {id:'lamp',name:'Toggle lamp',bounds:[380,73,41,81],act(){lamp=!lamp;api.discover('lamp',lamp?'There we go. I can see my keyboard now.':'Lights out!');}},
  {id:'cat',name:'Pet cat',bounds:[153,191,74,48],act(){cat=true;api.discover('cat','Purr! You found the sleepy pixel cat.');}},
- {id:'car',name:'Inspect model car',bounds:[39,150,90,49],act(){car=!car;api.discover('car','Tiny hypercar, big dreams.');}},
- {id:'drawer',name:'Secret drawer',bounds:[362,166,51,42],act(){drawer=!drawer;api.say(drawer?'You found a tiny note: keep learning, keep creating :)':'The drawer is closed.')}}
+ {id:'car',name:'Inspect model car',bounds:[39,150,90,49],act(){car=!car;api.discover('car','I want one of these irl.');}},
+ {id:'drawer',name:'Secret drawer',bounds:[362,166,51,42],act(){drawer=!drawer;api.say(drawer&&caught>=3?'You found my cat’s tiny space helmet!':drawer?'You found a tiny note: the cat knows the password hehe':'The drawer is closed.')}}
  ];
  function choose(o){o.act();api.invalidate()}
  for(const o of objects)api.button(o.name,()=>choose(o));
@@ -47,7 +47,22 @@ export function mount(api){
   rect(ctx,87,49,5,86,'#483954');rect(ctx,40,91,100,4,'#483954');rect(ctx,35,134,110,5,'#987caa');
   rect(ctx,29,40,122,4,'#b69bd0');for(let i=0;i<4;i++){rect(ctx,29+i*5,44,4,96,i%2?'#634c89':'#8467a9');rect(ctx,132+i*5,44,4,96,i%2?'#634c89':'#8467a9')}
  }
+ let caught=0,show=false;
+ const star=api.button('Catch a star',()=>{
+   if(show){
+     caught++;
+     api.say(caught===3?'psst. check the drawer now :3':'Got one! '+caught+' / 3');
+     api.beep();
+   }else{next=clock;api.say('Look by the window!')}
+   show=false;
+ });
+ let clock=0,next=0;
  function draw(dt,t){
+  clock+=dt;
+  if(clock>=next){show=true;next=clock+3.8}
+  if(dt&&clock>next-2)show=false;
+  const text=show?'✦ Catch it!':'Catch a star';
+  if(star.textContent!==text)star.textContent=text;
   rainLevel=dt>0?mix(rainLevel,Number(rain),1-Math.exp(-dt*5)):Number(rain);
   const bg=ctx.createLinearGradient(0,0,480,300);bg.addColorStop(0,night?'#161226':'#675c86');bg.addColorStop(1,night?'#26172f':'#c6a6bd');rect(ctx,0,0,480,300,bg);
   poly(ctx,[[18,36],[218,9],[218,184],[18,218]],night?'#3a2b4d':'#8f7696');poly(ctx,[[218,9],[460,47],[460,216],[218,184]],night?'#473255':'#a186a5');poly(ctx,[[18,218],[218,184],[460,216],[271,292]],night?'#574052':'#b08a83');
@@ -128,6 +143,8 @@ export function mount(api){
   const tip=Math.round(2*Math.sin(t*2));rect(ctx,205,cy+12,12,5,'#c49e99');rect(ctx,214,cy+6+tip,5,10-tip,'#c49e99');rect(ctx,216,cy+3+tip,5,5,'#b48d83');
   if(cat){label(ctx,'♥',190,cy-7,'#f1a1ca',13)}else label(ctx,'z z',194,cy-7-Math.floor(t*2)%3,'#d7b9f2',9);
   label(ctx,(night?'23:59':'08:14')+' / '+(rain?'RAIN':'CLEAR'),17,21,'#edd8ef',9);
+  if(show){const x=80+24*Math.sin(clock*2),y=72+10*Math.cos(clock*3);rect(ctx,x-4,y,9,1,'#ffe5ab');rect(ctx,x,y-4,1,9,'#fff4ad');rect(ctx,x-1,y-1,3,3,'#fff')}
+  if(caught>=3&&drawer){ctx.strokeStyle='#bffcff';ctx.beginPath();ctx.arc(176,cy+7,21,0,7);ctx.stroke();rect(ctx,157,cy+22,38,3,'#d6b2fc')}
   if(hovered){
    const [x,y,w,h]=hovered.bounds;
    for(const [px,py,sx,sy] of [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]]){

@@ -239,14 +239,9 @@ export function coupe(gold=false){
     B(side*.4,.44,-1.145,.38,.18,.09,0x120d21);
     for(let j=0;j<4;j++)B(side*(.277+j*.079),.44,-1.199,.055,.104,.03,0xff3055,1.74);
     B(side*.41,.545,-1.151,.355,.021,.024,0xff908a,1.5);
-    B(side*.55,.111,-.74,.184,.2,.435,0x09091e);
     light.glow(side*.4,.42,1.29,1.35,aqua,.91);light.glow(side*.4,.42,-1.23,1.04,0xff214f,.64);
     light.pool(side*.4,.057,1.49,1.15,3,aqua,.74);
-    for(const z of [-.72,.73]){
-      W(side*.56,.235,z,.244,.19,0x161125);
-      W(side*.67,.235,z,.158,.08,0xcfbbfa,1.1);
-      W(side*.724,.235,z,.081,.034,0x483260);
-    }
+
   }
   B(0,.36,-1.13,1.12,.24,.05,dark);
   for(let j=-2;j<=2;j++)B(j*.08,.184,-1.19,.025,.156,.175,0x594f86);
@@ -266,6 +261,37 @@ export function coupe(gold=false){
   }
   light.shade(0,.052,0,2.7,4.3,1);
   light.pool(0,.054,0,3.3,3.7,0x935aff,.57);
+  const wheels=[];
+  for(const side of [-1,1])for(const z of [-.72,.73]){
+    const w=batch();
+    w.wheel(0,0,0,.244,.19,0x151128);
+    w.wheel(side*.1,0,0,.17,.04,0x494372);
+    for(let i=0;i<3;i++){
+      const y=.14*Math.cos(i*Math.PI/3),dz=.14*Math.sin(i*Math.PI/3);
+      w.line(side*.13,y,dz,side*.13,-y,-dz,.027,0xdcdcff,1.35);
+    }
+    const tire=w.finish();tire.position.set(side*.56,.235,z);
+    wheels.push(tire);group.add(tire);
+  }
+  const brake=new T.Mesh(new T.BoxGeometry(.78,.057,.034),new T.MeshBasicMaterial({color:0xff3555}));
+  brake.position.set(0,.71,-.81);group.add(brake);
+  const jets=[-1,1].map(side=>{
+    const flame=new T.Mesh(new T.ConeGeometry(.075,1,7),new T.MeshBasicMaterial({color:0x83f7ff}));
+    flame.rotation.x=-Math.PI/2;flame.position.set(side*.39,.22,-1.27);group.add(flame);
+    return flame;
+  });
+  group.animate=(run,time)=>{
+    brake.visible=!!run?.brake;
+    for(const tire of wheels){
+      tire.rotation.order='YXZ';
+      tire.rotation.x=(run?.roll||0)/.244;
+      tire.rotation.y=tire.position.z>0?(run?.steer||0)*.33:0;
+    }
+    for(const jet of jets){
+      jet.visible=!!run?.boost&&Math.hypot(run.vx,run.vz)>6;
+      jet.scale.y=.36+.16*Math.sin(time*38);jet.position.z=-1.27-jet.scale.y/2;
+    }
+  };
   const plate=signs(1);plate.label(0,.43,-1.189,.388,.092,'FEJE','#170f2c','#fdf3bc',Math.PI);
   group.add(mesh.finish(),plate.finish());light.finish(group);
   return group;

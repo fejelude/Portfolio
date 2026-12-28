@@ -6,6 +6,9 @@ import {watchPixelRatio} from './feje-tourbillon-quality.mjs';
 
 const fit=(n,min,max)=>Math.min(max,Math.max(min,n));
 const views={
+ exploded:{target:[0,.35,0],azimuth:1.18,elevation:.26,distance:12.4},
+ crown:{target:[2.67,0,0],azimuth:1.22,elevation:.46,distance:1.49},
+ winding:{target:[.93,-.54,.42],azimuth:1.13,elevation:-1.31,distance:3.1},
  overview:{target:[-.34,-.02,.43],azimuth:.89,elevation:.55,distance:13.5},
  carrier:{target:[0,.62,0],azimuth:.78,elevation:1.23,distance:6.50},
  tourbillon:{target:[-1.41,1.10,.22],azimuth:.11,elevation:.68,distance:3.20,tracking:true},
@@ -91,6 +94,8 @@ export function createWatchRenderer(canvas,{mobile=false}={}){
  rebuildReflections();
 
  const {overview}=views;
+ let spread=0,rotation=0;
+ const rim=new T.DirectionalLight(0xffcd87,.82);scene.add(rim);
  let overviewPose=overviewFraming(4/3);
  const target=new T.Vector3(...overviewPose.target),desiredTarget=target.clone();
  const current={...overviewPose},goal={...overviewPose};
@@ -139,7 +144,7 @@ export function createWatchRenderer(canvas,{mobile=false}={}){
   Object.assign(goal,pose,{azimuth:current.azimuth+Math.atan2(Math.sin(turn),Math.cos(turn))});
  }
  function settleCamera(delta,immediate){
-  const weight=immediate?1:1-Math.exp(-Math.max(.005,delta)*13);
+  const weight=immediate?1:1-Math.exp(-Math.max(.005,delta)*7.5);
   target.lerp(desiredTarget,weight);
   let moving=target.distanceToSquared(desiredTarget)>.000001;
   for(const key of ['azimuth','elevation','distance']){
@@ -152,6 +157,7 @@ export function createWatchRenderer(canvas,{mobile=false}={}){
   return moving;
  }
  return {
+  wind(by){rotation+=by;},
   resize,focus,stats,rebuildReflections,
   canDraw(){
    if(!pendingFrame)return true;
@@ -163,8 +169,8 @@ export function createWatchRenderer(canvas,{mobile=false}={}){
    goal.azimuth+=dx;
    goal.elevation=fit(goal.elevation+dy,-1.40,1.49);
   },
-  zoom(factor){goal.distance=fit(goal.distance*factor,1.65,21)},
-  draw(seconds,delta,immediate=false,skySeconds=seconds,paintInterval=delta){
+  zoom(factor){goal.distance=fit(goal.distance*factor,focusDetail?.74:1.65,21)},
+  draw(seconds,delta,immediate=false,skySeconds=seconds,paintInterval=delta,hour=12){
    const start=performance.now();
    if(bufferDirty&&width>0&&height>0){
     // Resize and draw in one task so a compositor never receives a cleared
@@ -173,9 +179,14 @@ export function createWatchRenderer(canvas,{mobile=false}={}){
     bufferDirty=false;
    }
    watch.update(movementAt(seconds));
+   const goalSpread=Number(activeView===views.exploded);
+   spread+=(goalSpread-spread)*(immediate?1:1-Math.exp(-delta*5));
+   watch.split(spread);watch.wind(rotation);watch.hour(hour);
+   const sun=Math.max(0,Math.cos((hour-12)*Math.PI/12));
+   rim.intensity=.45+.56*sun;rim.position.set(5*Math.cos(skySeconds*.09),3,5*Math.sin(skySeconds*.09));
    if(activeView.tracking)desiredTarget.set(...activeView.target).applyAxisAngle(yAxis,watch.carrier.rotation.y);
-   observatory.update(skySeconds,{economy,focus:focusDetail});
-   const settling=settleCamera(delta,immediate);
+   observatory.update(skySeconds,{economy,focus:focusDetail,sun,hour});
+   const settling=settleCamera(delta,immediate)||Math.abs(goalSpread-spread)>.001;
    renderer.render(scene,camera);
    if(pendingFrame)context.deleteSync(pendingFrame);
    pendingFrame=context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE,0);

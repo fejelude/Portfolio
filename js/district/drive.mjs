@@ -24,7 +24,10 @@ export const driveable=accessible;
 // Resolve one axis at a time so the car slides along a kerb instead of sticking.
 export function step(car, dx, dz, dt) {
   const length=Math.max(1,Math.hypot(dx,dz));
-  const t=Math.min(.05,Math.max(0,dt)), k=1-Math.exp(-t*(dx||dz?9:14));
+  const t=Math.min(.05,Math.max(0,dt)),speed=Math.hypot(car.vx,car.vz);
+  car.brake=speed>.8&&((!dx&&!dz)||car.vx*dx+car.vz*dz<0);
+  const grip=car.brake?14:car.boost&&Math.abs(car.steer)>.4?4.5:8;
+  const k=1-Math.exp(-t*grip);
   car.vx+=(dx/length*(car.boost?23:9.8)-car.vx)*k;
   car.vz+=(dz/length*(car.boost?23:9.8)-car.vz)*k;
   const x=Math.max(BOUNDS[0],Math.min(BOUNDS[1],car.x+car.vx*t));
@@ -34,6 +37,9 @@ export function step(car, dx, dz, dt) {
   if(driveable(car.x,z))car.z=z;else car.vz=0;
   const dist=Math.hypot(car.x-oldX,car.z-oldZ);
   car.distance+=dist;
+  car.roll=(car.roll||0)+(car.vx*Math.sin(car.heading)+car.vz*Math.cos(car.heading))*t;
+  const lift=(speed-Math.hypot(car.vx,car.vz))/Math.max(t,.001);
+  car.pitch=((car.pitch||0)+(Math.max(-.023,Math.min(.024,lift*.0006))-(car.pitch||0))*(1-Math.exp(-t*12)));
   if(dist>.002){
     const turn=Math.atan2(car.x-oldX,car.z-oldZ)-car.angle;
     car.angle+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-t*17));
@@ -104,4 +110,20 @@ export function cruiseInput(car,dt){
   const throttle=Math.max(-1,Math.min(1,d/(car.boost?5.8:2.46)));
   const center=-lane(east?car.z:car.x)*.18;
   return east?[throttle,center]:[center,throttle];
+}
+
+// All locations share the same road lattice. Mirror the circuit inwards
+// near the coast of the playable region, never across the world bounds.
+export function trial(city){
+  const [,,x,z]=city,dx=x+60>BOUNDS[1]?-1:1,dz=z-60<BOUNDS[2]?-1:1;
+  return {clock:0,gate:0,started:false,points:[[0,-60],[48,-60],[48,0],[0,0]].map(([a,b])=>[x+a*dx,z+b*dz])};
+}
+export function raceStep(run,dt){
+  const race=run.race;
+  if(!race||race.gate>=race.points.length)return;
+  if(!race.started&&Math.hypot(run.vx,run.vz)>.12)race.started=true;
+  if(!race.started)return;
+  race.clock+=dt;
+  const [x,z]=race.points[race.gate];
+  if(Math.hypot(run.x-x,run.z-z)<2.24)race.gate++;
 }

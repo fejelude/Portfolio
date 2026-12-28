@@ -152,7 +152,10 @@ const server=createServer(async(req,res)=>{
     assert.match(await p.locator('#iw-reward').textContent(),/temporary/);
    }finally{await restricted.close()}
    const nojs=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:568}});
-   try{const p=await nojs.newPage();await p.goto(base+'/interactives');assert.equal(await p.locator('[data-iw-card]').count(),6);assert.ok(await p.locator('[data-iw-dragon] img').evaluate(el=>el.complete&&el.naturalWidth===240));assert.equal(await p.locator('[data-iw-hero-cursor]').count(),1);await p.locator('[data-iw-card="room"]').click();assert.equal(await p.locator('noscript').isVisible(),true)}finally{await nojs.close()}
+   try{const p=await nojs.newPage();await p.goto(base+'/interactives');assert.equal(await p.locator('[data-iw-card]').count(),6);assert.ok(await p.locator('[data-iw-dragon] img').evaluate(el=>el.complete&&el.naturalWidth===240));assert.equal(await p.locator('[data-iw-hero-cursor]').count(),1);await p.locator('[data-iw-card="room"]').click();
+    await p.waitForURL(base+'/interactives/room');
+    await p.locator('noscript .iw-message').waitFor({state:'visible'});
+    assert.equal(await p.locator('noscript').isVisible(),true)}finally{await nojs.close()}
   }finally{await browser.close()}
  }
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

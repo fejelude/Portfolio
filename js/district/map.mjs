@@ -40,6 +40,10 @@ export function overhead(canvas){
       rect(x,i,.08,.58,'#9b95bd');rect(i,x,.58,.08,'#9b95bd');
     }
     }
+    if(car.race){
+      const [x,z]=car.race.points[car.race.gate];
+      ctx.strokeStyle='#77ffee';ctx.lineWidth=.22;ctx.beginPath();ctx.arc(x,z,1.95,0,Math.PI*2);ctx.stroke();
+    }
     STOPS.forEach(({x,z,gate,color,name},i)=>{
       rect(x,z,8,8,color);rect(x,z,7.8,7.8,'#171631');
       for(let j=0;j<12;j++){

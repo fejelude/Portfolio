@@ -34,12 +34,14 @@ const diamond=gemstone(0xf1f7ff,2.41);
 const sapphires=[0x102c74,0x1f56a0,0x418dc2,0x79c9de].map(c=>gemstone(c,1.76));
 const dialInk=new T.MeshBasicMaterial({color:0xf9d3ab});
 const sapphire=new T.MeshPhysicalMaterial({
- color:0xa6d1e4,metalness:.19,roughness:.13,transparent:true,opacity:.28,depthWrite:false,clearcoat:1,ior:1.76,side:T.DoubleSide,forceSinglePass:true
+ color:0xa6d1e4,metalness:.19,roughness:.075,transparent:true,opacity:.34,depthWrite:false,clearcoat:1,ior:1.76,side:T.DoubleSide,forceSinglePass:true
 });
 sapphire.onBeforeCompile=shader=>{
  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
    float rim = pow(1.0 - max(0.0, dot(normal, normalize(vViewPosition))), 3.0);
-   diffuseColor.a *= 0.065 + 0.76 * rim;
+   vec3 ray = refract(-normalize(vViewPosition), normal, 1.0/1.76);
+   outgoingLight += vec3(.16,.29,.39)*rim*pow(abs(ray.z),3.);
+   diffuseColor.a *= 0.045 + 0.85 * rim;
    #include <opaque_fragment>`);
 };
 
@@ -172,7 +174,7 @@ function casework(root){
  setBrilliants(shell,'Diamond coronet • 112 round brilliants',ringSites(JEWEL_LAYOUT.bezel,Math.PI/112),diamond,edge,{prongs:true});
  profile(shell,'Transparent sidewall',[[2.493,.18],[2.471,.62],[2.446,.70]],sapphire,0,0,104).renderOrder=6;
  const arc=Array.from({length:24},(_,i)=>[2.453*Math.cos(i*Math.PI/46),.705+1.89*Math.sin(i*Math.PI/46)]);
- profile(shell,'Curved sapphire dome',arc,sapphire,0,0,104).renderOrder=7;
+ profile(shell,'Curved sapphire dome',arc,sapphire,0,0,176).renderOrder=7;
  for(let i=0;i<8;i++){
   const a=i*TAU/8+.23,x=2.451*Math.cos(a),z=2.451*Math.sin(a);
   cylinder(shell,'Sapphire support column',x,.39,z,.050,.48,brush);
@@ -608,6 +610,10 @@ function timeDial(root,drive){
   shape.lineTo(width,length*.68);shape.lineTo(0,length);shape.lineTo(-width,length*.68);shape.closePath();
   const body=new T.ExtrudeGeometry(shape,{depth:.012,bevelEnabled:true,bevelSize:.003,bevelThickness:.002,bevelSegments:1});
   body.rotateX(-Math.PI/2);mesh(h,'Beveled '+name+' hand',body,material);
+  if(name!=='second'){
+   rod(h,'Polished hand ridge',[0,.014,-.044],[0,.014,-length*.86],width*.13,steel,7);
+   ring(h,'Open counterweight',0,.005,.098,width*.86,.008,.01,edge,22);
+  }else jewel(h,0,.008,.071,.014);
   hands[name]=h;
  }
  jewel(face,0,.221,0,.068);
@@ -661,10 +667,56 @@ function batchMachinedDetails(root){
  root.traverse(o=>{if(o.geometry)candidates.delete(o.geometry)});
  for(const g of candidates)g.dispose();
 }
+// Winding train on the reverse. The crown drives the 16-tooth pinion.
+// All centres are on a single pitch line with a common module of .018.
+function winding(shell){
+ const crown=shell.getObjectByName('Fluted crown');
+ const back=shell.getObjectByName('Caseback medallion');
+ const train=[];
+ let x=1.74,prev=0,phase=0,ratio=1;
+ for(const [i,n] of [16,32,20,40].entries()){
+   if(prev){
+    x-=(prev+n)*.009;
+    phase=meshPhase(Math.PI,phase,prev,n);
+    ratio=-ratio*prev/n;
+   }
+   const wheel=group(back,'Winding wheel '+n,x,.13,-.42);
+   gear(wheel,'Involute winding teeth',n,n*.009,0,i%2?gold:steel,{depth:.045,fine:true});
+   ring(wheel,'Chamfered winding rim',0,.024,0,n*.007,.009,.006,edge,44);
+   jewel(wheel,0,.046,0,.034);
+   train.push({wheel,phase,ratio});
+   prev=n;
+ }
+ for(const r of [.14,.152])ring(crown,'Bright cut flute',0,.087,0,r,.009,.018,edge,48);
+ for(let i=0;i<24;i++){
+   const a=i*TAU/24;
+   rod(crown,'Sunburst cut',[.105*Math.cos(a),.127,.105*Math.sin(a)],[.132*Math.cos(a),.127,.132*Math.sin(a)],.003,steel,5);
+ }
+ return angle=>{
+   crown.rotation.order='ZYX';crown.rotation.y=angle;
+   for(const {wheel,phase,ratio} of train)wheel.rotation.y=phase+angle*ratio;
+ };
+}
+
+function rosette(parent){
+ // Two crossing engine-turned waves. Fine enough for the macro lens.
+ for(const side of [-1,1]){
+   const pts=[];
+   for(let i=0;i<=576;i++){
+     const a=i*TAU/576,r=2.03+side*.044*Math.cos(36*a);
+     pts.push(new T.Vector3(r*Math.cos(a),.073,r*Math.sin(a)));
+   }
+   const curve=new T.CatmullRomCurve3(pts);
+   mesh(parent,'Engine cut rosette',new T.TubeGeometry(curve,576,.005,4,false),edge);
+ }
+}
 export function buildWatch(scene){
  const root=group(scene,'ΔΑΙΔΑΛΟΣ · Fejelude astronomical movement'),shell=casework(root);
- plate(root);
- softOcclusion(root,0,0,2.04,.38);
+ const wind=winding(shell),back=shell.getObjectByName("Caseback medallion");
+ rosette(back);
+ const dialPlate=group(root,"Star plate");
+ plate(dialPlate);
+ softOcclusion(dialPlate,0,0,2.04,.38);
  const carrier=group(root,'Four-arm orbital carrier');
  cylinder(root,'Fixed seat of the orbital bearing',0,.16,0,.50,.145,steel,48);
  ring(root,'Chamfered bearing race',0,.22,0,.465,.065,.058,edge,48);
@@ -677,6 +729,15 @@ export function buildWatch(scene){
   ring(carrier,'Polished arm bearing',x,.435,z,.161,.032,.032,steel,28);
   screw(carrier,x*.83,.40,z*.83,.040);
  }
+ // 24-hour indicator on the fixed chapter ring, independent of the carrier.
+ const day=group(dialPlate,'Manila 24 hour indicator');
+ for(let i=0;i<24;i++){
+   const a=i*TAU/24;
+   const tick=box(dialPlate,'Hour cut',[2.139*Math.sin(a),.117,-2.139*Math.cos(a)],[.013,.014,i%6?.042:.094],i%6?steel:edge);
+   tick.rotation.y=-a;
+ }
+ cylinder(day,'Sun',0,.148,-2.138,.051,.031,edge,24);
+ ring(day,'Sun halo',0,.154,-2.138,.075,.008,.009,gold,30);
  const drive=train(carrier),[x,y,z]=SATELLITES.regulator;
  const feed=dialFeed(root,carrier,drive);
  const station=group(carrier,'Fixed transverse axle forks',x,y,z);
@@ -692,7 +753,13 @@ export function buildWatch(scene){
  const suspension=group(axle,'Inner cage mounting frame',0,-1.063,0);
  const movement=regulator(suspension,0,0),orbit=astronomy(carrier),{hands,swivel,works}=timeDial(carrier,feed);
  batchMachinedDetails(root);
- const watch={root,shell,carrier,hands,movement,orbit,axle,swivel,works,update(state){
+ const dome=shell.getObjectByName("Curved sapphire dome");
+ const watch={root,shell,wind,hour(h){day.rotation.y=-h*TAU/24},split(amount){
+  dome.position.y=amount*2.45;
+  carrier.position.y=amount*1.38;
+  dialPlate.position.y=-amount*.91;
+  back.position.y=-.39-amount*1.88;
+ },carrier,hands,movement,orbit,axle,swivel,works,update(state){
   carrier.rotation.y=state.carrier;axle.rotation.x=state.yoke;swivel.rotation.y=state.dial;
   drive.update(state);movement.update(state);orbit.update(state);
   feed.update(state.time);works.update(state.time);

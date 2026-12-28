@@ -1,12 +1,51 @@
 import * as T from '../vendor/three-r160.1.mjs';
+import {traffic} from './traffic.mjs';
 import {district,accessible,home} from './routes.mjs';
 import {town,coupe} from './city.mjs';
 import {random} from './mesh.mjs';
 import {SPARKS,STOPS,ALL} from './drive.mjs';
 
+// Two instanced batches for rain and tire smoke, around the active car.
+function roadEffects(scene){
+  const create=(shape,count,opacity,color)=>{
+    const mesh=new T.InstancedMesh(shape,new T.MeshBasicMaterial({color,opacity,transparent:true,depthWrite:false}),count);
+    mesh.frustumCulled=false;scene.add(mesh);return mesh;
+  };
+  const mist=create(new T.IcosahedronGeometry(1,0),20,.19,0xe8dcff);
+  const drop=create(new T.BoxGeometry(.012,.34,.012),240,.26,0xbceeff);
+  const tmp=new T.Object3D();
+  let slip=0;
+  return (run,t,active,dt)=>{
+    const drift=Math.hypot(run.vx,run.vz)>6&&(Math.abs(run.steer)>.49||run.brake);
+    slip=Math.max(0,Math.min(1,slip+dt*(drift?6:-3)));
+    mist.visible=active&&slip>.02;
+    if(mist.visible){
+      const sin=Math.sin(run.heading),cos=Math.cos(run.heading);
+      for(let i=0;i<mist.count;i++){
+        const age=(t*1.8+i*.143)%1,d=.75+age*2.1,side=(i%2?1:-1)*(.48+age*.4);
+        tmp.position.set(run.x-sin*d+cos*side,.15+age*.44,run.z-cos*d-sin*side);
+        tmp.rotation.set(age*4,i,0);tmp.scale.setScalar((.12+age*.17)*slip);
+        tmp.updateMatrix();mist.setMatrixAt(i,tmp.matrix);
+      }
+      mist.instanceMatrix.needsUpdate=true;
+    }
+    drop.visible=active;
+    if(drop.visible){
+      drop.material.opacity=.22+.13*Math.sin(t*.29);
+      tmp.scale.setScalar(1);tmp.rotation.set(-.09,0,.13);
+      for(let i=0;i<drop.count;i++){
+        const a=i*36.71+t*1.4,b=i*17.39;
+        tmp.position.set(a-40*Math.round((a-run.x)/40),12-(t*12+i*7.39)%12,b-40*Math.round((b-run.z)/40));
+        tmp.updateMatrix();drop.setMatrixAt(i,tmp.matrix);
+      }
+      drop.instanceMatrix.needsUpdate=true;
+    }
+  };
+}
 export function createView(canvas){
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-20,20,20,-20,.1,145);
+  const effects=roadEffects(scene);
   const city=town(),car=coupe(),goldCar=coupe(true),target=new T.Vector3(),coords=new T.Vector3();
   scene.add(city,car,goldCar);
   const streetCamera=new T.PerspectiveCamera(62,1,.055,180);
@@ -20,13 +59,14 @@ export function createView(canvas){
     loading=true;
     Promise.all([import('./streets.mjs'),import('./sky.mjs'),import('./transit.mjs')]).then(([{streets},{sky,boulevard},{transit}])=>{
       if(!invalidated)return;
-      const blocks=streets(),dome=sky(),road=boulevard(),rail=transit();
+      const flow=traffic(),blocks=streets(),dome=sky(),road=boulevard(),rail=transit();
       const mirror=!software?new T.WebGLRenderTarget(256,144,{depthBuffer:true}):null;
-      scene.add(blocks.root,dome,road,rail.root);
-      sector={blocks,dome,road,mirror,rail};
+      scene.add(flow.root,blocks.root,dome,road,rail.root);
+      sector={flow,blocks,dome,road,mirror,rail};
       invalidated();
     }).catch(()=>{if(invalidated)fail();});
   };
+  const arch=new T.Mesh(new T.TorusGeometry(1.94,.08,6,48),new T.MeshBasicMaterial({color:0x77ffee}));scene.add(arch);
   const stone=new T.OctahedronGeometry(.4);
   // Shade each face once. The glint moves with the actual crystal rotation.
   const faceted=[];
@@ -79,6 +119,7 @@ export function createView(canvas){
     city.barriers.visible=city.base.visible=!tour;
     if(sector){
       const {blocks,road,dome}=sector;
+      sector.flow.root.visible=street;
       blocks.root.visible=road.visible=tour;dome.visible=sector.rail.root.visible=street;
       if(street)sector.rail.update(run,time);
       if(tour){
@@ -112,6 +153,8 @@ export function createView(canvas){
       for(let r=.55;r<boom;r+=.13){
         if(!accessible(run.x-r*dx,run.z-r*dz,2.08)){behind=r-.17;break;}
       }
+      sector.arm=start||reduced?behind:Math.min(behind,sector.arm+(behind-sector.arm)*(1-Math.exp(-dt*5)));
+      behind=sector.arm;
       const blocked=1-behind/boom;
       const y=1.72+blocked*3.6;
       const cam=streetCamera;
@@ -125,13 +168,22 @@ export function createView(canvas){
       if(sector.row!==row||sector.column!==column){
         sector.row=row;sector.column=column;sector.area=district(column*6,row*6);
       }
+      sector.flow.update(run,time,sector.area.code);
       sector.dome.update(cam.position,time,sector.area);
     }
+    arch.visible=playing&&!!run.race;
+    if(arch.visible){
+      const [x,z]=run.race.points[run.race.gate];
+      arch.position.set(x,.3,z);arch.rotation.set(street?0:Math.PI/2,street&&run.race.gate%2?Math.PI/2:0,0);
+    }
+    effects(run,time,street&&!reduced&&!software&&ratio>.65,dt);
     const gold=run.found===ALL;
     car.visible=!gold;goldCar.visible=gold;
     const vehicle=gold?goldCar:car;
     vehicle.position.set(playing?run.x:0,.03,playing?run.z:0);vehicle.rotation.y=playing?(chase?run.heading:run.angle):1.95;
-    vehicle.rotation.z=-Math.min(.06,Math.hypot(run.vx,run.vz)*.004)*Math.sin(run.distance*3);
+    vehicle.animate(playing?run:null,time);
+    vehicle.rotation.z=street&&!reduced?run.steer*Math.min(.05,Math.hypot(run.vx,run.vz)*.004):0;
+    vehicle.rotation.x=street&&!reduced?run.pitch||0:0;
     ring.position.set(run.x,.078,run.z);ring.visible=playing&&!street;
     ring.material.color.set(run.found===ALL?0xffd864:0xe4e7ff);
     for(let i=0;i<gems.length;i++){
@@ -163,10 +215,11 @@ export function createView(canvas){
     petals.material.size=(gold?3.7:1.9)*ratio;
     for(let i=0;i<attr.count;i++){
       const n=i*3,a=time*.46+i;
-      attr.setXYZ(i,seeds[n]+Math.sin(a)*1.26,(seeds[n+1]+time*(gold?2.8:.39))%15,seeds[n+2]+Math.cos(a)*.6);
+      attr.setXYZ(i,seeds[n]+Math.sin(a)*1.26,15-(seeds[n+1]+time*(gold?2.8:.63))%15,seeds[n+2]+Math.cos(a)*.6);
     }
     attr.needsUpdate=true;
     petals.material.sizeAttenuation=false;fountain.material.sizeAttenuation=false;
+    petals.visible=!street||sector.area.code==="JPN";
     petals.position.set(playing?run.x:0,0,playing?run.z:0);
     if(street&&sector.mirror&&ratio>.58){
       const {mirror,road,dome}=sector,uniforms=road.material.uniforms;

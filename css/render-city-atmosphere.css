@@ -1,5 +1,4 @@
-/* Render directory only. All architecture is pre-painted in six original SVGs.
-   A responsive picture selects one composition per depth, no engine or external art. */
+/* The procedural street covers the original layered fallback once its canvas is ready. */
 body.render-collection{background:#0b202a;color:#f7f2e8;position:relative;isolation:isolate}
 .render-alley{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 50% 54%,#28505a,#101e29 63%,#080f14);contain:strict}
 .alley-layer{display:block;position:absolute;inset:-3%;pointer-events:none;transform:translate3d(var(--alley-x,0px),var(--alley-y,0px),0);will-change:transform}
@@ -49,3 +48,16 @@ body.render-collection{background:#0b202a;color:#f7f2e8;position:relative;isolat
 @media(max-aspect-ratio:4/5){.render-collection .collection-main{padding-inline:clamp(17px,5.6vw,38px);padding-top:clamp(32px,9svh,95px)}.render-collection .collection-header{padding:13px}.render-collection .collection-title{gap:24px}.render-collection .city-card{padding:15px 12px;gap:16px}.render-collection .city-pixel-art{width:clamp(65px,18vw,110px)}.render-collection .collection-title .render-future-sign{width:clamp(79px,25vw,120px)}.render-collection .collection-title .render-link{font-size:.8rem;min-height:44px}.render-collection .city-card h2{font-size:clamp(2rem,8vw,3.2rem)}}
 @media(max-width:365px){.render-collection .collection-title>.alley-motion{position:static;justify-self:end;margin-top:-12px}.render-collection .city-card h2{font-size:1.9rem}.render-collection .city-pixel-art{width:60px}}
 @media(prefers-reduced-motion:reduce){.render-alley .alley-layer{transform:none!important;will-change:auto}.render-collection .city-mini-transit,.render-collection .city-fly,.render-collection .city-rain,.render-collection .collection-header .render-future-stroke,.render-collection .collection-header .render-future-current,.render-collection .collection-header .render-future-sparks{animation:none!important}}
+
+.render-collection .collection-header{background:linear-gradient(105deg,#0c1721fa,#0f1c27bc);backdrop-filter:blur(7px)}
+.render-collection .city-card{border-color:#61859577;box-shadow:0 12px 45px #0109147d,inset 0 1px #fff2;transition:border-color .25s,box-shadow .3s}
+.render-collection .city-card:is(:hover,:focus-within){border-color:#ff9758;box-shadow:0 15px 50px #060c15b0,inset 0 1px #ffbe7a66}
+.atlas-exhibit{grid-column:1/-1}
+.atlas-exhibit .city-card{display:grid;grid-template-columns:1fr 1.25fr;align-items:center;gap:28px}
+.atlas-exhibit .render-link{margin-top:20px}
+.atlas-select canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.atlas-select div{display:flex;gap:6px;margin-top:10px}
+.atlas-select button{cursor:pointer;flex:1;border:1px solid #4a6772;color:#f6eee1;background:#101923;font:600 .88rem 'Space Grotesk',sans-serif;min-height:44px}
+.atlas-select [aria-pressed=true]{border-color:#ff8856;background:#472e22;color:#ffd192}
+@media(max-width:760px){.atlas-exhibit .city-card{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.city-card video{transition:scale .7s ease}.city-card:hover video{scale:1.035}}

@@ -1,16 +1,16 @@
 // Drawn on a native pixel grid. The brand marks live beside the illustrations.
 export const STUDIES = {
   engines: [
-    ['Voxel construction','#35bbff'], ['Terrain assembly','#d1e5f4'], ['Cinematic blockout','#b8a9ff']
+    ['Building with blocks','#35bbff'], ['Making terrain','#d1e5f4'], ['Setting up a shot','#b8a9ff']
   ],
   workflow: [
     ['Live editor','#65c8ff'], ['Branch and merge','#b6dcff'], ['Studio sync','#f58c8e'],
-    ['Mesh inspection','#b2e7ef'], ['Code to interface','#d6c5fb'], ['Connected reasoning','#a8f3d7'],
-    ['Amber geometry','#f3a778'], ['Chromatic research','#9babff']
+    ['Mesh inspection','#b2e7ef'], ['Code to interface','#d6c5fb'], ['Connecting ideas','#a8f3d7'],
+    ['Claude','#f3a778'], ['Gemini','#9babff']
   ],
   experiments: [
     ['Hypercar assembly','#ff946c'], ['Exploded watch movement','#eec490'], ['Elevated city construction','#e9a7fc'],
-    ['World formation','#83e8d6'], ['Speculative fabrication','#f9b790']
+    ['World formation','#83e8d6'], ['Trying stuff out','#f9b790']
   ]
 };
 const W=216,H=112,TAU=2*Math.PI;
@@ -70,7 +70,7 @@ function blocks(g,t,p,tone){
   construction.forEach(([x,y,w,d,h],i)=>{
     const a=ease(ramp(p,i*.061,i*.061+.36));
     if(!a)return;
-    prism(g,x,y-(1-a)*32,w,d,h,[tone,'#274f86','#3574a4'],a<.44);
+    prism(g,x,y-(1-a)*32+Math.sin(a*12)*(1-a)*6,w,d,h,[tone,'#274f86','#3574a4'],a<.44);
     if(a>.88)for(let k=1;k<4;k++)g.rect(x+d+5+k*4,y-h+5+k%2*3,2,3,'#a2eafa');
   });
   for(let i=0;i<7;i++)g.rect(54+i*18,37+Math.sin(t*2+i)*9,2,2,tone);
@@ -285,4 +285,51 @@ export function drawStudy(c,group,index,time,resting=false){
   }else{
     [hypercar,watch,metropolis,(g,t,p,tone)=>planet(g,c,t,p,tone),fabrication][index](g,time,p,tone);
   }
+}
+
+// Project the interaction into the illustration's native pixel grid.
+export function interactStudy(ctx,group,index,motion,time,tone){
+ const g=kit(ctx),{x,y,energy}=motion;
+ if(group==='engines'){
+  if(index===0){
+   // Studs and the wire outline of the next snapped block.
+   const u=52+Math.round(x/14)*14,v=45+Math.round(y/8)*8;
+   const pos=Math.min(164,Math.max(34,u-56));
+   prism(g,pos,v-44,17,9,11+energy*8,[tone,'#336291','#489cb9'],energy<.06);
+  }else if(index===1){
+   for(let i=0;i<7;i++){
+    const pts=[];
+    for(let j=0;j<=40;j++){
+     const u=j*4+28,v=68+i*4;
+     const fall=Math.exp(-((u-x)**2+(v-y)**2)/900);
+     pts.push([u,v-(20+energy*18)*fall+3*Math.cos(j*.33+i*.6+time)]);
+    }
+    g.line(pts,i===2?tone:'#89e4c666');
+   }
+  }else{
+   g.polygon([[x,y],[x-20,93],[x+26,93]],'#edd2ff29');
+   g.disc(x,y,3,'#fff',tone);
+  }
+ }else if(index===0||index===4){
+  const row=35+Math.max(0,Math.min(6,Math.round((y-35)/6)))*6;
+  g.rect(76,row,94,5,tone+'38');
+  g.rect(Math.max(78,Math.min(167,x)),row,1,5,'#fff');
+ }else if(index===1||index===2){
+  const stream=index===1?48:56;
+  for(let i=0;i<5;i++){
+   const u=46+((time*38+i*26)%125);
+   g.rect(u,stream+Math.sin(i+time)*3,4,3,tone);
+  }
+  g.line([[x,y],[x,stream],[153,stream]],'#ebf4ff88');
+ }else if(index===3){
+  const a=Math.max(34,Math.min(180,x));
+  g.line([[a,23],[a,91]],tone);
+  for(let j=0;j<9;j++)g.rect(a-3,24+j*8,6,1,'#baffff');
+ }else{
+  for(let j=0;j<index;j++){
+   const a=j/index*TAU+time*.7,r=26+energy*21+Math.sin(a*3)*8;
+   const u=108+r*Math.cos(a),v=56+.72*r*Math.sin(a);
+   g.line([[x,y],[u,v]],tone+'65');g.rect(u,v,2,2,tone);
+  }
+ }
 }

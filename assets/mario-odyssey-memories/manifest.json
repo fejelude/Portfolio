@@ -5,7 +5,7 @@
     {
       "id": "cap-kingdom-bonneton",
       "kind": "kingdom",
-      "caption": "Cap Kingdom — Bonneton",
+      "caption": "Cap Kingdom · Bonneton",
       "file": "cap-kingdom-bonneton.webp",
       "width": 1249,
       "height": 692,
@@ -15,7 +15,7 @@
     {
       "id": "cascade-kingdom-fossil-falls",
       "kind": "kingdom",
-      "caption": "Cascade Kingdom — Fossil Falls",
+      "caption": "Cascade Kingdom · Fossil Falls",
       "file": "cascade-kingdom-fossil-falls.webp",
       "width": 1280,
       "height": 720,
@@ -25,7 +25,7 @@
     {
       "id": "sand-kingdom-tostarena",
       "kind": "kingdom",
-      "caption": "Sand Kingdom — Tostarena",
+      "caption": "Sand Kingdom · Tostarena",
       "file": "sand-kingdom-tostarena.webp",
       "width": 1200,
       "height": 675,
@@ -35,7 +35,7 @@
     {
       "id": "lake-kingdom-lake-lamode",
       "kind": "kingdom",
-      "caption": "Lake Kingdom — Lake Lamode",
+      "caption": "Lake Kingdom · Lake Lamode",
       "file": "lake-kingdom-lake-lamode.webp",
       "width": 1200,
       "height": 675,
@@ -45,7 +45,7 @@
     {
       "id": "wooded-kingdom-steam-gardens",
       "kind": "kingdom",
-      "caption": "Wooded Kingdom — Steam Gardens",
+      "caption": "Wooded Kingdom · Steam Gardens",
       "file": "wooded-kingdom-steam-gardens.webp",
       "width": 1280,
       "height": 720,
@@ -55,7 +55,7 @@
     {
       "id": "cloud-kingdom-nimbus-arena",
       "kind": "kingdom",
-      "caption": "Cloud Kingdom — Nimbus Arena",
+      "caption": "Cloud Kingdom · Nimbus Arena",
       "file": "cloud-kingdom-nimbus-arena.webp",
       "width": 1536,
       "height": 864,
@@ -65,7 +65,7 @@
     {
       "id": "lost-kingdom-forgotten-isle",
       "kind": "kingdom",
-      "caption": "Lost Kingdom — Forgotten Isle",
+      "caption": "Lost Kingdom · Forgotten Isle",
       "file": "lost-kingdom-forgotten-isle.webp",
       "width": 1280,
       "height": 720,
@@ -75,7 +75,7 @@
     {
       "id": "metro-kingdom-new-donk-city",
       "kind": "kingdom",
-      "caption": "Metro Kingdom — New Donk City",
+      "caption": "Metro Kingdom · New Donk City",
       "file": "metro-kingdom-new-donk-city.webp",
       "width": 1200,
       "height": 675,
@@ -85,7 +85,7 @@
     {
       "id": "snow-kingdom-shiveria",
       "kind": "kingdom",
-      "caption": "Snow Kingdom — Shiveria",
+      "caption": "Snow Kingdom · Shiveria",
       "file": "snow-kingdom-shiveria.webp",
       "width": 1536,
       "height": 1085,
@@ -95,7 +95,7 @@
     {
       "id": "seaside-kingdom-bubblaine",
       "kind": "kingdom",
-      "caption": "Seaside Kingdom — Bubblaine",
+      "caption": "Seaside Kingdom · Bubblaine",
       "file": "seaside-kingdom-bubblaine.webp",
       "width": 1536,
       "height": 864,
@@ -105,7 +105,7 @@
     {
       "id": "luncheon-kingdom-mount-volbono",
       "kind": "kingdom",
-      "caption": "Luncheon Kingdom — Mount Volbono",
+      "caption": "Luncheon Kingdom · Mount Volbono",
       "file": "luncheon-kingdom-mount-volbono.webp",
       "width": 1536,
       "height": 1076,
@@ -115,7 +115,7 @@
     {
       "id": "ruined-kingdom-crumbleden",
       "kind": "kingdom",
-      "caption": "Ruined Kingdom — Crumbleden",
+      "caption": "Ruined Kingdom · Crumbleden",
       "file": "ruined-kingdom-crumbleden.webp",
       "width": 1536,
       "height": 864,
@@ -125,7 +125,7 @@
     {
       "id": "bowsers-kingdom-bowsers-castle",
       "kind": "kingdom",
-      "caption": "Bowser’s Kingdom — Bowser’s Castle",
+      "caption": "Bowser’s Kingdom · Bowser’s Castle",
       "file": "bowsers-kingdom-bowsers-castle.webp",
       "width": 1536,
       "height": 864,
@@ -135,7 +135,7 @@
     {
       "id": "moon-kingdom-honeylune-ridge",
       "kind": "kingdom",
-      "caption": "Moon Kingdom — Honeylune Ridge",
+      "caption": "Moon Kingdom · Honeylune Ridge",
       "file": "moon-kingdom-honeylune-ridge.webp",
       "width": 560,
       "height": 315,
@@ -145,7 +145,7 @@
     {
       "id": "mushroom-kingdom-peachs-castle",
       "kind": "kingdom",
-      "caption": "Mushroom Kingdom — Peach’s Castle",
+      "caption": "Mushroom Kingdom · Peach’s Castle",
       "file": "mushroom-kingdom-peachs-castle.webp",
       "width": 1536,
       "height": 864,
@@ -155,7 +155,7 @@
     {
       "id": "dark-side-rabbit-ridge",
       "kind": "kingdom",
-      "caption": "Dark Side — Rabbit Ridge",
+      "caption": "Dark Side · Rabbit Ridge",
       "file": "dark-side-rabbit-ridge.webp",
       "width": 1334,
       "height": 751,
@@ -165,7 +165,7 @@
     {
       "id": "darker-side-culmina-crater",
       "kind": "kingdom",
-      "caption": "Darker Side — Culmina Crater",
+      "caption": "Darker Side · Culmina Crater",
       "file": "darker-side-culmina-crater.webp",
       "width": 1200,
       "height": 675,
@@ -175,7 +175,7 @@
     {
       "id": "meeting-cappy",
       "kind": "story",
-      "caption": "The Adventure Begins — Meeting Cappy",
+      "caption": "The Adventure Begins · Meeting Cappy",
       "file": "meeting-cappy.webp",
       "width": 1536,
       "height": 864,
@@ -185,7 +185,7 @@
     {
       "id": "new-donk-city-festival",
       "kind": "story",
-      "caption": "Jump Up, Super Star! — New Donk City Festival",
+      "caption": "Jump Up, Super Star! · New Donk City Festival",
       "file": "new-donk-city-festival.webp",
       "width": 500,
       "height": 281,
@@ -205,7 +205,7 @@
     {
       "id": "rescuing-princess-peach",
       "kind": "story",
-      "caption": "Rescuing Princess Peach — Escape from the Moon",
+      "caption": "Rescuing Princess Peach · Escape from the Moon",
       "file": "rescuing-princess-peach.webp",
       "width": 1248,
       "height": 693,

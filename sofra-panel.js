@@ -443,7 +443,7 @@
     const copy = picker.querySelector('.picker-heading p');
     if (eyebrow && eyebrow.textContent !== 'SERVER MANAGER') eyebrow.textContent = 'SERVER MANAGER';
     if (title && title.textContent !== 'Choose where Sofra works.') title.textContent = 'Choose where Sofra works.';
-    const pickerCopy = 'Open an installed server to manage Sofra, or add her to another server you control. No dropdowns — everything stays visible and easy to scan.';
+    const pickerCopy = 'Open an installed server to manage Sofra, or add her to another server you control.';
     if (copy && copy.textContent !== pickerCopy) copy.textContent = pickerCopy;
   }
 

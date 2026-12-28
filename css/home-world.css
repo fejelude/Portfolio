@@ -285,3 +285,11 @@ body:has(.world-stage[data-expanded]) :is(.premium-nav,.home-entrance){visibilit
 .feje-world-home .collection-slots button[data-completed]{position:relative}
 .feje-world-home .collection-slots button[data-completed]::after{content:'◆';position:absolute;top:2px;right:4px;color:var(--collection-accent);font-size:9px}
 @container (width < 660px){.feje-world-home .world-viewport button#garage-sound{bottom:74px;right:9px}}
+
+.feje-world-home .collection-slots button{padding:3px;gap:0;font-size:11px;grid-template-columns:minmax(0,1fr)}
+/* Reserve each preview before its mesh loads so the sections below stay put. */
+.feje-world-home .collection-slots button::before{content:"";width:100%;aspect-ratio:196/96;grid-area:1/1}
+.feje-world-home .collection-slots button canvas{grid-area:1/1;min-width:0}
+.feje-world-home .collection-slots canvas,.feje-world-home .world-poster canvas{display:block;width:100%;height:auto;background:radial-gradient(ellipse at 50% 74%,color-mix(in srgb,var(--paint) 30%,#0c0b16),#120f20 73%)}
+.feje-world-home .world-poster canvas{height:100%;object-fit:contain}
+.feje-world-home .collection-slots button[aria-pressed=true] canvas{filter:brightness(1.2)}

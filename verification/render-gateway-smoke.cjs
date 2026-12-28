@@ -64,8 +64,9 @@ async function run(browser,engine,profileName,profile,host,baseline){
  await shot('gateway');result.stationary=await metrics(page);
  await page.emulateMedia({reducedMotion:'reduce'});
  // The video may already be paused before the media query change is dispatched.
- await page.waitForFunction(()=>document.querySelector('[data-render-video]').paused&&
-   !document.querySelector('#render-gateway').hasAttribute('data-render-active'));
+ await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches&&
+   document.querySelector('[data-render-video]').paused&&
+   !document.querySelector('#render-gateway').hasAttribute('data-render-active'),null,{polling:80});
  assert.equal((await snapshot(page)).paused,true);assert.equal(await page.locator('#render-gateway').getAttribute('data-render-active'),null);
  await page.emulateMedia({reducedMotion:'no-preference'});
  // Record continuous natural scroll in both directions at the three chapters.

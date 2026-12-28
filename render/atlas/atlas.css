@@ -119,3 +119,27 @@ kbd{font:600 .62rem var(--mono);opacity:.8;display:inline-block;padding:1px 3px;
 #photo-compose{display:none}#photo-bar{flex-wrap:wrap;gap:6px}#photo-bar .capture-link{pointer-events:auto;background:#172622e8}
 @media(pointer:coarse),(any-pointer:coarse){#photo-compose{display:inline-block}.is-photo.photo-compose #touch-controls{display:flex!important;bottom:max(88px,calc(env(safe-area-inset-bottom) + 76px))}.is-photo #photo-bar button{padding:.4rem .55rem;font-size:.76rem}.is-photo.photo-compose #field-note{bottom:max(220px,calc(env(safe-area-inset-bottom) + 208px))}}
 @media(max-height:490px) and (orientation:landscape) and (any-pointer:coarse){.is-photo.photo-compose #touch-controls{bottom:max(62px,calc(env(safe-area-inset-bottom) + 50px))}}
+
+:root,body[data-region]{
+ color-scheme:dark;--paper:#0d191f;--sheet:#16242b;--ink:#fff5e7;--soft:#c2ced1;--rule:#43555e;--accent:#ff814d;--acid:#ffbe69;
+ --serif:"Space Grotesk",Inter,system-ui,sans-serif;
+ background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif
+}
+#departure{background:radial-gradient(ellipse at 15% 0,#18445569,transparent 63%),radial-gradient(ellipse at 100% 92%,#db572112,transparent 60%),#0b151c}
+.mast,.paper,.folio,.plate,.plate figcaption{border-color:var(--rule)}
+.paper{box-shadow:0 22px 68px #020b115c,inset 0 2px var(--accent)}
+h1,h2,h3,.plate strong,.location strong,legend{font-family:var(--serif);font-weight:700;letter-spacing:-.045em}
+.intro p{font:500 clamp(1rem,1.5vw,1.3rem)/1.4 var(--serif)}
+.micro,.mark,.folio,.overline,.plate small,.seal{color:var(--acid)}
+.plate,#hud :is(.location,.foot),#field-chart,dialog,#loading,#notice{background:#111c23f5;color:var(--ink)}
+.destinations span,dialog select,dialog input{background:var(--paper)}
+.destinations input:checked+span,#hud button[aria-pressed=true]{background:#522e23;color:var(--ink);border-color:var(--accent)}
+#launch{background:#ff8046;color:#1d1512;border-color:#ffac71}
+#launch:hover:not(:disabled){background:#ffad66}
+#hud button:not([aria-pressed=true]):not(#observe){background:#12222be8;color:var(--ink)}
+#hud .location,#hud .foot{border-left:2px solid var(--accent)}
+#hud :is(.instrument,.micro){color:var(--acid)}
+#hud #observe{color:#20130b;background:var(--acid)}
+#hud #observe:hover{background:#ffdda3}
+#hud .foot{max-width:min(360px,94vw)}
+@media(prefers-reduced-motion:no-preference){.destinations span{transition:background .25s,border-color .2s}.plate img{animation:arrive .5s ease-out} @keyframes arrive{from{opacity:.4;scale:1.04}}}

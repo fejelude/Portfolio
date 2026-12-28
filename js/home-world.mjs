@@ -72,7 +72,7 @@ if(stage){
     hud.hidden=false;tours.hidden=true;
     $('garage-hint').hidden=false;
     $('garage-hint').textContent=coarse.matches?'Hold ↑ to drive. Follow the diamonds.':'Drive through the diamonds · WASD or arrows';
-    $('garage-exit').textContent='Exit run';
+    $('garage-exit').textContent='Stop driving';
     canvas.focus({preventScroll:true});
     if(!expanded)viewport.scrollIntoView({block:'center',behavior:'instant'});
     updateRun(0);request();
@@ -339,6 +339,12 @@ if(stage){
     }catch{}
   }
   collection.hidden=false;updateCollection();
+  const previews=new IntersectionObserver(([entry])=>{
+    if(!entry.isIntersecting)return;
+    previews.disconnect();
+    import('./home-world-thumbs.mjs').then(({mountCars})=>mountCars(choiceButtons,poster,stage,signal,motionQuery)).catch(()=>{});
+  },{rootMargin:'140px'});
+  previews.observe(collection);signal.addEventListener('abort',()=>previews.disconnect());
   choiceButtons.forEach(b=>listen(b,'click',()=>changeCollectible(Number(b.dataset.collectibleChoice))));
   listen($('collection-prev'),'click',()=>changeCollectible(queued-1));
   listen($('collection-next'),'click',()=>changeCollectible(queued+1));

@@ -8,7 +8,7 @@
   <link rel="manifest" href="/site.webmanifest">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Itsmefeje | Developer Journey</title>
-  <meta name="description" content="Explore itsmefeje Studios: games, creative experiments, and Sofra, a friendly Discord community bot with moderation, tickets, and a shared dashboard." />
+  <meta name="description" content="Hey, I'm Feje! I make games and occasionally work on other stuff I find interesting :)" />
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="css/portfolio-motion.css">
   <link rel="stylesheet" href="css/portfolio-accessibility.css">
   <link rel="stylesheet" href="/css/district.css">
-</head>
+<link rel="stylesheet" href="/css/controls.css"></head>
 <body class="feje-world-home">
   <a class="skip-link" href="#main-content" tabindex="0">Skip to content</a>
 
@@ -129,7 +129,7 @@
         </div>
         <p class="world-subtitle">16 · Developer, digital artist &amp; engineer</p>
 
-        <p class="world-intro">Hey, I’m Feje! I make games, build 3D worlds, and turn late-night ideas into things you can play.</p>
+        <p class="world-intro">Hey, I’m Feje! I make games and occasionally work on other stuff I find interesting :)</p>
         <div class="fj-actions">
           <button class="fj-primary" type="button" id="fj-play" aria-haspopup="dialog" hidden>
             <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h8c3 0 4 2 5 6l1 5c.6 3.5-2.8 4.4-4.4 2.6L15 16H9l-2.6 2.6C4.8 20.4 1.4 19.5 2 16l1-5c1-4 2-6 5-6Z"/><path d="M6 10.6h4m-2-2v4m7.2-.8h.1m2-2.4h.1"/></svg>
@@ -228,7 +228,7 @@
             <div class="garage-telemetry">
               <span id="garage-time">0.0s</span>
               <span id="garage-stamp" role="status"></span>
-              <button type="button" id="garage-exit">Exit run</button>
+              <button type="button" id="garage-exit">Stop driving</button>
             </div>
             <div class="garage-beacon" id="garage-beacon" aria-hidden="true">◆</div>
             <button type="button" id="garage-sound" aria-pressed="false">Sound off</button>
@@ -242,7 +242,7 @@
             </div>
           </div>
           <div class="garage-tours" id="garage-tours" hidden>
-            <button type="button" id="garage-start">◆ Rooftop run</button>
+            <button type="button" id="garage-start">◆ Drive</button>
             <button type="button" id="garage-inspect" aria-expanded="false">Inspect</button>
             <button type="button" id="garage-expand" aria-label="Expand garage" aria-pressed="false">⛶</button>
           </div>
@@ -268,16 +268,16 @@
             <button class="collection-arrow" id="collection-next" type="button" aria-label="Next hypercar"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
           <div class="collection-slots" role="group" aria-label="Ten hypercars">
-            <button type="button" data-collectible-choice="0" aria-label="01 Aspark Owl — Neon Tokyo" aria-pressed="true" title="Aspark Owl">01</button>
-            <button type="button" data-collectible-choice="1" aria-label="02 Bugatti Tourbillon — Frozen Horizon" aria-pressed="false" title="Bugatti Tourbillon">02</button>
-            <button type="button" data-collectible-choice="2" aria-label="03 Koenigsegg Jesko Attack — Solar Wasteland" aria-pressed="false" title="Koenigsegg Jesko Attack">03</button>
-            <button type="button" data-collectible-choice="3" aria-label="04 Aston Martin Valkyrie — Emerald Sanctuary" aria-pressed="false" title="Aston Martin Valkyrie">04</button>
-            <button type="button" data-collectible-choice="4" aria-label="05 Lotus Evija — Abyss" aria-pressed="false" title="Lotus Evija">05</button>
-            <button type="button" data-collectible-choice="5" aria-label="06 Ferrari F80 — Crimson Foundry" aria-pressed="false" title="Ferrari F80">06</button>
-            <button type="button" data-collectible-choice="6" aria-label="07 Pagani Utopia — Golden Reverie" aria-pressed="false" title="Pagani Utopia">07</button>
-            <button type="button" data-collectible-choice="7" aria-label="08 McLaren W1 — Skyline 2099" aria-pressed="false" title="McLaren W1">08</button>
-            <button type="button" data-collectible-choice="8" aria-label="09 Rimac Nevera R — Storm Circuit" aria-pressed="false" title="Rimac Nevera R">09</button>
-            <button type="button" data-collectible-choice="9" aria-label="10 Czinger 21C — Lunar Outpost" aria-pressed="false" title="Czinger 21C">10</button>
+            <button type="button" data-collectible-choice="0" aria-label="01 Aspark Owl · Neon Tokyo" aria-pressed="true" title="Aspark Owl">01</button>
+            <button type="button" data-collectible-choice="1" aria-label="02 Bugatti Tourbillon · Frozen Horizon" aria-pressed="false" title="Bugatti Tourbillon">02</button>
+            <button type="button" data-collectible-choice="2" aria-label="03 Koenigsegg Jesko Attack · Solar Wasteland" aria-pressed="false" title="Koenigsegg Jesko Attack">03</button>
+            <button type="button" data-collectible-choice="3" aria-label="04 Aston Martin Valkyrie · Emerald Sanctuary" aria-pressed="false" title="Aston Martin Valkyrie">04</button>
+            <button type="button" data-collectible-choice="4" aria-label="05 Lotus Evija · Abyss" aria-pressed="false" title="Lotus Evija">05</button>
+            <button type="button" data-collectible-choice="5" aria-label="06 Ferrari F80 · Crimson Foundry" aria-pressed="false" title="Ferrari F80">06</button>
+            <button type="button" data-collectible-choice="6" aria-label="07 Pagani Utopia · Golden Reverie" aria-pressed="false" title="Pagani Utopia">07</button>
+            <button type="button" data-collectible-choice="7" aria-label="08 McLaren W1 · Skyline 2099" aria-pressed="false" title="McLaren W1">08</button>
+            <button type="button" data-collectible-choice="8" aria-label="09 Rimac Nevera R · Storm Circuit" aria-pressed="false" title="Rimac Nevera R">09</button>
+            <button type="button" data-collectible-choice="9" aria-label="10 Czinger 21C · Lunar Outpost" aria-pressed="false" title="Czinger 21C">10</button>
           </div>
           <p class="collection-note"><span id="garage-signature">Blade nose</span> · stylized 3D collectibles</p>
         </div>
@@ -414,6 +414,9 @@
               <button class="ft-hotspot" type="button" data-ft-inspect="escapement" aria-pressed="false" disabled>Escapement</button>
               <button class="ft-hotspot" type="button" data-ft-inspect="case" aria-pressed="false" disabled>Case &amp; lugs</button>
               <button class="ft-hotspot" type="button" data-ft-inspect="back" aria-pressed="false" disabled>Caseback</button>
+              <button class="ft-hotspot" type="button" data-ft-inspect="exploded" aria-pressed="false" disabled>Exploded view</button>
+              <button class="ft-hotspot" type="button" data-ft-inspect="crown" aria-pressed="false" disabled>Crown</button>
+              <button class="ft-hotspot" type="button" data-ft-inspect="winding" aria-pressed="false" disabled>Winding gears</button>
             </div>
             <div class="ft-view-controls" role="group" aria-label="Watch view">
               <button class="ft-aspect" type="button" data-ft-view="in" aria-label="Zoom in" disabled>+</button>
@@ -462,7 +465,7 @@
               <h2 id="render-title">Render<span>.</span></h2>
               <p class="render-description">The ultimate web 3D experience I built with JavaScript, TypeScript, WebGPU, and Three.js.</p>
             </div>
-            <svg class="render-future-sign" viewBox="0 0 112 64" role="img" aria-label="未来 — Future" focusable="false" shape-rendering="crispEdges">
+            <svg class="render-future-sign" viewBox="0 0 112 64" role="img" aria-label="未来 · Future" focusable="false" shape-rendering="crispEdges">
               <title lang="ja">未来</title>
               <!-- Original integer-grid kanji: five strokes for 未, seven for 来. -->
               <path d="M9 3H103V6H109V12H112V52H109V58H103V61H9V58H3V52H0V12H3V6H9Z" fill="#0d1519"/>
@@ -886,7 +889,7 @@
             <div class="dw-copy">
               <p class="dw-kicker">GAME ENGINES / DEVELOPMENT</p>
               <h3 id="dw-engines-title">My Main Engines</h3>
-              <p>I’m currently learning and working towards mastering three game engines: Roblox Studio, Unity, and Unreal Engine. Roblox is where I started, but I wanna see what else I can make with the other two.</p>
+              <p>I’m learning Roblox Studio, Unity and Unreal Engine. Roblox is where I started, but I wanna see what else I can make with the other two.</p>
             </div>
             <figure class="dw-display">
               <div class="dw-stage" aria-hidden="true">
@@ -903,7 +906,7 @@
           </article>
           <article class="dw-exhibit" id="dw-workflow" data-dw-exhibit="workflow" aria-labelledby="dw-workflow-title">
             <div class="dw-copy">
-              <p class="dw-kicker">DEVELOPMENT TOOLS / AI SYSTEMS</p>
+              <p class="dw-kicker">TOOLS I USE</p>
               <h3 id="dw-workflow-title">Professional Workflow</h3>
               <p>These are some of the tools I use when developing stuff.</p>
             </div>
@@ -1166,7 +1169,7 @@ void main() {
               </div>
             </a>
             
-            <button class="method-card" id="copy-discord" type="button" aria-label="Discord @ itsmefeje — copy Discord username">
+            <button class="method-card" id="copy-discord" type="button" aria-label="Discord @ itsmefeje · copy Discord username">
               <div class="icon-circle">
                 <img src="/assets/discord-contact.svg" width="24" height="24" alt="">
               </div>
@@ -1212,12 +1215,13 @@ void main() {
       <div class="fj-telemetry"><strong id="fj-location"></strong><span id="fj-speed"></span></div>
       <canvas id="fj-radar" width="240" height="240" role="img" aria-label="Nearby streets and crystal locations"></canvas>
       <div class="fj-drive-tools">
+        <button type="button" id="fj-race">Time trial</button>
         <button type="button" id="fj-camera" aria-keyshortcuts="C">Camera</button>
         <button type="button" id="fj-boost" aria-pressed="false">Boost</button>
       </div>
     </div>
     <div class="fj-card" id="fj-menu" hidden>
-      <p class="fj-eyebrow" id="fj-stamps">East Asia • Night drive</p>
+      <p class="fj-eyebrow" id="fj-stamps">Drive East Asia</p>
       <h2 tabindex="-1" id="fj-heading">World map</h2>
       <p id="fj-help">Drive with WASD, arrows, or hold the road. Shift boosts and C switches cameras. Jump with Go or follow the route through fictional streets on Auto drive. Steer to take over. Find a crystal to stamp a city. All 12 unlock the gold coupe.</p>
       <div class="fj-routes">

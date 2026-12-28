@@ -1,4 +1,4 @@
-// Mesh generation is loaded with WebGL, not with the poster-only selector.
+// Shared geometry for the garage and lightweight previews.
 import { collectibleAt } from './home-world-catalogue.mjs';
 export { COLLECTION, collectibleAt } from './home-world-catalogue.mjs';
 const hex=n=>[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];

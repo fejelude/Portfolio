@@ -1,6 +1,7 @@
 // Meridian Atlas • deterministic city generator. Distances are metres; +Y is up.
 // Roads constrain parcels; parcel grammar determines architecture. Camera travel changes
 // residency, not the seeded layout. Graphics/landmark kits own their shared resources.
+import {hangLights} from './lanterns.mjs';
 import * as T from '../../js/vendor/three-r160.1.mjs';
 import { buildLanes, laneGeometry, laneObstacles, laneOccluders, fittingObstacles, createFrontages } from './world/lanes.mjs';
 import {districtInfo,generateDistrict} from './world/districts.mjs';
@@ -1324,6 +1325,7 @@ export function createWorld(scene,materials,regionId,seedInput){
   }
   // A visitor enters a lane, not a square aligned to a temple's symmetry
   // axis. Each genuine reset view begins at a different edge and bearing.
+  const lines=hangLights(group,region,landmarks);
   const arrival=region==='tokyo'?[24.45,44.9,.18]:region==='shanghai'?[27.65,45.27,-.19]:[24.15,44.8,.24];
   const spawn={x:arrival[0],z:arrival[1],yaw:arrival[2],y:walkBase(region,c,arrival[0],arrival[1])};
   const life=makeLife(group,region,c,seed,geo,mats,collides,getPlan,getAnchors,surfaceHeight),horizon=makeHorizon(region,c,seed,geo,group,facade,curtain);
@@ -1362,7 +1364,8 @@ export function createWorld(scene,materials,regionId,seedInput){
     economyActive=nextEconomy;
     if(economyChanged){life.setEconomy(economyActive);for(const a of arts)a.setEconomy?.(economyActive);}
     if(ix!==lastX||iz!==lastZ||quality!==lastQ||economyChanged)schedule(ix,iz,quality);pump(1);
-    const step=clamp(Number.isFinite(dt)?dt:0,0,.12);time+=step;mobilityTime+=step*conditions.factor;horizon.update(pos,quality);under.position.x=x;under.position.z=z;
+    const step=clamp(Number.isFinite(dt)?dt:0,0,.12);time+=step;mobilityTime+=step*conditions.factor;horizon.update(pos,quality);
+    lines.update(time,step,pos,conditions.hour,quality==="low");under.position.x=x;under.position.z=z;
     lifeTime+=clamp(dt||0,0,.12);if(!economyActive&&(economyChanged||lifeTime>=1/(quality==='low'?20:30)||time===0)){life.update(mobilityTime,pos,quality,conditions);lifeTime=0;}
     for(let i=0;i<arts.length;i++){
       const [bx,bz]=SITES[i];const near=(x-bx*BLOCK-26)**2+(z-bz*BLOCK-26)**2<76**2;
@@ -1447,12 +1450,12 @@ export function createWorld(scene,materials,regionId,seedInput){
   }
   function dispose(){
     if(dead)return;dead=true;queue.length=0;for(const b of resident.values())releaseBlock(b.group);resident.clear();plans.clear();
-    life.dispose();horizon.dispose();for(const a of arts)a.dispose();under.geometry.dispose();
+    lines.dispose();life.dispose();horizon.dispose();for(const a of arts)a.dispose();under.geometry.dispose();
     for(const [k,g] of Object.entries(geo))if(!scanned.has(k))g.dispose();for(const g of [...Object.values(liteShapes),...Object.values(economyShapes)])g.dispose();facade.userData.release();curtain.userData.release();brick.userData.release();sign?.userData.release();
     fronts.dispose();smallTile.dispose();roadRepair.dispose();drainIron.dispose();drainVoid.dispose();markYellow.dispose();neutral.dispose();bark.dispose();for(const m of Object.values(leafVariants))m.dispose();ao.userData.release();plant.dispose();foliage.material.userData.release();ownGlow.dispose();group.removeFromParent();
   }
   schedule(0,0,'medium');pump(3);life.update(0,spawn,'medium');horizon.update(spawn);
-  return {spawn,landmarks,update,setConditions(hour,weather){if(dead)return;
+  return {spawn,landmarks,found:lines.found,guide:(pos,goal)=>lines.guide(pos,goal,collides,surfaceHeight),update,setConditions(hour,weather){if(dead)return;
     const beforeWeather=conditions.weather,beforeHour=Math.floor(conditions.hour*4);
     if(Number.isFinite(hour))conditions.hour=mod(hour,24);
     if(['clear','overcast','rain','fog','snow'].includes(weather)){conditions.weather=weather;conditions.factor=weather==='rain'?.83:weather==='snow'?.72:1;}

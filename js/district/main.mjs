@@ -1,4 +1,4 @@
-import {ALL,SPARKS,STOPS,count,createRun,step,worldInput,streetInput,cruiseInput} from './drive.mjs';
+import {trial,raceStep,ALL,SPARKS,STOPS,count,createRun,step,worldInput,streetInput,cruiseInput} from './drive.mjs';
 import {home,distance,REGIONS} from './routes.mjs';
 import {atlas,save,saved,radar,visit,navigation} from './travel.mjs';
 import {overhead} from './map.mjs';
@@ -37,6 +37,7 @@ const chasing=()=>street&&!limited;
 const radarContext=$('radar').getContext('2d');
 const routePicker=atlas($,on,(place,route)=>{
   if(route){
+    car.race=null;
     car.goal=place;car.leg=null;
     car.cruise=true;
     notice='';
@@ -63,7 +64,10 @@ function updateHUD(){
     const text=speed+'  ·  '+(route?route.bearing+'  '+route.blocks+' BLOCKS':REGIONS[place[1]].toUpperCase());
     if($('speed').textContent!==text)$('speed').textContent=text;
   }
-  const id=[car.nearby,car.found,place[0],!!car.outside,route&&car.goal[0],car.cruise,notice&&now<until,chasing(),limited,car.boost].join('-');
+  const race=car.race;
+  const label=race?'Stop '+race.clock.toFixed(1)+'s':'Time trial';
+  if($('race').textContent!==label)$('race').textContent=label;
+  const id=[race?.gate,car.nearby,car.found,place[0],!!car.outside,route&&car.goal[0],car.cruise,now<until?notice:'',chasing(),limited,car.boost].join('-');
   if(id===previous)return;
   previous=id;
   $('camera').hidden=limited;
@@ -73,7 +77,7 @@ function updateHUD(){
   const stop=STOPS[car.nearby],complete=car.found===ALL;
   $('score').textContent=count(car.found)+' / '+SPARKS.length;
   const tip=car.outside?'World map · Pick a city to start a route':coarse.matches?'Hold ahead to drive · Slide to steer':'WASD or arrows to drive · Shift to boost';
-  $('status').textContent=route?(car.cruise?'Cruising to ':'Route to ')+car.goal[0]:
+  $('status').textContent=race?'Drive through the rings · '+(race.gate+1)+'/4':route?(car.cruise?'Cruising to ':'Route to ')+car.goal[0]:
     now<until&&notice?notice:stop?stop.tip:complete?'All 12 found · Gold coupe unlocked':tip;
   $('again').hidden=!complete||!!stop||!!route;
   $('visit').hidden=!stop||!!route;
@@ -128,16 +132,25 @@ function tick(now){
   const desired=driving?0:goalYaw;
   yaw+=(desired-yaw)*(reduceMotion||limited||still?1:1-Math.exp(-dt*9));
   if(active){
-    if(reduceMotion)notice='';
     const [dx,dy]=inputs(dt),before=car.found;
     // Bounded substeps keep contact and pickups stable after a slow frame.
     for(let t=dt;t>0;t-=1/90)step(car,dx,dy,Math.min(t,1/90));
+    if(car.race){
+      // Keep time independently of the physics step cap on slower devices.
+      raceStep(car,elapsed*.001);
+      if(car.race.gate===4){
+        const key='feje.trial.'+car.city[0],clock=car.race.clock;
+        let best=clock;
+        try{const old=Number(localStorage.getItem(key));if(old>0)best=Math.min(old,clock);localStorage.setItem(key,String(best));}catch{}
+        notice='Finished in '+clock.toFixed(1)+'s · Best '+best.toFixed(1)+'s';until=now+6500;car.race=null;
+      }
+    }
     if(before!==car.found){
       save(car.city,car.found);
-      if(!before){notice=car.city[0]+' stamped ◆';until=now+1400;}
+      if(!before&&!car.race){notice=car.city[0]+' · First one!';until=now+1400;}
     }
     const grid=Math.round(car.x/6)+','+Math.round(car.z/6);
-    if(grid!==stamp){stamp=grid;visit(car);}
+    if(grid!==stamp&&!car.race){stamp=grid;visit(car);}
     if(car.goal&&distance(car.goal,car.x,car.z)<1.22){
       notice='Arrived in '+car.goal[0];until=now+2100;
       car.goal=null;car.cruise=false;car.leg=null;car.vx=0;car.vz=0;
@@ -149,7 +162,7 @@ function tick(now){
     slow=elapsed>35?slow+1:Math.max(0,slow-1);
     if(slow>18){quality=Math.max(.62,quality-.14);needsSize=true;slow=0;}
   }
-  if((active&&(!reduceMotion||car.cruise||drag||held.size||Math.hypot(car.vx,car.vz)>.03))||idleMotion||
+  if((active&&(!reduceMotion||car.race?.started||car.cruise||drag||held.size||Math.hypot(car.vx,car.vz)>.03))||idleMotion||
     pointer||(!driving&&Math.abs(goalYaw-yaw)>.001))request();
   else last=0;
 }
@@ -227,6 +240,11 @@ on($('pause'),'click',()=>paused?resume():showMenu('Paused'));
 on($('reset'),'click',()=>{car=createRun(car.found,car.city);notice='';resume();});
 on($('cancel'),'click',()=>{car.goal=null;car.cruise=false;car.leg=null;resume();});
 on($('camera'),'click',()=>{camera();dialog.focus({preventScroll:true});});
+on($('race'),'click',()=>{
+  if(car.race)car.race=null;
+  else{car=createRun(car.found,car.city);car.race=trial(car.city);stamp='';notice='';}
+  clear();dialog.focus({preventScroll:true});updateHUD();request();
+});
 on($('boost'),'click',()=>{boost=!boost;dialog.focus({preventScroll:true});request();});
 on($('again'),'click',()=>{
   car=createRun(0,car.city);save(car.city,0);notice='';

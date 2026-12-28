@@ -1,4 +1,4 @@
-// ATLAS — orchestration only. Do not load WebGL and generation modules until entry.
+// ATLAS · orchestration only. Do not load WebGL and generation modules until entry.
 import { createUI } from './ui.mjs';
 import {createFieldGuide,nearestObservation} from './field-guide.mjs';
 import {acousticObstruction} from './ambience-control.mjs';
@@ -186,10 +186,11 @@ function updateDiscovery() {
     if (d<distance) { closest=landmark; distance=d; }
     if (mode!=='free' && d<7 && !discovered.has(landmark.id)) {
       discovered.add(landmark.id); saveDiscovery();
-      notify('Discovered · ' + landmark.name);
+      world.found(landmark); notify(discovered.size===world.landmarks.length?'You found all three spots! :3':'Found '+landmark.name+'!');
     }
     if (!discovered.has(landmark.id) && d<unseenDistance) { unseen=landmark;unseenDistance=d; }
   }
+  world.guide(player.position,(mode==='first'||mode==='third')?waypoint:null);
   const selected=waypoint || unseen || closest;
   const focus=mode==='free' ? (player.streamPosition || player.position) : player.position;
   nearest=selected ? {...selected,distance:Math.round(Math.hypot(focus.x-selected.x,focus.z-selected.z))} : null;
@@ -202,18 +203,18 @@ function frame(stamp) {
   const dt=clamp(raw,0,0.1);
   elapsed+=dt;
   try {
-    const input={...ui.input,weather}; ui.input.lookX=0; ui.input.lookY=0;
+    const input={...ui.input,weather}; ui.input.center=false; ui.input.lookX=0; ui.input.lookY=0;
     // Small substeps prevent large input/collision steps when desktop or mobile drops frames.
     const steps=Math.max(1,Math.ceil(dt/(1/40)));
     for(let step=0;step<steps;step++) {
-      player.update(dt/steps,{...input,lookX:step===0 ? input.lookX : 0,lookY:step===0 ? input.lookY : 0,jump:input.jump});
+      player.update(dt/steps,{...input,center:step===0&&input.center,lookX:step===0 ? input.lookX : 0,lookY:step===0 ? input.lookY : 0,jump:input.jump});
     }
     const focus=player.streamPosition || player.position;
     world.update(focus,quality,dt);
     if(cycle){hour=(hour+dt/25)%24; if(elapsed-lastClock>.15){graphics.setTime(hour);world.setConditions?.(hour,weather);lastClock=elapsed;}}
     graphics.update(raw,focus);
     world.setEconomy?.(!!graphics.economyActive);
-    if(graphics.economyActive&&!economyShown){economyShown=true;notify('Economy rendering enabled for this device');}
+    if(graphics.economyActive&&!economyShown){economyShown=true;notify('Lowered the graphics to keep things smooth');}
     graphics.render();
     if(sound){const motor=player.stats();sound.update(graphics.camera,player.position,weather,motor.grounded ? motor.speed || 0 : 0,dt,world.landmarks,mode,activity,hour,motor.footfallSerial);}
     if(elapsed-lastHUD>.14) {
@@ -306,7 +307,7 @@ const ui=createUI({
   onDye(value){dye=oneOf(value,['default','amber','jade','plum'],dye);player?.setDye?.(dye);if(active&&paused)drawStill();hud();},
   onMode(value){mode=oneOf(value,MODES,mode);guide?.breakTrail();player?.setMode(mode);if(active&&paused){player.update(0,{});drawStill();}refreshFieldGuide();hud();},
   onPause:setPaused,
-  onReset(){if(active){guide?.breakTrail();player.reset(world,region,character);player.setMode(mode);world.update(player.position,quality,0);drawStill();refreshFieldGuide(true);notify('Returned to arrival point');}},
+  onReset(){if(active){guide?.breakTrail();player.reset(world,region,character);player.setMode(mode);world.update(player.position,quality,0);drawStill();refreshFieldGuide(true);notify('Back at the start');}},
   onWaypoint(id){
     waypoint=null;
     if(typeof id==='string'&&id.startsWith('place:')){
