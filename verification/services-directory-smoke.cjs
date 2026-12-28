@@ -27,18 +27,13 @@ async function check(browser,profile,name,url){
   const overlaps=(a,b)=>Math.min(a.x+a.width,b.x+b.width)>Math.max(a.x,b.x)+1&&Math.min(a.y+a.height,b.y+b.height)>Math.max(a.y,b.y)+1;
   assert.ok(!overlaps(wizardBox,titleBox)&&!overlaps(wizardBox,introBox),'wizard must not cover title or intro');
   assert.equal(await wizard.getAttribute('aria-hidden'),'true');
-  const poses=wizard.locator('[data-svc-wizard-frame]');
-  const poseState=()=>poses.evaluateAll(els=>els.map(el=>Number(getComputedStyle(el).opacity)));
-  const seen=new Set();
-  for(let i=0;i<4;i++){
-   const state=await poseState();assert.equal(state.filter(n=>n===1).length,1);seen.add(state.indexOf(1));
-   if(i<3)await page.waitForFunction(previous=>[...document.querySelectorAll('[data-svc-wizard-frame]')].findIndex(e=>Number(getComputedStyle(e).opacity)===1)!==previous,state.indexOf(1),{polling:50});
-  }
-  assert.equal(seen.size,4);
+  const rig=wizard.locator('canvas');await rig.waitFor();
+  const poseState=()=>rig.evaluate(c=>c.toDataURL());
+  await page.waitForFunction(first=>document.querySelector('[data-svc-wizard] canvas').toDataURL()!==first,await poseState());
   await header.screenshot({path:path.join(out,name+'-wizard.png'),animations:'disabled'});
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForFunction(()=>!document.querySelector('[data-svc-wizard-active]'),null,{polling:100});
-  assert.deepEqual(await poseState(),[1,0,0,0]);
+  {const before=await poseState();await page.waitForTimeout(140);assert.equal(await poseState(),before)}
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.waitForFunction(()=>document.querySelector('[data-svc-wizard-active]'),null,{polling:100});
   await frame.scrollIntoViewIfNeeded();
@@ -51,19 +46,15 @@ async function check(browser,profile,name,url){
    const b=await row.boundingBox(),icon=await row.locator('.svc-icon-well').boundingBox(),copy=await row.locator('.svc-row-copy').boundingBox();
    assert.ok(icon.x+icon.width<=copy.x+1&&copy.x+copy.width<=b.x+b.width+1,'row icon and copy must not overlap');
    assert.equal(await row.evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
-   const sprite=row.locator(['.svc-game-block','.svc-model-core','.svc-web-cursor'][i]);
-   assert.notEqual(await sprite.evaluate(e=>getComputedStyle(e).animationName),'none');
+   assert.ok(await row.locator('.svc-icon path').count());
   }
   const samples=frame.locator('.svc-sample');
-  assert.deepEqual(await samples.evaluateAll(els=>els.map(el=>Number(el.dataset.svcFrames))),[4,5,4]);
+  assert.deepEqual(await samples.evaluateAll(els=>els.map(el=>el.querySelector('[data-figure]').dataset.figure)),['game','model','web']);
   for(let i=0;i<3;i++){
    const row=rows.nth(i),sample=samples.nth(i);await row.scrollIntoViewIfNeeded();
    await page.waitForFunction(i=>document.querySelectorAll('[data-svc-row]')[i].hasAttribute('data-svc-row-active'),i);
-   const steps=sample.locator('[data-frame]');
-   const state=()=>steps.evaluateAll(els=>els.map(el=>Number(getComputedStyle(el).opacity)));
-   const before=await state();assert.equal(before.filter(n=>n===1).length,1);
-   await page.waitForTimeout(1300);
-   const after=await state();assert.equal(after.filter(n=>n===1).length,1);assert.notDeepEqual(after,before);
+   const canvas=sample.locator('canvas');await canvas.waitFor();
+   await page.waitForFunction(([i,first])=>document.querySelectorAll('.svc-sample')[i].querySelector('canvas').toDataURL()!==first,[i,await canvas.evaluate(c=>c.toDataURL())]);
   }
   await page.waitForFunction(()=>Number(document.querySelector('#services').style.getPropertyValue('--svc-wash'))>0);
   const start=await page.evaluate(()=>document.querySelector('#services').style.getPropertyValue('--svc-parallax'));
@@ -73,20 +64,19 @@ async function check(browser,profile,name,url){
   await cta.scrollIntoViewIfNeeded();
   await page.evaluate(()=>{const e=document.querySelector('#services .svc-cta');window.scrollTo({top:scrollY+e.getBoundingClientRect().top-100,behavior:'instant'});});
   await page.waitForFunction(()=>!document.querySelector('[data-svc-wizard-active]'),null,{polling:100});
-  assert.deepEqual(await poseState(),[1,0,0,0]);
+  {const before=await poseState();await page.waitForTimeout(140);assert.equal(await poseState(),before)}
   const b=await cta.boundingBox();assert.ok(b.height>=44);
   await cta.focus();assert.equal(await cta.evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForFunction(()=>!document.querySelector('[data-svc-row-active]'),null,{polling:100});
-  assert.equal(await rows.first().locator('.svc-game-block').evaluate(e=>getComputedStyle(e).animationName),'none');
-  assert.equal(await samples.first().locator('[data-frame="0"]').evaluate(e=>getComputedStyle(e).opacity),'1');
+  assert.equal(await samples.locator('canvas').count(),3);
   await page.locator('#services[data-svc-ambient-active]').waitFor({state:'detached'});
   assert.equal(await page.locator('#services').getAttribute('data-svc-ambient-active'),null);
   await cta.click();assert.equal(new URL(page.url()).hash,'#contact');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.waitForFunction(()=>!document.querySelector('[data-svc-row-active]'),null,{polling:100});
   assert.deepEqual(errors,[]);
-  console.log(name,JSON.stringify({palettes,overflow:false,threeIcons:true,wizardFourPoses:true,wizardNoOverlap:true,wizardOffscreen:true,reducedMotion:true,contactLink:true,offscreenPaused:true}));
+  console.log(name,JSON.stringify({palettes,overflow:false,threeIcons:true,wizard3D:true,wizardNoOverlap:true,wizardOffscreen:true,reducedMotion:true,contactLink:true,offscreenPaused:true}));
  }finally{await page.close()}
 }
 (async()=>{await mkdir(out,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;

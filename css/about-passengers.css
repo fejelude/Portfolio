@@ -5,7 +5,7 @@
   gap: 8px;
 }
 
-/* The size is reserved before the atlas loads. */
+/* The size is reserved for the animated character. */
 .about-passengers {
   position: relative;
   display: block;
@@ -17,12 +17,6 @@
   touch-action: pan-y pinch-zoom;
 }
 
-.about-passengers[data-passenger-ready] {
-  background-image: url("/assets/about/tokyo-passengers.png");
-  background-size: 900% 300%;
-  background-repeat: no-repeat;
-  image-rendering: pixelated;
-}
 
 @media (max-width: 640px) {
   .about-passengers {

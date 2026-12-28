@@ -49,7 +49,7 @@ const runeMotion = {
   spell: ['scale(.38) rotate(-12deg)', 'scale(1.16)', 'scale(.86) rotate(8deg)'],
 };
 const poses = {
-  signal: ['.feje-pixel-art', -4],
+  signal: ['.keepsake[data-figure=companion]', -4],
   spell: ['svg', -6],
 };
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));

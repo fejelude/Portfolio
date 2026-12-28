@@ -2,9 +2,9 @@
 body.render-collection{background:#0b202a;color:#f7f2e8;position:relative;isolation:isolate}
 .render-alley{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 50% 54%,#28505a,#101e29 63%,#080f14);contain:strict}
 .alley-layer{display:block;position:absolute;inset:-3%;pointer-events:none;transform:translate3d(var(--alley-x,0px),var(--alley-y,0px),0);will-change:transform}
-.alley-layer img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;image-rendering:pixelated}
+.alley-layer img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;image-rendering:auto}
 .alley-layer--depth{z-index:0}.alley-layer--facades{z-index:1}.alley-layer--foreground{z-index:3}
-.alley-weather{position:absolute;inset:0;width:100%;height:100%;z-index:4;image-rendering:pixelated;pointer-events:none}
+.alley-weather{position:absolute;inset:0;width:100%;height:100%;z-index:4;image-rendering:auto;pointer-events:none}
 .alley-vignette{position:absolute;inset:0;z-index:5;background:radial-gradient(ellipse at 50% 43%,transparent 30%,#07111936 85%,#050c1299 100%);pointer-events:none}
 .render-collection .collection-main{position:relative;z-index:0;width:min(1190px,100%);padding-top:clamp(32px,6.5vh,76px);padding-bottom:clamp(44px,9vh,110px);gap:clamp(28px,5vh,56px)}
 .render-collection .collection-header{background:linear-gradient(105deg,#101b24e8,#13242c9c 72%,#13272da6);border:1px solid #7e82705c;border-bottom:1px solid #b88b56a8;box-shadow:inset 0 -1px #af71364a;overflow:visible}
@@ -55,7 +55,7 @@ body.render-collection{background:#0b202a;color:#f7f2e8;position:relative;isolat
 .atlas-exhibit{grid-column:1/-1}
 .atlas-exhibit .city-card{display:grid;grid-template-columns:1fr 1.25fr;align-items:center;gap:28px}
 .atlas-exhibit .render-link{margin-top:20px}
-.atlas-select canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.atlas-select canvas{display:block;width:100%;height:auto;image-rendering:auto}
 .atlas-select div{display:flex;gap:6px;margin-top:10px}
 .atlas-select button{cursor:pointer;flex:1;border:1px solid #4a6772;color:#f6eee1;background:#101923;font:600 .88rem 'Space Grotesk',sans-serif;min-height:44px}
 .atlas-select [aria-pressed=true]{border-color:#ff8856;background:#472e22;color:#ffd192}

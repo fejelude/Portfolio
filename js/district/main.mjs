@@ -1,3 +1,4 @@
+import {loading as reveal} from '../reveal.mjs';
 import {trial,raceStep,ALL,SPARKS,STOPS,count,createRun,step,worldInput,streetInput,cruiseInput} from './drive.mjs';
 import {home,distance,REGIONS} from './routes.mjs';
 import {atlas,save,saved,radar,visit,navigation} from './travel.mjs';
@@ -26,6 +27,7 @@ function stop(){cancelAnimationFrame(frame);frame=0;last=0;}
 function request(){if(canDraw()&&!frame)frame=requestAnimationFrame(tick);}
 function clear(){drag=null;held.clear();car.turn=null;}
 function resize(){needsSize=true;request();}
+let introLoad,driveLoad;
 let flight=0,leaving=false,pitch=.65,tilt=.65,scale=1,magnify=1,lean=0,inspecting=false;
 let rect,artIndex=-1,taps=0;
 const controls=$('worlds'),picker=$('scene'),detail=$('detail');
@@ -237,6 +239,8 @@ function tick(now){
   renderer.draw(car,time,yaw,driving,reduceMotion||(!driving&&still),dt,chasing(),{
     flight,source:driving?rect:null,zoomFactor:scale,pitchAngle:pitch,held:!!drag||inspecting
   });
+  if(introLoad){introLoad.ready();introLoad=null}
+  if(driveLoad&&(limited||renderer.ready())){driveLoad.ready();driveLoad=null}
   if(m&&m.wanted!==artIndex){
     artIndex=m.wanted;picker.selectedIndex=artIndex;setHover(-1);taps=0;
     canvas.setAttribute('aria-label',picker.options[artIndex].text+' miniature. Use the arrows to turn and + or - to zoom.');
@@ -291,6 +295,7 @@ function open(map=false,selection=-1){
   document.dispatchEvent(new Event('feje:drive'));
   stage.style.minHeight=stage.offsetHeight+'px';
   $('road').append(view);
+  if(!limited&&!map&&!renderer.ready())driveLoad=reveal($('road'),'Getting the car ready ♡');
   renderer.prepare?.();dialog.showModal();
   if(!flight)frameDrive();
   document.body.dataset.cityActive='';
@@ -311,6 +316,7 @@ function close(instant=false){
   finishClose();
 }
 function finishClose(){
+  driveLoad?.cancel();driveLoad=null;
   leaving=false;flight=0;view.style.transform='';view.style.maskImage='';
   driving=false;paused=false;clear();stop();
   stage.prepend(view);stage.style.minHeight='';menu.hidden=true;$('meters').hidden=true;delete document.body.dataset.cityActive;
@@ -417,6 +423,10 @@ on(view,'pointerup',e=>{
 for(const event of ['pointercancel','lostpointercapture'])on(view,event,e=>{if(e.pointerId===drag?.id)drag=null;});
 
 function useMap(){
+  if(!navigator.connection?.saveData&&!$('retry')){
+    const again=document.createElement('button');again.type='button';again.id='fj-retry';again.textContent='Retry 3D';
+    again.addEventListener('click',()=>location.reload());$('strip').prepend(again);
+  }
   limited=true;detail.hidden=true;controls.hidden=true;pointer=null;
   stop();clear();
   renderer?.dispose();
@@ -426,7 +436,7 @@ function useMap(){
 }
 async function start(){
   if(loading||renderer||disposed||!nearby||document.hidden)return;
-  loading=true;
+  loading=true;introLoad=reveal(view);
   try{
     if(navigator.connection?.saveData)useMap();
     else{

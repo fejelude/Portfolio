@@ -1,7 +1,7 @@
 import {device,stage3d} from './studio.mjs';
 
 // One offscreen GPU surface. Copy only the card that needs a new frame.
-export function previews(cards,motion,checkMotion){
+export function previews(cards,motion,checkMotion,loadingVeils){
  const canvas=document.createElement('canvas'),renderer=device(canvas,true);
  const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
  const cpu=ext&&/swiftshader|llvmpipe|software rasterizer|microsoft basic render/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
@@ -19,7 +19,7 @@ export function previews(cards,motion,checkMotion){
    const world=await stage3d(item.card.dataset.iwCard);
    if(disposed){world.dispose();return}
    item.world=world;
-  }catch{item.failed=true}
+  }catch{item.failed=true;item.veil?.cancel()}
   finally{loading=item.pending=false;wake()}
  }
  function tick(now){
@@ -41,8 +41,8 @@ export function previews(cards,motion,checkMotion){
   try{
    item.world.render(renderer,item.time,dt,item.lean);
    item.ctx.drawImage(canvas,0,0);
-   if(!item.el.isConnected)item.stage.append(item.el);
-  }catch{item.failed=true;item.el.remove()}
+   if(!item.el.isConnected){item.stage.append(item.el);item.veil?.ready()}
+  }catch{item.failed=true;item.el.remove();item.veil?.cancel()}
   wake();
  }
  const observer=new IntersectionObserver(entries=>{
@@ -52,7 +52,7 @@ export function previews(cards,motion,checkMotion){
  for(const card of cards){
   const stage=card.querySelector('.iw-art-stage'),el=document.createElement('canvas');
   el.width=canvas.width;el.height=canvas.height;el.className='iw-live-preview';el.setAttribute('aria-hidden','true');
-  const item={card,stage,el,ctx:el.getContext('2d',{alpha:false}),time:0,last:0,lean:0,target:0};
+  const item={card,stage,el,veil:loadingVeils?.[items.size],ctx:el.getContext('2d',{alpha:false}),time:0,last:0,lean:0,target:0};
   items.set(stage,item);observer.observe(stage);
   card.addEventListener('pointermove',e=>{
    if(e.pointerType==='touch'||motion.matches)return;

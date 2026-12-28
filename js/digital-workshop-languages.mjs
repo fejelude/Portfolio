@@ -53,8 +53,8 @@ export function updateLanguageEditor(entry,index,time,resting){
  if(el.dataset.langLight!==signature)el.dataset.langLight=signature;
 }
 function painter(c){
- const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.max(0,w),Math.max(0,h));};
- const path=(pts,color,fill)=>{if(!pts.length)return;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(Math.round(x)+.5,Math.round(y)+.5):c.moveTo(Math.round(x)+.5,Math.round(y)+.5));if(fill){c.closePath();c.fillStyle=fill;c.fill();}if(color){c.strokeStyle=color;c.stroke();}};
+ const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,Math.max(0,w),Math.max(0,h));};
+ const path=(pts,color,fill)=>{if(!pts.length)return;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x+.5,y+.5):c.moveTo(x+.5,y+.5));if(fill){c.closePath();c.fillStyle=fill;c.fill();}if(color){c.strokeStyle=color;c.stroke();}};
  const ellipse=(x,y,rx,ry,color,fill)=>path(Array.from({length:49},(_,i)=>[x+rx*Math.cos(i*TAU/48),y+ry*Math.sin(i*TAU/48)]),color,fill);
  const glow=(x,y,r,color)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'#ffb6c100');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);};
  const alpha=(value,fn)=>{c.save();c.globalAlpha=clamp(value);fn();c.restore();};

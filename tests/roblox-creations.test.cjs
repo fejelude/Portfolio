@@ -41,39 +41,31 @@ test('Owner-supplied links, full screenshot proportions and continuous motion ar
   }
   assert.doesNotMatch(section,/active players|live players|approval rating/i);
   assert.match(section,/rc-emblem/);
-  assert.match(read('css/roblox-creations.css').toString(),/animation:rc-car-roll 6s steps\(1,end\) infinite/);
-  assert.match(read('css/roblox-creations.css').toString(),/animation:rc-build-upper 6s steps\(1,end\) infinite/);
+  assert.match(read('css/roblox-creations.css').toString(),/animation:rc-car-roll 6s ease-in-out infinite/);
+  assert.match(read('css/roblox-creations.css').toString(),/animation:rc-build-upper 6s ease-in-out infinite/);
   assert.match(read('css/roblox-creations.css').toString(),/prefers-reduced-motion:no-preference/);
 });
 
-test('Pixel Roblox brand artwork and title colors are scoped to the creations section',()=>{
-  assert.match(section,/<h2 id="roblox-creations-title"[^>]*>\s*<span class="rc-emblem"[^>]*>\s*<svg class="rc-roblox-logo"[^>]*aria-hidden="true"[^>]*shape-rendering="crispEdges"/);
+test('Vector Roblox brand artwork and title colors are scoped to the creations section',()=>{
+  assert.match(section,/<h2 id="roblox-creations-title"[^>]*>\s*<span class="rc-emblem"[^>]*>\s*<svg class="rc-roblox-logo"[^>]*aria-hidden="true"/);
   assert.match(section,/<span id="rc-title-text">My Roblox Creations\.<\/span>/);
   assert.equal((html.match(/class="rc-roblox-logo"/g)||[]).length,1);
   const css=read('css/roblox-creations.css').toString();
   assert.match(css,/\.rc-entry h3\{color:var\(--rc-accent\)\}/);
-  assert.match(css,/animation:rc-logo-idle 4s steps\(8,end\) infinite/);
+  assert.match(css,/animation:rc-logo-idle 4s ease-in-out infinite/);
   assert.match(css,/\.rc-header\[data-animation-paused\] \.rc-roblox-logo \*\{\s*animation-play-state:paused/);
   assert.match(read('js/roblox-creations.mjs').toString(),/observer\.observe\(entry\.querySelector\('\.rc-roblox-logo, \.rc-motif, \.rc-note-mark'\)\)/);
 });
 
-test('Both game motifs use a real 54 by 42 pixel grid, not gradients or smooth vector shapes',()=>{
+test('Game motifs scale cleanly and use independent gradient strokes',()=>{
   const motifs=[...section.matchAll(/<svg class="rc-motif rc-(?:garage|build)-icon"[\s\S]*?<\/svg>/g)].map(m=>m[0]);
   assert.equal(motifs.length,2);
   for(const svg of motifs){
-    assert.match(svg,/viewBox="0 0 54 42" shape-rendering="crispEdges"/);
-    assert.doesNotMatch(svg,/<(?:linearGradient|radialGradient|ellipse|circle|polygon)\b/);
-    const paths=[...svg.matchAll(/<path fill="(#[0-9a-f]{6})" d="([^"]+)"/gi)];
-    assert.ok(paths.length>=20);
-    for(const [,color,data] of paths){
-      assert.match(data,/^(?:M\d+ \d+h\d+v1h-\d+z)+$/);
-      for(const [,x,y,w,back] of data.matchAll(/M(\d+) (\d+)h(\d+)v1h-(\d+)z/g)){
-        assert.equal(w,back);assert.ok(+x+ +w<=54&&+y<42&&+w>0);
-      }
-    }
+    assert.match(svg,/viewBox="0 0 36 36"/);assert.match(svg,/linearGradient/);assert.match(svg,/stroke-linejoin="round"/);
+    assert.doesNotMatch(svg,/crispEdges/);
   }
   const css=read('css/roblox-creations.css').toString();
-  assert.match(css,/\.rc-wheel-spin\{animation:rc-wheel-turn 6s steps\(1,end\) infinite\}/);
+  assert.match(css,/\.rc-wheel-spin\{animation:rc-wheel-turn 6s ease-in-out infinite\}/);
   assert.match(css,/\.rc-entry\[data-animation-paused\] \.rc-motif \*\{animation-play-state:paused\}/);
 });
 
@@ -82,14 +74,14 @@ test('chromatic showcase is scoped, motion-aware and preserves the decorative lo
  assert.equal((section.match(/class="rc-emblem"/g)||[]).length,1);
  assert.doesNotMatch(section,/rc-motion-toggle/);
  assert.equal((section.match(/class="rc-particles"/g)||[]).length,4);
- assert.match(section,/class="rc-note-mark" viewBox="0 0 24 24" shape-rendering="crispEdges"/);
+ assert.match(section,/class="rc-note-mark" viewBox="0 0 36 36"/);
  for(const [scene,color] of [['intro','#20142f'],['garage','#301824'],['build','#112921'],['note','#21162f']]){
   assert.ok(section.includes('data-rc-zone="'+scene+'"'));
   assert.ok(css.includes('body.feje-world-home[data-rc-scene="'+scene+'"]{--rc-page:'+color));
  }
  assert.match(css,/transition:background-color \.78s/);
- assert.match(css,/animation:rc-pixel-drift 5\.6s steps\(1,end\) infinite/);
- assert.match(css,/animation:rc-heart-beat 2\.4s steps\(1,end\) infinite/);
+ assert.match(css,/animation:rc-pixel-drift 5\.6s ease-in-out infinite/);
+ assert.match(css,/animation:rc-heart-beat 2\.4s ease-in-out infinite/);
  assert.match(css,/\.rc-entry\[data-rc-current\] \.rc-image-frame/);
  assert.match(css,/prefers-reduced-motion:no-preference/);
 });

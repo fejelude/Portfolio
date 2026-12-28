@@ -37,25 +37,22 @@ test('only visible rows animate; visibility, reduced motion and cleanup gate wor
  dispose();assert.ok(disconnected);assert.ok(!root.a.size);assert.ok(rows.every(r=>!r.a.size));assert.ok(!wizard.a.size);
 });
 
-test('original pixel sequences are exactly 4 / 5 / 4 and scroll wash is bounded',()=>{
+test('three 3D samples cover the services and scroll wash is bounded',()=>{
  const html=read('index.html'),section=html.match(/<section id="services"[\s\S]*?<\/section>/)[0];
  assert.match(section,/class="svc-maker-emblem"/);assert.doesNotMatch(section,/svc-pixel-star/);
- const scenes=[...section.matchAll(/data-svc-frames="(\d)"[\s\S]*?<\/svg>/g)];
- assert.deepEqual(scenes.map(m=>Number(m[1])),[4,5,4]);
- for(const m of scenes)assert.equal((m[0].match(/data-frame=/g)||[]).length,Number(m[1]));
+ const scenes=[...section.matchAll(/class="svc-sample"[^>]*>.*?data-figure="([^"]+)"/g)];
+ assert.deepEqual(scenes.map(m=>m[1]),['game','model','web']);
  assert.equal(servicesAmbient({top:1000,bottom:1500,height:500},800).wash,0);
  assert.equal(servicesAmbient({top:100,bottom:600,height:500},800).wash,1);
  const edge=servicesAmbient({top:550,bottom:1050,height:500},800);
  assert.equal(edge.wash,.5);assert.ok(Math.abs(edge.shift)<=32);
 });
 
-test('creator wizard has four original decorative poses and a static fallback',()=>{
+test('creator wizard shares the 3D renderer with the other figures',()=>{
  const html=read('index.html'),css=read('css/services-directory.css');
  const header=html.match(/<header class="svc-header">[\s\S]*?<\/header>/)[0];
  assert.match(header,/data-svc-wizard aria-hidden="true"/);
- assert.deepEqual([...header.matchAll(/data-svc-wizard-frame="(\d)"/g)].map(m=>Number(m[1])),[0,1,2,3]);
- assert.match(header,/shape-rendering="crispEdges"/);
- assert.match(css,/\.svc-wizard-pose\[data-svc-wizard-frame="0"\]\{opacity:1\}/);
- assert.match(css,/svc-wizard-cycle 4\.8s steps\(1,end\) infinite/);
+ assert.match(header,/data-figure="wizard"/);assert.match(header,/<svg viewBox=/);
+ assert.match(read('js/figures.mjs'),/wizard/);assert.match(css,/svc-creator-wizard/);
  assert.doesNotMatch(header,/tabindex|<button|<a\s/);
 });

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {gardenHandoff,sakuraEnvelope,celestialPresence,gardenBands,gardenScale,makeGarden,particlePose,SPRITES,PALETTE} from '../js/sofra-sakura-vfx.mjs';
+import {gardenHandoff,sakuraEnvelope,celestialPresence,gardenBands,gardenScale,makeGarden,particlePose,ORNAMENTS,PALETTE} from '../js/sofra-sakura-vfx.mjs';
 
 test('scroll envelope is symmetric and reaches a full garden',()=>{
  const h=900;
@@ -33,8 +33,8 @@ test('four disjoint canvas bands overlap only the card edge and fit the pixel bu
   }
  }
 });
-test('original sprite palette and deterministic particle population',()=>{
- for(const rows of Object.values(SPRITES))for(const row of rows)for(const key of row)assert.ok(key==='.'||Object.hasOwn(PALETTE,key));
+test('original sakura palette and deterministic particle population',()=>{
+ assert.ok(ORNAMENTS.includes('catBlink')&&ORNAMENTS.includes('petalFold'));assert.equal(PALETTE.p,'#ffb2d0');
  const p=makeGarden();assert.equal(p.length,112);assert.deepEqual(p,makeGarden());
  assert.ok(['petal','heart','bow','cat','berry','blossom','star','glint'].every(kind=>p.some(x=>x.kind===kind)));
  for(const t of [0,1,30,1000])for(const x of p){

@@ -167,7 +167,7 @@ test('Roblox Studio uses the recognizable blue tilted-square study with a stable
  assert.match(button,/rotate\(15 18 18\)/);
  assert.match(button,/fill="#26b4ff" fill-rule="evenodd"/);
  assert.match(button,/M14 14H22V22H14Z/);
- assert.match(button,/class="dw-icon-move dw-blink"/);
+ assert.match(button,/stroke-linejoin="round"/);
  assert.match(button,/<span>Roblox Studio<\/span>/);
  assert.match(button,/aria-hidden="true"/);
 });

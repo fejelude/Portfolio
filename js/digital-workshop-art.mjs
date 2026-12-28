@@ -1,4 +1,4 @@
-// Drawn on a native pixel grid. The brand marks live beside the illustrations.
+// Canvas fallback for browsers without WebGL. The brand marks live beside the illustrations.
 export const STUDIES = {
   engines: [
     ['Building with blocks','#35bbff'], ['Making terrain','#d1e5f4'], ['Setting up a shot','#b8a9ff']
@@ -21,14 +21,14 @@ const ease=p=>p*p*(3-2*p);
 function kit(c){
   function polygon(points,color,edge){
     c.beginPath();
-    points.forEach(([x,y],i)=>i?c.lineTo(Math.round(x)+.5,Math.round(y)+.5):c.moveTo(Math.round(x)+.5,Math.round(y)+.5));
+    points.forEach(([x,y],i)=>i?c.lineTo(x+.5,y+.5):c.moveTo(x+.5,y+.5));
     c.closePath();
     if(color){c.fillStyle=color;c.fill();}
     if(edge){c.strokeStyle=edge;c.stroke();}
   }
   function line(points,color){
     c.beginPath();
-    points.forEach(([x,y],i)=>i?c.lineTo(Math.round(x)+.5,Math.round(y)+.5):c.moveTo(Math.round(x)+.5,Math.round(y)+.5));
+    points.forEach(([x,y],i)=>i?c.lineTo(x+.5,y+.5):c.moveTo(x+.5,y+.5));
     c.strokeStyle=color;c.stroke();
   }
   function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);}

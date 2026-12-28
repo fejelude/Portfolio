@@ -1,5 +1,5 @@
 // Cache the masonry at three depths. Composite moving light and water in
-// the existing low-res weather pass, with no texture or GPU context to load.
+// the shared weather pass, with no texture or GPU context to load.
 export function street(w,h){
   const Y=Math.round(h*.72), night='#081322',warm='#ff7a40',cool='#53edf1';
   const plate=()=>{const c=document.createElement('canvas');c.width=w+48;c.height=h;return c};
@@ -9,7 +9,7 @@ export function street(w,h){
     const g=c.createRadialGradient(x,y,0,x,y,r);
     g.addColorStop(0,col+'84');g.addColorStop(1,col+'00');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
   }
-  function rect(c,x,y,a,b,color){c.fillStyle=color;c.fillRect(Math.floor(x),Math.floor(y),a,b)}
+  function rect(c,x,y,a,b,color){c.fillStyle=color;c.fillRect(x,y,a,b)}
   const layers=[0,1,2].map(depth=>{
     const canvas=plate(),c=canvas.getContext('2d');
     if(!depth){

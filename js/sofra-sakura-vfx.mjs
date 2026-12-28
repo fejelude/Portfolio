@@ -1,24 +1,11 @@
-// Sofra's original pixel garden. No dependencies, external art or shared mutations.
+// Sofra's sakura garden. No dependencies, external art or shared mutations.
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 const wrap=(x,n)=>((x%n)+n)%n;
 const TAU=Math.PI*2;
 const random=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 export const PALETTE=Object.freeze({d:'#793858',r:'#df759e',p:'#ffb2d0',c:'#ffdee5',w:'#fff5ec',l:'#c9b7f6',b:'#b1dff3',g:'#85b8ad',s:'#ae577e'});
-// Hand-plotted, original glyphs. A dot is transparent, every other cell is a palette key.
-export const SPRITES=Object.freeze({
- petal:['..cc.','.wpp.','cpppr','cppsr','.rrs.','..s..'],
- petalFold:['.wc.','cpp.','.pr.','.rs.','..s.'],
- heart:['.pp.pp.','pwwpppp','pwppprp','prppprp','.rpppr.','..rrr..','...r...'],
- blossom:['...p.p...','..cpcpc..','..cwwwc..','ppcwcwcpp','cwwpwpwwc','..pcwcp..','.cwp.pwc.','.pp...pp.','..r...r..'],
- bow:['rr.....rr','rpp...ppr','rwpp.ppwr','rppprpppr','.rrprprr.','...rrr...','..p...p..','.rr...rr.'],
- cat:['.l....l..','.ll..ll..','lclllcl..','lwwwwwl..','lwdwdwl..','lcpwpcl..','.lllll...','..lll..l.','.lllll.l.','.l.l.ll..','.........'],
- catBlink:['.l....l..','.ll..ll..','lclllcl..','lwwwwwl..','lwswswl..','lcpwpcl..','.lllll...','..lll.l..','.llllll..','.l.l.ll..','.........'],
- berry:['...g.g...','..ggggg..','.rrggrr..','rprprpr..','rpwprpr..','rprpwr...','.rprr....','..rr.....','...r.....'],
- star:['..w..','..c..','wcwcw','..c..','..w..'],
- glint:['.b.','bwb','.b.'],
- dot:['w']
-});
+export const ORNAMENTS=['petal','petalFold','heart','blossom','bow','cat','catBlink','berry','star','glint','dot'];
 export function sakuraEnvelope(top,bottom,h,celestialWash=0){
  const gap=Math.max(top-.72*h,.22*h-bottom,0)/Math.max(1,h);
  // At the shared boundary, first yield to the celestial wash; when Sofra
@@ -66,12 +53,27 @@ export function particlePose(p,time,scroll,w,h,box){
 }
 function atlas(doc){
  const result={};
- for(const [name,rows] of Object.entries(SPRITES)){
-  const c=doc.createElement('canvas');c.width=Math.max(...rows.map(r=>r.length));c.height=rows.length;
-  const ctx=c.getContext('2d');
-  rows.forEach((row,y)=>[...row].forEach((key,x)=>{
-   if(PALETTE[key]){ctx.fillStyle=PALETTE[key];ctx.fillRect(x,y,1,1);}
-  }));
+ for(const name of ORNAMENTS){
+  const c=doc.createElement('canvas');c.width=c.height=96;
+  const ctx=c.getContext('2d');ctx.scale(4,4);ctx.translate(12,12);
+  const fill=ctx.createRadialGradient(-3,-4,1,0,0,11);
+  fill.addColorStop(0,'#fffced');fill.addColorStop(.54,PALETTE.p);fill.addColorStop(1,PALETTE.r);
+  const path=(d,color=fill)=>{ctx.fillStyle=color;ctx.fill(new Path2D(d))};
+  const blade='M0 1C-12 -6 -4 -12 0 -8C4 -12 11 -5 0 1';
+  if(name==='blossom'){
+   for(let i=0;i<5;i++){ctx.rotate(TAU/5);path(blade)}
+   path('M-2 0A2 2 0 1 1 2 0A2 2 0 1 1 -2 0','#ffb653');
+  }else if(name.startsWith('cat')){
+   path('M-10 -2L-9 -10L-4 -6Q0 -8 4 -6L9 -10L10 -2C15 13 -15 13 -10 -2',PALETTE.l);
+   ctx.beginPath();ctx.strokeStyle=PALETTE.d;ctx.lineWidth=1.4;
+   for(const x of [-4,4]){ctx.moveTo(x-1,-1);ctx.quadraticCurveTo(x,name==='cat'?4:-4,x+1,-1)}ctx.stroke();
+  }else if(name==='heart')path('M0 9C-22 -6 -5 -14 0 -6C5 -14 22 -6 0 9');
+  else if(name==='bow')path('M0 0C13 -17 13 17 0 0C-13 17 -13 -17 0 0');
+  else if(name==='berry'){
+   path('M0 10C-21 -7 13 -19 8 -3Q6 6 0 10',PALETTE.r);
+   path('M-7 -6L-4 -10L0 -8L5 -11L6 -5L1 -4Z',PALETTE.g);
+  }else if(name.startsWith('petal')){ctx.rotate(.61);ctx.scale(name==='petal'?.86:.37,1.54);ctx.translate(0,4);path(blade)}
+  else path('M0 -11Q1 -1 11 0Q1 1 0 11Q-1 1 -11 0Q-1 -1 0 -11',PALETTE.w);
   result[name]=c;
  }
  return result;
@@ -79,9 +81,7 @@ function atlas(doc){
 function sprite(ctx,art,name,x,y,unit,alpha,frame,panel){
  if(alpha<.012)return;
  const image=art[name],{sx,sy}=frame;
- // Integer device pixels, including on DPR 3 phones. No rotation interpolation.
- const px=Math.max(1,Math.round(unit*sx)),py=Math.max(1,Math.round(unit*sy));
- const width=image.width*px/sx,height=image.height*py/sy;
+ const width=unit*({dot:1,glint:3,star:6,petal:8,petalFold:8}[name]||11),height=width;
  if(x+width/2<panel.x||x-width/2>panel.x+panel.w||y+height/2<panel.y||y-height/2>panel.y+panel.h)return;
  const left=Math.round((x-width/2)*sx)/sx,top=Math.round((y-height/2)*sy)/sy;
  ctx.globalAlpha=clamp(alpha);ctx.drawImage(image,left,top,width,height);
@@ -91,7 +91,7 @@ function paint(ctx,panel,frame,art,particles,time){
  const {w,h,box,scroll,level,sx,sy}=frame;
  ctx.setTransform(sx,0,0,sy,-panel.x*sx,-panel.y*sy);
  ctx.clearRect(panel.x,panel.y,panel.w,panel.h);
- ctx.imageSmoothingEnabled=false;
+ ctx.imageSmoothingEnabled=true;
  const narrow=w<600;
  // Cropped floral sprays form quiet garden borders rather than a second mascot.
  for(const side of [0,1]){

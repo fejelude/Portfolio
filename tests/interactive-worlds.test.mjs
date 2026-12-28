@@ -74,15 +74,16 @@ test('pixel worlds, compatibility cosmos and particle renderer draw and unlock v
  }
 });
 
-test('hub dragon is decorative, has a confined responsive flight area and reuses motion controls',()=>{
+test('hub dragon is responsive, has a confined responsive flight area and reuses motion controls',()=>{
  const html=read('interactives.html'),css=read('css/interactive-worlds.css'),hub=read('js/interactive-worlds/hub.mjs');
  assert.match(html,/class="iw-dragon-space" data-iw-dragon aria-hidden="true"/);
  assert.match(html,/<canvas class="iw-dragon-scene" width="240" height="140" hidden>/);
- assert.match(html,/<img class="iw-dragon-scene" src="\/assets\/interactives\/serpent.png"/);
+ assert.match(html,/class="iw-silhouette"/);
+ assert.doesNotMatch(html,/serpent\.png/);
  assert.match(html,/Some stuff I made for fun\. Try them out hehe :\)/);
  assert.doesNotMatch(html,/ONE LITTLE CORNER OF THE INTERNET/i);
  assert.match(css,/\.iw-dragon-space\{[^}]*overflow:hidden;pointer-events:none/);
- assert.match(css,/image-rendering:pixelated/);
+ assert.doesNotMatch(css,/image-rendering:pixelated/);
  assert.match(hub,/import\('\.\/serpent\.mjs'\)/);
  assert.match(hub,/const observed=dragon\?\[\.\.\.cards,dragon\]:cards/);
 });
@@ -112,30 +113,25 @@ test('read-only local storage preserves legacy badges, pending discoveries and r
  assert.deepEqual(getProgress(denied),[]);
 });
 
-test('serpent renderer repeats its pose and every effect after 12 seconds',async()=>{
- const {LOOP_SECONDS,drawSerpent}=await import('../js/interactive-worlds/serpent.mjs');
- assert.equal(LOOP_SECONDS,12);
- function frame(time){
-  const calls=[];
-  const ctx=new Proxy({createRadialGradient:()=>({addColorStop:(...args)=>calls.push(args)})},{
-   get:(o,k)=>o[k]??((...args)=>calls.push([k,...args])),
-   set:(o,k,v)=>{if(k!=='fillStyle'||typeof v==='string')calls.push([k,v]);return true}
-  });
-  drawSerpent(ctx,time);
-  return calls;
+test('the steering motion of the 3D dragon falls off from the head to the tail',async()=>{
+ const {pose}=await import('../js/interactive-worlds/serpent.mjs');
+ for(const t of [0,1,7.5,300]){
+  const rest=pose(t,0,0,0,0),reach=pose(t,1,0,0,0),sleep=pose(t,0,0,1,0);
+  const delta=reach.map((p,i)=>p.distanceTo(rest[i]));
+  assert.ok(delta[0]>.99&&delta.at(-1)<.01);
+  assert.ok(delta.every((v,i)=>!i||v<delta[i-1]));
+  assert.ok(sleep[0].y<rest[0].y);
+  assert.ok(rest.every((p,i)=>!i||p.distanceTo(rest[i-1])<2.7));
  }
- assert.deepEqual(frame(0),frame(12));
- assert.deepEqual(frame(3.25),frame(15.25));
- assert.notDeepEqual(frame(0),frame(3));
 });
 
-test('decorative pixel cursor uses the current hub and its motion and viewport guards',()=>{
+test('decorative vector cursor uses the current hub and its motion and viewport guards',()=>{
  const html=read('interactives.html');
  const css=read('css/interactive-cursor.css');
  const hub=read('js/interactive-worlds/hub.mjs');
  assert.match(html,/href="\/css\/interactive-cursor\.css"/);
  assert.match(html,/class="iw-hero-cursor" data-iw-hero-cursor aria-hidden="true"/);
- assert.match(html,/shape-rendering="crispEdges"/);
+ assert.match(html,/fill="url\(#wish\)"/);
  assert.match(html,/class="iw-cursor-pointer"/);
  assert.match(html,/class="iw-cursor-click-flash"/);
  assert.match(css,/pointer-events:none/);

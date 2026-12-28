@@ -1,3 +1,4 @@
+import {loading as reveal} from '../reveal.mjs';
 import {earn,getProgress,deviceStorage,IDS,getDiscoveries,saveDiscoveries} from './progress.mjs';
 const world=document.body.dataset.world,stage=document.getElementById('iw-stage'),controls=document.getElementById('iw-controls'),consoleEl=document.getElementById('iw-console');
 const pause=document.getElementById('iw-pause'),full=document.getElementById('iw-full'),quality=document.getElementById('iw-quality'),sound=document.getElementById('iw-sound'),reset=document.getElementById('iw-reset');
@@ -45,7 +46,7 @@ function discover(id,text){if(!found.has(id)){found.add(id);saveDiscoveries(worl
 function button(label,action,pressed){const el=document.createElement('button');el.type='button';el.textContent=label;if(pressed!==undefined)el.setAttribute('aria-pressed',String(pressed));el.addEventListener('click',()=>{action(el);invalidate()});controls.append(el);return el}
 function range(label,min,max,value,step,action){const wrap=document.createElement('label'),el=document.createElement('input'),out=document.createElement('output');wrap.className='iw-range';wrap.append(document.createTextNode(label+' '));el.type='range';el.min=min;el.max=max;el.step=step;el.value=value;el.setAttribute('aria-label',label);out.setAttribute('aria-hidden','true');out.textContent=el.value;el.addEventListener('input',()=>{out.textContent=el.value;action(Number(el.value));invalidate()});wrap.append(el,out);controls.append(wrap);el.updateValue=v=>{el.value=v;const shown=el.value;if(out.textContent!==shown)out.textContent=shown};return el}
 function select(label,options,action){const wrap=document.createElement('label'),el=document.createElement('select');wrap.className='iw-range';wrap.append(document.createTextNode(label+' '));el.setAttribute('aria-label',label);for(const item of options){const o=document.createElement('option');o.value=typeof item==='string'?item:item[0];o.textContent=typeof item==='string'?item:item[1];el.append(o)}el.addEventListener('change',()=>{action(el.value);invalidate()});wrap.append(el);controls.append(wrap);return el}
-function canvas(w,h,pixel=false){const c=document.createElement('canvas');c.width=w;c.height=h;c.tabIndex=0;c.setAttribute('aria-label','Interactive '+world+' scene. Controls are also available below.');if(document.getElementById('iw-controls-guide'))c.setAttribute('aria-describedby','iw-controls-guide');if(pixel)c.className='iw-pixel';stage.replaceChildren(c);return c}
+function canvas(w,h,pixel=false){const c=document.createElement('canvas');c.width=w;c.height=h;c.tabIndex=0;c.setAttribute('aria-label','Interactive '+world+' scene. Controls are also available below.');if(document.getElementById('iw-controls-guide'))c.setAttribute('aria-describedby','iw-controls-guide');if(pixel)c.className='iw-pixel';stage.replaceChildren(c);if(veil)stage.append(veil.node);return c}
 function point(c,e){const r=c.getBoundingClientRect();return {x:(e.clientX-r.left)/Math.max(1,r.width)*c.width,y:(e.clientY-r.top)/Math.max(1,r.height)*c.height}}
 function drag(c,move,pinch){
  const points=new Map();
@@ -60,11 +61,11 @@ function drag(c,move,pinch){
  c.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;const map={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]};if(map[e.key]){e.preventDefault();move(...map[e.key]);invalidate()}else if(pinch&&(e.key==='+'||e.key==='='||e.key==='-')){e.preventDefault();pinch(e.key==='-'?.9:1.1);invalidate()}})
 }
 const api={stage,controls,canvas,button,range,select,point,drag,invalidate,say,discover,tier,beep};
-const loading=stage.firstElementChild.cloneNode(true);
+let veil;
 async function mount(resetWorld=false){
  const id=++generation;
  stopFrames();simulation?.dispose?.();simulation=null;
- stage.replaceChildren(loading.cloneNode(true));stage.setAttribute('aria-busy','true');
+ stage.replaceChildren();veil=reveal(stage);stage.setAttribute('aria-busy','true');
  controls.replaceChildren();
  if(resetWorld)saveDiscoveries(world,new Set(),storage);
  found=new Set(getDiscoveries(world,storage));elapsed=0;last=0;say(({room:'Try the drawer after catching three stars.',universe:'Pick a view or move the moon.',os:'Try opening Paint on my computer :)',tokyo:'Try the fireworks at midnight.',particles:'Try two magnets and hit Scatter.',lab:'Tap a part to take a closer look.'})[world]);refreshBadge();
@@ -83,9 +84,9 @@ async function mount(resetWorld=false){
    module=module||await loaders[world]();if(id!==generation)return;
    result=module.mount(api);
   }
-  simulation=result;simulation.resize?.();stage.setAttribute('aria-busy','false');invalidate();
+  simulation=result;simulation.resize?.();simulation.draw?.(0,0);veil.ready();veil=null;stage.setAttribute('aria-busy','false');invalidate();
  }
- catch(error){if(id!==generation)return;stage.replaceChildren();stage.setAttribute('aria-busy','false');const p=document.createElement('p');p.className='iw-message';p.textContent='This graphics experience could not start on this device. Try Reset world or choose another world.';stage.append(p);say('World initialization failed.');console.warn('World initialization failed',error);invalidate()}
+ catch(error){if(id!==generation)return;stage.replaceChildren();stage.setAttribute('aria-busy','false');veil=reveal(stage);veil.fail(()=>mount());say('World initialization failed.');console.warn('World initialization failed',error);invalidate()}
 }
 function updateFullscreen(){
  const on=document.fullscreenElement===consoleEl||consoleEl.classList.contains('iw-expanded');

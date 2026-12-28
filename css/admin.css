@@ -22,17 +22,17 @@ body.admin-page{--bg:#0c0a12;--surface:#15111d;--line:#362e43;--text:#f4effa;--m
 .admin-page h1{font-size:clamp(2.1rem,4.5vw,4rem);line-height:1;letter-spacing:-.065em;font-weight:700;margin-top:9px}
 .admin-muted{color:var(--muted);font-size:.93rem;line-height:1.55}.facility-aside{color:var(--accent);font-size:.88rem}
 .facility-unit{color:var(--accent);width:100%;max-width:120px;justify-self:end;text-align:center}
-.facility-droid{width:100%;height:auto;display:block;image-rendering:pixelated}
+.facility-droid{width:100%;height:auto;display:block;image-rendering:auto}
 .unit-id{display:block;font-size:.48rem;letter-spacing:.045em;margin-top:4px}
 .droid-angry,.droid-check,.droid-lock,.droid-scan{opacity:0}
-.droid-body{transform-origin:36px 60px;animation:facility-float 2.4s steps(6,end) 2}
-.droid-eyes{transform-origin:36px 32px;animation:facility-blink 4s steps(1,end) 1}
-.droid-antenna{animation:facility-signal .7s steps(2,end) 5}
+.droid-body{transform-origin:36px 60px;animation:facility-float 2.4s ease-in-out 2}
+.droid-eyes{transform-origin:36px 32px;animation:facility-blink 4s ease-in-out 1}
+.droid-antenna{animation:facility-signal .7s ease-in-out 5}
 .facility-unit[data-droid-state="typing"] .droid-scan,.facility-unit[data-droid-state="verifying"] .droid-scan{animation:facility-scan .85s linear 3;opacity:.75}
 .facility-unit[data-droid-state="ready"] .droid-eyes,.facility-unit[data-droid-state="denied"] .droid-eyes,.facility-unit[data-droid-state="granted"] .droid-eyes{opacity:0}
 .facility-unit[data-droid-state="ready"] .droid-lock,.facility-unit[data-droid-state="denied"] .droid-angry,.facility-unit[data-droid-state="granted"] .droid-check{opacity:1}
-.facility-unit[data-droid-state="denied"]{color:var(--danger)}.facility-unit[data-droid-state="denied"] .droid-body{animation:facility-denied .28s steps(3,end) 2}
-.facility-unit[data-droid-state="granted"]{color:var(--green)}.facility-unit[data-droid-state="granted"] .droid-body{animation:facility-salute .6s steps(4,end) 2}
+.facility-unit[data-droid-state="denied"]{color:var(--danger)}.facility-unit[data-droid-state="denied"] .droid-body{animation:facility-denied .28s ease-in-out 2}
+.facility-unit[data-droid-state="granted"]{color:var(--green)}.facility-unit[data-droid-state="granted"] .droid-body{animation:facility-salute .6s ease-in-out 2}
 @keyframes facility-float{50%{transform:translateY(-3px)}}@keyframes facility-blink{90%{transform:scaleY(.12)}97%{transform:scaleY(1)}}@keyframes facility-signal{50%{opacity:.45}}
 @keyframes facility-scan{0%{transform:translateY(-10px)}100%{transform:translateY(10px)}}@keyframes facility-denied{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}@keyframes facility-salute{50%{transform:translateY(-4px) rotate(-4deg)}}
 .admin-alert{font-size:.87rem;padding:11px 13px;border-left:2px solid var(--danger);background:#291925;color:#ffd6df}.admin-alert.warning{border-color:#f0cf92;color:#f0cf92}

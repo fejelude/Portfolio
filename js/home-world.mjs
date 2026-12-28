@@ -1,3 +1,4 @@
+import {loading as reveal} from './reveal.mjs';
 import { COLLECTION, collectibleAt } from './home-world-catalogue.mjs';
 /* Progressive enhancement: native navigation never depends on graphics. */
 const stage=document.querySelector('#world-stage');
@@ -290,7 +291,7 @@ if(stage){
   }
   async function start(){
     if(loading||renderer||signal.aborted)return;
-    autoPending=false;loading=true;launch.hidden=false;launch.disabled=true;launch.textContent='Loading my collectibles…';
+    const veil=reveal(stage);autoPending=false;loading=true;launch.hidden=false;launch.disabled=true;launch.textContent='Loading my collectibles…';
     try{
       api=await import('./home-world-renderer.mjs');
       if(signal.aborted)return;
@@ -330,7 +331,7 @@ if(stage){
       });
       request();
     }catch(error){fallback('Graphics are not available rn. Try again ↗');}
-    finally{loading=false;launch.disabled=false;}
+    finally{veil.ready();loading=false;launch.disabled=false;}
   }
   for(const [i,b] of choiceButtons.entries()){
     try{

@@ -13,7 +13,7 @@
     linear-gradient(155deg, #291426e8, #21162ddb 58%, #30182ce8);
 }
 .feje-world-home .sofra-sakura-sky canvas {
-  position: absolute; display: block; image-rendering: pixelated;
+  position: absolute; display: block; image-rendering:auto;
 }
 .feje-world-home .sofra-sakura-sky[hidden],
 .feje-world-home .sofra-sakura-sky canvas[hidden] { display: none; }

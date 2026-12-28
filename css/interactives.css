@@ -6,7 +6,7 @@
 .ix-cta:hover{background:#2b2040;border-color:var(--ix-violet);color:#fff}
 .ix-cta:active{background:#36264e}
 .ix-cta:focus-visible,.ix-details summary:focus-visible,.ix-template a:focus-visible{outline:2px solid var(--ix-violet);outline-offset:4px}
-.ix-star{flex:0 0 28px;width:28px;height:28px;display:block;image-rendering:pixelated;overflow:visible}
+.ix-star{flex:0 0 28px;width:28px;height:28px;display:block;image-rendering:auto;overflow:visible}
 .ix-arrow{flex:0 0 14px;width:14px;height:14px;color:var(--ix-violet);margin-inline-start:9px}
 .ix-details{max-width:360px;width:100%;color:var(--ix-muted);font:400 .8rem/1.65 Inter,system-ui,sans-serif}
 .ix-details summary{width:fit-content;max-width:100%;margin:auto;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;list-style:none;color:var(--ix-muted);font-weight:550}

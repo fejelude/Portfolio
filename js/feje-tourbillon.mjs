@@ -1,3 +1,4 @@
+import {loading as reveal} from './reveal.mjs';
 import {mountAstrolabe,SKY_PERIOD} from './feje-tourbillon-astrolabe.mjs';
 
 export const ASPECTS=Object.freeze({normal:'4 / 3',landscape:'16 / 9',portrait:'3 / 4',square:'1 / 1'});
@@ -15,7 +16,7 @@ export function movementSeconds({hour,minute,second,millisecond=0}){
 
 export function mountTourbillon(root){
  if(!root)return ()=>{};
- const stage=root.querySelector('[data-ft-stage]');
+ const stage=root.querySelector('[data-ft-stage]');let veil;
  let canvas=root.querySelector('.ft-model');
  const video=root.querySelector('[data-ft-video]'),explore=root.querySelector('[data-ft-explore]'),exit=root.querySelector('[data-ft-exit]');
  const interactive=[...root.querySelectorAll('[data-ft-interactive]')],status=root.querySelector('[data-ft-status]');
@@ -166,7 +167,7 @@ export function mountTourbillon(root){
   canvas.replaceWith(replacement);canvas=replacement;
  }
  function returnToPreview(message='',restoreFocus=false){
-  mode='preview';stage.dataset.ftMode=mode;stage.dataset.aspect='landscape';explore.removeAttribute('aria-busy');
+  veil?.cancel();mode='preview';stage.dataset.ftMode=mode;stage.dataset.aspect='landscape';explore.removeAttribute('aria-busy');
   setReady(false);release();focus('');
   fallback.hidden=!message;status.textContent=message||'Cinematic preview';
   videoWanted=false;syncVideo();sync();
@@ -174,7 +175,7 @@ export function mountTourbillon(root){
  }
  async function start(){
   if(mode!=='preview'||signal.aborted)return;
-  const session=++epoch;mode='loading';stage.dataset.ftMode=mode;
+  veil=reveal(stage);const session=++epoch;mode='loading';stage.dataset.ftMode=mode;
   explore.disabled=true;explore.setAttribute('aria-busy','true');fallback.hidden=true;
   status.textContent='Preparing the mechanical watch';
   try{
@@ -201,7 +202,7 @@ export function mountTourbillon(root){
   try{
    if(mode==='loading'&&painted){
     if(!model.canDraw()){frame=requestAnimationFrame(tick);return;}
-    mode='live';stage.dataset.ftMode=mode;
+    veil?.ready();mode='live';stage.dataset.ftMode=mode;
     // First submitted frame has completed. The preview may now fade away.
     setReady(true);explore.removeAttribute('aria-busy');fallback.hidden=true;
     status.textContent='Interactive mechanical watch ready';clearTimeout(astroTimer);syncVideo();

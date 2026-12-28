@@ -1,3 +1,4 @@
+import {loading} from './reveal.mjs';
 import {mountBoard} from './workshop-board.mjs';
 import {STUDIES,drawStudy,interactStudy} from './digital-workshop-art.mjs';
 import {LANGUAGES,LANGUAGE_SECONDS,drawLanguage,updateLanguageEditor} from './digital-workshop-languages.mjs';
@@ -49,7 +50,18 @@ export function mountWorkshop(section){
   let visible=false,departing=false,frame=0,previous=null,drawAt=-Infinity;
   let budget=16.7,slowFor=0,fastFor=0,economy=false,maskValue='';
   let scene=null,needsMeasure=true,intersection,resize;
-  let boardTime=0;
+  let boardTime=0,atelier,pending,unavailable=false;
+  function prepare(entry){
+    entry.veil??=loading(entry.canvas.parentElement);
+    if(pending)return;
+    const fallback=()=>{unavailable=true;for(const e of entries)if(e.veil){e.veil.cancel();e.veil=null;draw(e,e.index,3.2,true)}invalidate()};
+    pending=import('./atelier.mjs').then(({createAtelier})=>{
+      if(signal.aborted)return;
+      atelier=createAtelier();
+      for(const e of entries)if(e.veil){draw(e,e.index,e.seconds,motionPreference.matches)}
+      invalidate();
+    }).catch(fallback);
+  }
   const board=mountBoard(section.querySelector('.dw-board'),signal,request);
   function draw(entry,index,time,resting){
     if(!entry.ctx&&entry.key!=='languages')return;
@@ -57,6 +69,7 @@ export function mountWorkshop(section){
       entry.index=index;
       if(entry.spring){
         const tone=STUDIES[entry.key][index][1];
+        entry.tint=tone;entry.spring.open=false;entry.spring.turn=0;
         entry.el.style.setProperty('--dw-accent',tone);
         section.style.setProperty('--tool-hue',tone);
         entry.spring.energy=1;
@@ -67,15 +80,28 @@ export function mountWorkshop(section){
     }
     if(entry.key==='languages'){
       updateLanguageEditor(entry,index,time,resting);
-      if(entry.ctx)drawLanguage(entry.ctx,index,time,resting);
-    }else drawStudy(entry.ctx,entry.key,index,time,resting);
+      if(entry.ctx){
+        if(entry.canvas.width===216){entry.canvas.width=864;entry.canvas.height=448;entry.ctx.scale(4,4)}
+        drawLanguage(entry.ctx,index,time,resting);
+      }
+    }else if(!atelier&&!unavailable){prepare(entry);return}
     if(entry.spring&&!resting){
       const m=entry.spring,now=performance.now(),h=Math.min(.045,(now-(m.last||now-16))*.001);
       m.last=now;m.clock=(m.clock||0)+h;
       m.vx=(m.vx+(m.u-m.x)*h*150)*Math.exp(-14*h);m.x+=m.vx*h;
       m.vy=(m.vy+(m.v-m.y)*h*150)*Math.exp(-14*h);m.y+=m.vy*h;
       m.energy*=Math.exp(-h*2.1);
-      interactStudy(entry.ctx,entry.key,index,m,m.clock,STUDIES[entry.key][index][1]);
+    }
+    if(entry.spring){
+      if(atelier&&!unavailable){
+        try{atelier.paint(entry,index,time,resting);entry.veil?.ready();entry.veil=null}
+        catch{unavailable=true;for(const e of entries){e.veil?.cancel();e.veil=null}atelier.dispose();atelier=null}
+      }
+      if(unavailable){
+        if(entry.canvas.width!==864){entry.canvas.width=864;entry.canvas.height=448;entry.ctx.scale(4,4)}
+        drawStudy(entry.ctx,entry.key,index,time,resting);
+        if(!resting)interactStudy(entry.ctx,entry.key,index,entry.spring,entry.spring.clock,entry.tint);
+      }
     }
     if(entry.ctx)entry.canvas.hidden=false;
   }
@@ -98,6 +124,7 @@ export function mountWorkshop(section){
       if(choices.bottom>0&&choices.top<viewport){const gap=Math.abs((choices.top+choices.bottom)*.5-viewport*.53);if(gap<choiceDistance){choiceNearest=entry;choiceDistance=gap;}}
       const stage=(entry.key==='languages'?entry.el.querySelector('.dw-display'):entry.canvas.parentElement).getBoundingClientRect();
       if(stage.bottom<=0||stage.top>=viewport)continue;
+      if(entry.index<0&&!entry.manual&&entry.spring)draw(entry,0,3.2,true);
       const gap=Math.abs(anchors[i+1]-viewport*.53);
       if(gap<distance){nearest=entry;distance=gap;}
     }
@@ -179,10 +206,22 @@ export function mountWorkshop(section){
       const inspector=entry.el.querySelector('details');
       inspector.addEventListener('toggle',()=>{if(inspector.open){entry.manual=true;entry.seconds=LANGUAGE_SECONDS;entry.lastTime=-1;draw(entry,entry.index,LANGUAGE_SECONDS,true);}invalidate();},{signal});
     }
-    if(entry.key==='engines'||entry.key==='workflow'){
+    if(!language){
       const stage=entry.canvas.parentElement;
       const m=entry.spring={x:108,y:56,u:108,v:56,vx:0,vy:0,energy:0};
+      stage.removeAttribute('aria-hidden');stage.tabIndex=0;stage.setAttribute('role','button');
+      stage.setAttribute('aria-label','Turn the model with the arrow keys. Press Enter to take it apart or put it back together.');
+      const interact=()=>{entry.manual=true;entry.seconds=3.6;draw(entry,entry.index,3.6,motionPreference.matches);request()};
+      let point;
+      stage.addEventListener('pointerdown',e=>{if(entry.index<0)return;point={x:e.clientX,turn:m.turn||0,moved:false};stage.setPointerCapture(e.pointerId)},{signal});
+      stage.addEventListener('pointerup',()=>{if(point&&!point.moved){m.open=!m.open;interact()}point=null},{signal});
+      stage.addEventListener('pointercancel',()=>{point=null},{signal});
+      stage.addEventListener('keydown',e=>{
+        if(entry.index<0||!['ArrowLeft','ArrowRight','Enter',' '].includes(e.key))return;
+        e.preventDefault();if(e.key.startsWith('Arrow'))m.turn+=(e.key==='ArrowLeft'?-1:1)*.42;else m.open=!m.open;interact();
+      },{signal});
       const move=e=>{
+        if(point&&Math.abs(e.clientX-point.x)>4){point.moved=true;m.turn=point.turn+(e.clientX-point.x)*.013;entry.manual=true;if(motionPreference.matches)interact()}
         if(motionPreference.matches)return;
         const r=stage.getBoundingClientRect();
         m.u=216*(e.clientX-r.left)/r.width;m.v=112*(e.clientY-r.top)/r.height;
@@ -240,7 +279,7 @@ export function mountWorkshop(section){
   win.addEventListener('pageshow',()=>{departing=false;invalidate();},{signal});
   motionPreference.addEventListener('change',refreshMotion,{signal});
   function dispose(){
-    life.abort();stop();intersection?.disconnect();resize?.disconnect();
+    life.abort();atelier?.dispose();stop();intersection?.disconnect();resize?.disconnect();
     delete section.dataset.dwEnhanced;
     backdrop.style.removeProperty('mask-image');
   }

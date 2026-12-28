@@ -1,3 +1,4 @@
+import {loading as reveal} from '../reveal.mjs';
 import {getDiscoveries,getProgress,clearProgress,deviceStorage} from './progress.mjs';
 const storage=deviceStorage(),body=document.body,cards=[...document.querySelectorAll('[data-iw-card]')],motion=matchMedia('(prefers-reduced-motion: reduce)');
 const dragon=document.querySelector('[data-iw-dragon]');
@@ -8,11 +9,12 @@ let suspended=false,observer,loadSerpent,setSerpentRunning;
 function syncSerpent(){
  const running=dragon?.hasAttribute('data-visible')&&!motion.matches&&!document.hidden&&!suspended;
  if(setSerpentRunning){setSerpentRunning(running);return}
- if((running||motion.matches)&&!loadSerpent){
+ if(dragon&&(running||motion.matches)&&!loadSerpent){
+  const veil=reveal(dragon);
   loadSerpent=import('./serpent.mjs').then(({mountSerpent})=>{
    setSerpentRunning=mountSerpent(dragon.querySelector('canvas'));
-   syncSerpent();
-  }).catch(()=>{}); // The poster remains visible if animation cannot load.
+   veil.ready();syncSerpent();
+  }).catch(()=>{dragon.removeAttribute('aria-hidden');veil.fail(()=>{loadSerpent=null;syncSerpent()})});
  }
 }
 function sync(){
@@ -60,8 +62,11 @@ if('IntersectionObserver' in window&&!navigator.connection?.saveData){
  const near=new IntersectionObserver(entries=>{
   if(!entries.some(e=>e.isIntersecting))return;
   near.disconnect();
-  const start=()=>import('./previews.mjs').then(({previews})=>previews(cards,motion,checkMotion)).catch(()=>{});
-  if(window.requestIdleCallback)requestIdleCallback(start,{timeout:620});else setTimeout(start,80); // Keep the inline art without WebGL.
+  const start=()=>{
+   const loading=cards.map(card=>reveal(card.querySelector('.iw-art-stage')));
+   import('./previews.mjs').then(({previews})=>previews(cards,motion,checkMotion,loading)).catch(()=>loading.forEach(v=>v.cancel()));
+  };
+  start();
  },{rootMargin:'160px'});
  near.observe(document.querySelector('.iw-grid'));
 }
