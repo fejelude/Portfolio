@@ -116,5 +116,5 @@ export function mount(api){
  let previous='';function draw(){const value=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});if(value!==previous){clock.textContent=value;previous=value}}
  function resize(){for(const w of windows.values()){w.style.left=clamp(w.offsetLeft,0,Math.max(0,desktop.clientWidth-w.offsetWidth))+'px';w.style.top=clamp(w.offsetTop,0,Math.max(0,desktop.clientHeight-w.offsetHeight-44))+'px'}}
  const observer='ResizeObserver' in window?new ResizeObserver(resize):null;observer?.observe(desktop);
- return {draw,resize,nextFrameDelay:()=>60000-Date.now()%60000,dispose:()=>observer?.disconnect()};
+ return {open,desktop,draw,resize,nextFrameDelay:()=>60000-Date.now()%60000,dispose:()=>observer?.disconnect()};
 }

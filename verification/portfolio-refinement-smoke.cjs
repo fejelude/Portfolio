@@ -131,7 +131,10 @@ async function worldControls(browser,base,{width,height},touch) {
     const worlds=[['room','Pet cat'],['universe','Discover this view'],['lab','Inspect invention'],['os',''],['tokyo','Discover this district'],['particles','Discover this force']];
     for(const [id,action] of worlds){
       await page.goto(base+'/interactives/'+id,{waitUntil:'domcontentloaded'});
-      const stage=page.locator('#iw-stage');await stage.locator(id==='os'?'.iw-os':'canvas').waitFor();
+      const stage=page.locator('#iw-stage');
+      if(!legacyBaseline)await page.locator('#iw-stage[aria-busy="false"]').waitFor();
+      if(id==='os'&&await stage.locator('.iw-3d').count())await activate(page.getByRole('button',{name:'Use computer',exact:true}));
+      await stage.locator(id==='os'?'.iw-os':'canvas').waitFor();
       if(!legacyBaseline) assert.equal(await stage.getAttribute('aria-busy'),'false',id+' stage readiness');
       const pause=page.locator('#iw-pause');
       // No forced animation under reduced motion; keyboard pause otherwise.

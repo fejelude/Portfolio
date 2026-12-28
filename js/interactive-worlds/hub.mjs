@@ -15,13 +15,35 @@ function syncSerpent(){
   }).catch(()=>{}); // The poster remains visible if animation cannot load.
  }
 }
-function sync(){const off=motion.matches||document.hidden||suspended;body.toggleAttribute('data-motion-paused',off);syncSerpent()}
-const goals={room:5,universe:3,lab:3,os:5,tokyo:3,particles:3};
-function progress(){const earned=getProgress(storage);for(const card of cards){const collected=earned.includes(card.dataset.iwCard);card.toggleAttribute('data-earned',collected);const status=card.querySelector('[data-iw-card-status]');const id=card.dataset.iwCard,n=getDiscoveries(id,storage).length;if(status)status.textContent=collected?'Badge collected':n?n+' / '+goals[id]:'Uncollected';card.style.setProperty('--done',(collected?100:n/goals[id]*100)+'%')}document.getElementById('iw-count').textContent=earned.length+' / 6';document.getElementById('iw-progress').value=earned.length;for(const badge of document.querySelectorAll('[data-iw-badge]')){const collected=earned.includes(badge.dataset.iwBadge);badge.toggleAttribute('data-earned',collected);badge.setAttribute('role','img');badge.setAttribute('aria-label',badge.title+(collected?', collected':', uncollected'))}body.toggleAttribute('data-complete',earned.length===6);document.getElementById('iw-reward').textContent=earned.length===6?'Secret unlocked! Check out the dragon’s crown ♡':storage.temporary?'Device storage is unavailable. Your badges are temporary.':'Finish each world’s challenge to get a badge. Your progress is saved here.'}
+function sync(){
+ const off=motion.matches||document.hidden||suspended;
+ body.toggleAttribute('data-motion-paused',off);syncSerpent();
+}
+import {goals} from './collection.mjs';
+function progress(){const earned=getProgress(storage);for(const card of cards){const collected=earned.includes(card.dataset.iwCard);card.toggleAttribute('data-earned',collected);const status=card.querySelector('[data-iw-card-status]');const id=card.dataset.iwCard,n=getDiscoveries(id,storage).length;if(status)status.textContent=collected?'Badge collected':n?n+' / '+goals[id]:'Uncollected';card.style.setProperty('--done',(collected?100:n/goals[id]*100)+'%')}document.getElementById('iw-count').textContent=earned.length+' / 6';document.getElementById('iw-progress').value=earned.length;for(const badge of document.querySelectorAll('[data-iw-badge]')){const collected=earned.includes(badge.dataset.iwBadge);badge.toggleAttribute('data-earned',collected);
+ const id=badge.dataset.iwBadge,count=getDiscoveries(id,storage).length;
+ let link=badge.querySelector('a');
+ if(!link){
+  link=document.createElement('a');link.href='/interactives/'+id;
+  badge.removeAttribute('role');badge.removeAttribute('aria-label');badge.append(link);
+ }
+ link.setAttribute('aria-label',badge.title+(collected?', collected':', '+count+' of '+goals[id]+' discovered'));
+ link.style.setProperty('--complete',(collected?100:count/goals[id]*100)+'%');
+}body.toggleAttribute('data-complete',earned.length===6);document.getElementById('iw-reward').textContent=earned.length===6?'Secret unlocked! Check out the dragon’s crown ♡':storage.temporary?'Device storage is unavailable. Your badges are temporary.':'Finish each world’s challenge to get a badge. Your progress is saved here.'}
 const stars=document.querySelector('.iw-stars');for(let i=0;i<35;i++){const star=document.createElement('i');star.style.setProperty('--x',((i*37+17)%100)+'%');star.style.setProperty('--y',((i*61+9)%100)+'%');star.style.setProperty('--delay',-(i%7)*.7+'s');stars.append(star)}
 if('IntersectionObserver' in window){observer=new IntersectionObserver(items=>{for(const item of items)item.target.toggleAttribute('data-visible',item.isIntersecting);syncSerpent()},{threshold:.1});observed.forEach(item=>observer.observe(item))}else observed.forEach(item=>item.setAttribute('data-visible',''));
 const clear=document.getElementById('iw-clear');clear.disabled=false;clear.addEventListener('click',()=>{if(confirm('Reset your six world badges on this device?')){clearProgress(storage);progress()}});
-motion.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);window.addEventListener('pageshow',()=>{suspended=false;progress();sync()});window.addEventListener('pagehide',e=>{suspended=true;syncSerpent();if(!e.persisted)observer?.disconnect()});window.addEventListener('storage',progress);progress();sync();
+motion.addEventListener('change',sync);
+// Some engines dispatch the media change after the first paint of a restored page.
+// Keep the CSS state and paused frame in step while the tab is visible.
+const checkMotion=()=>{
+ if(!suspended&&!document.hidden&&motion.matches!==body.hasAttribute('data-motion-paused'))sync();
+};
+document.addEventListener('animationstart',checkMotion);
+document.addEventListener('animationcancel',checkMotion);
+window.addEventListener('focus',sync);
+window.addEventListener('resize',sync);
+document.addEventListener('visibilitychange',sync);window.addEventListener('pageshow',()=>{suspended=false;progress();sync()});window.addEventListener('pagehide',e=>{suspended=true;syncSerpent();if(!e.persisted)observer?.disconnect()});window.addEventListener('storage',progress);progress();sync();
 
 for(const card of cards){
  card.addEventListener('pointermove',e=>{
@@ -32,4 +54,14 @@ for(const card of cards){
   card.style.setProperty('--light-y',(e.clientY-r.top)+'px');
  });
  card.addEventListener('pointerleave',()=>{for(const key of ['--tilt','--light-x','--light-y'])card.style.removeProperty(key)});
+}
+
+if('IntersectionObserver' in window&&!navigator.connection?.saveData){
+ const near=new IntersectionObserver(entries=>{
+  if(!entries.some(e=>e.isIntersecting))return;
+  near.disconnect();
+  const start=()=>import('./previews.mjs').then(({previews})=>previews(cards,motion,checkMotion)).catch(()=>{});
+  if(window.requestIdleCallback)requestIdleCallback(start,{timeout:620});else setTimeout(start,80); // Keep the inline art without WebGL.
+ },{rootMargin:'160px'});
+ near.observe(document.querySelector('.iw-grid'));
 }

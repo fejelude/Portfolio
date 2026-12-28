@@ -3,10 +3,11 @@ const world=document.body.dataset.world,stage=document.getElementById('iw-stage'
 const pause=document.getElementById('iw-pause'),full=document.getElementById('iw-full'),quality=document.getElementById('iw-quality'),sound=document.getElementById('iw-sound'),reset=document.getElementById('iw-reset');
 const message=document.getElementById('iw-message'),discovery=document.getElementById('iw-discovery'),badge=document.getElementById('iw-world-badge');
 const loaders={room:()=>import('./room.mjs'),universe:()=>import('./universe.mjs'),lab:()=>import('./lab.mjs'),os:()=>import('./os.mjs'),tokyo:()=>import('./tokyo.mjs'),particles:()=>import('./particles.mjs')};
-const goals={room:5,universe:3,lab:3,os:5,tokyo:3,particles:3};
+import {goals,setupConsole} from './collection.mjs';
 const storage=deviceStorage(),motion=matchMedia('(prefers-reduced-motion: reduce)');
+const refreshSteps=setupConsole(world,storage);
 let paused=motion.matches,manualPause=null,suspended=false,visible=true,raf=0,last=0,elapsed=0,dirty=true,simulation=null,module=null,soundOn=false,audio=null,found=new Set(),generation=0;
-let autoTier=innerWidth<650?'Low':'Medium',samples=0,slow=0;
+let autoTier=innerWidth<650?'Low':(navigator.hardwareConcurrency>=8?'High':'Medium'),samples=0,slow=0;
 function tier(){return quality.value==='Auto'?autoTier:quality.value}
 let wakeTimer=0;const fallbackInert=new Map();
 function active(){return !!simulation&&!paused&&!suspended&&visible&&!document.hidden}
@@ -34,8 +35,13 @@ function beep(){
  if(!soundOn||!audio)return;
  try{const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(350+IDS.indexOf(world)*90,audio.currentTime);o.frequency.exponentialRampToValueAtTime(880,audio.currentTime+.12);g.gain.setValueAtTime(.035,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.17);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.18)}catch{}
 }
-function refreshBadge(){const earned=getProgress(storage).includes(world);badge.toggleAttribute('data-earned',earned);discovery.textContent=found.size+' / '+goals[world]+' discovered'+(earned?' · badge collected!':'')}
-function discover(id,text){if(!found.has(id)){found.add(id);saveDiscoveries(world,found,storage);if(found.size>=goals[world]){earn(world,storage);if(!motion.matches)badge.animate([{scale:1},{scale:1.24,filter:'brightness(1.8)'},{scale:1}],{duration:650});say('Badge collected! '+text)}else say(text);if(storage.temporary)say(message.textContent+' Device storage is unavailable. Progress is temporary.');beep();refreshBadge()}else say(text)}
+function refreshBadge(){refreshSteps();const earned=getProgress(storage).includes(world);badge.toggleAttribute('data-earned',earned);discovery.textContent=found.size+' / '+goals[world]+' discovered'+(earned?' · badge collected!':'')}
+function celebrate(){
+ const toast=document.createElement('div');toast.className='iw-unlock';toast.setAttribute('aria-hidden','true');
+ const art=badge.querySelector('svg')?.cloneNode(true);if(art)toast.append(art);
+ toast.append('Badge collected!');stage.append(toast);setTimeout(()=>toast.remove(),2500);
+}
+function discover(id,text){if(!found.has(id)){found.add(id);saveDiscoveries(world,found,storage);if(found.size>=goals[world]){earn(world,storage);celebrate();if(!motion.matches)badge.animate([{scale:1},{scale:1.24,filter:'brightness(1.8)'},{scale:1}],{duration:650});say('Badge collected! '+text)}else say(text);if(storage.temporary)say(message.textContent+' Device storage is unavailable. Progress is temporary.');beep();refreshBadge()}else say(text)}
 function button(label,action,pressed){const el=document.createElement('button');el.type='button';el.textContent=label;if(pressed!==undefined)el.setAttribute('aria-pressed',String(pressed));el.addEventListener('click',()=>{action(el);invalidate()});controls.append(el);return el}
 function range(label,min,max,value,step,action){const wrap=document.createElement('label'),el=document.createElement('input'),out=document.createElement('output');wrap.className='iw-range';wrap.append(document.createTextNode(label+' '));el.type='range';el.min=min;el.max=max;el.step=step;el.value=value;el.setAttribute('aria-label',label);out.setAttribute('aria-hidden','true');out.textContent=el.value;el.addEventListener('input',()=>{out.textContent=el.value;action(Number(el.value));invalidate()});wrap.append(el,out);controls.append(wrap);el.updateValue=v=>{el.value=v;const shown=el.value;if(out.textContent!==shown)out.textContent=shown};return el}
 function select(label,options,action){const wrap=document.createElement('label'),el=document.createElement('select');wrap.className='iw-range';wrap.append(document.createTextNode(label+' '));el.setAttribute('aria-label',label);for(const item of options){const o=document.createElement('option');o.value=typeof item==='string'?item:item[0];o.textContent=typeof item==='string'?item:item[1];el.append(o)}el.addEventListener('change',()=>{action(el.value);invalidate()});wrap.append(el);controls.append(wrap);return el}
@@ -61,8 +67,24 @@ async function mount(resetWorld=false){
  stage.replaceChildren(loading.cloneNode(true));stage.setAttribute('aria-busy','true');
  controls.replaceChildren();
  if(resetWorld)saveDiscoveries(world,new Set(),storage);
- found=new Set(getDiscoveries(world,storage));elapsed=0;last=0;say(({room:'Try the drawer after catching three stars.',universe:'Pick a view or move the moon.',os:'Open Paint to make your own wallpaper.',tokyo:'Try the fireworks at midnight.',particles:'Try two magnets and hit Scatter.',lab:'Tap a part to take a closer look.'})[world]);refreshBadge();
- try{module=module||await loaders[world]();if(id!==generation)return;simulation=module.mount(api)||{};simulation.resize?.();stage.setAttribute('aria-busy','false');invalidate();}
+ found=new Set(getDiscoveries(world,storage));elapsed=0;last=0;say(({room:'Try the drawer after catching three stars.',universe:'Pick a view or move the moon.',os:'Try opening Paint on my computer :)',tokyo:'Try the fireworks at midnight.',particles:'Try two magnets and hit Scatter.',lab:'Tap a part to take a closer look.'})[world]);refreshBadge();
+ try{
+  let result;
+  if(!navigator.connection?.saveData){
+   try{
+    const {mount3d}=await import('./studio.mjs');
+    if(id!==generation)return;
+    result=await mount3d(world,api);
+   }catch(error){console.warn('3D unavailable',error)}
+  }
+  if(id!==generation){result?.dispose?.();return}
+  if(!result){
+   controls.replaceChildren();
+   module=module||await loaders[world]();if(id!==generation)return;
+   result=module.mount(api);
+  }
+  simulation=result;simulation.resize?.();stage.setAttribute('aria-busy','false');invalidate();
+ }
  catch(error){if(id!==generation)return;stage.replaceChildren();stage.setAttribute('aria-busy','false');const p=document.createElement('p');p.className='iw-message';p.textContent='This graphics experience could not start on this device. Try Reset world or choose another world.';stage.append(p);say('World initialization failed.');console.warn('World initialization failed',error);invalidate()}
 }
 function updateFullscreen(){
@@ -113,4 +135,4 @@ function restoreProgress(){
 window.addEventListener('storage',restoreProgress);
 window.addEventListener('pageshow',()=>{suspended=false;restoreProgress();invalidate()});
 if('IntersectionObserver' in window){new IntersectionObserver(items=>{visible=items[0].isIntersecting;stopFrames();if(visible)invalidate()},{threshold:.05}).observe(stage)}
-if(IDS.includes(world)){[pause,full,quality,sound,reset].forEach(el=>el.disabled=false);if(world==='os'){quality.disabled=true;quality.title='Desktop apps use native HTML rather than a graphics quality setting.';}sync();mount()}
+if(IDS.includes(world)){[pause,full,quality,sound,reset].forEach(el=>el.disabled=false);sync();mount()}

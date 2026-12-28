@@ -160,7 +160,7 @@ function lens(steel,lights,points,ink,glow,width,face){
  }
 }
 
-export function buildCar(solid,lamps,index){
+export function buildCar(solid,lamps,index,wheelBatch){
  const c=collectibleAt(index),paint=hex(c.paint),trim=hex(c.trim),accent=hex(c.neon),white=hex(0xe9efff);
  const {box,beam}=solid;
  const tail=[-2.76,-2.72,-2.85,-2.62,-2.65,-2.84,-2.65,-2.93,-2.79,-2.88][index],nose=[2.75,2.72,2.86,2.68,2.70,2.84,2.68,2.80,2.77,2.78][index];
@@ -176,7 +176,7 @@ export function buildCar(solid,lamps,index){
   box(s*1.015,.27,-.05,.16,.10,2.35,trim,7);
   for(const zz of axlePositions){
     const start=solid.data.length;
-    buildWheel(solid,index,s,zz,paint);
+    buildWheel(wheelBatch?.(s,zz)??solid,index,s,zz,paint);
     for(let i=start+9;i<solid.data.length;i+=10)solid.data[i]+=32;
   }
   // Cabin surround, belt line and swept splitter edges.
