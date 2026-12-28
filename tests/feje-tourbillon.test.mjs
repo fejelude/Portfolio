@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {ASPECTS,manilaParts,movementSeconds} from '../js/feje-tourbillon.mjs';
 import {MOVEMENT as m,TAU,movementAt,meshRatio,pitchRadius,RELEASE,SATELLITES} from '../js/feje-tourbillon-mechanism.mjs';
-import {astrolabeTime,SKY_PERIOD} from '../js/feje-tourbillon-astrolabe.mjs';
+import {astrolabeTime,SKY_PERIOD,mountAstrolabe} from '../js/feje-tourbillon-astrolabe.mjs';
 import {celestialPhase,skyCoordinate,chartCoordinates,CHARTS} from '../js/feje-tourbillon-celestial.mjs';
 import {watchPixelRatio} from '../js/feje-tourbillon-quality.mjs';
 import * as T from '../js/vendor/three-r160.1.mjs';
@@ -439,4 +439,17 @@ test('cinematic first paint and Exit placement stay independent of video metadat
  assert.match(css,/\.ft-pixel-exit\{position:relative/);
  assert.match(app,/video\.requestVideoFrameCallback\(present\)/);
  assert.match(app,/video\.readyState>=2/);
+});
+
+test('the dial paints both day and night without interrupting watch startup',()=>{
+ const brush={addColorStop(){}};
+ let arcs=0;
+ const ctx=new Proxy({arc(){arcs++},createLinearGradient:()=>brush,createRadialGradient:()=>brush},{get:(o,k)=>o[k]??(()=>{})});
+ const caption={},canvas={getContext:()=>ctx};
+ const paint=mountAstrolabe(canvas,caption);
+ paint({hour:12,minute:1,second:0},2);
+ assert.equal(caption.textContent,'Manila day');
+ const day=arcs;assert.ok(day>6);
+ paint({hour:22,minute:15,second:0},12);
+ assert.equal(caption.textContent,'Manila night');assert.equal(arcs,day*2);
 });

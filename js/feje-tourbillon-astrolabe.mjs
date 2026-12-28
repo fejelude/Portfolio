@@ -1,6 +1,6 @@
 // Time and ambient movement run independently.
 export const SKY_PERIOD=20;
-const TAU=2*Math.PI;
+const tau=2*Math.PI;
 const SIZE=88,CENTER=44;
 export function astrolabeTime({hour,minute,second=0}){
  const hourPhase=(hour+minute/60+second/3600)/24;
