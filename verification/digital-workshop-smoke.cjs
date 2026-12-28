@@ -36,8 +36,15 @@ run([process.env.WORKSHOP_BROWSER||'chromium'],'digital-workshop-results',async(
     assert.equal(await button.evaluate(el=>el.closest('article').querySelectorAll('button[aria-pressed=true]').length),1);
   }
   await page.locator('[data-lang-replay]').click();
-  await page.locator('#dw-languages summary').click();
-  assert.ok(await page.locator('#dw-languages details').evaluate(el=>el.open));
+  const languages=page.locator('#dw-languages');
+  await languages.locator('.dw-lang-inspect > details > summary').click();
+  assert.ok(await languages.locator('.dw-lang-inspect > details').evaluate(el=>el.open));
+  const slider=languages.locator('[data-lang-param]');
+  await slider.press('ArrowRight');
+  assert.equal(await slider.inputValue(),'7');
+  assert.match(await languages.locator('[data-lang-current]').textContent(),/petals = 7\.0/);
+  await languages.locator('.dw-stage').press('Enter');
+  assert.equal(await languages.locator('canvas').isVisible(),true);
   await shot('editor');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.waitForSelector('#learning[data-dw-running]');

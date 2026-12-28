@@ -316,10 +316,11 @@ export function createAtelier(){
   cam.position.set(.75*back,h+2.72-tilt*1.35+back*1.2,(entry.key==='experiments'?[8.61,9.04,10.78,9.88,9.52][index]:9.62)+back*1.73+spread*2.98);
   cam.lookAt(0,h+back*.54+spread*.53,0);
   accent.position.set(4*Math.sin(time*.65+.6),3.52,3.51);
+  if(renderer.domElement.width!==width)renderer.setSize(width,height,false);
   renderer.render(scene,cam);
   const c=entry.ctx,canvas=c.canvas;
   if(canvas.width!==width){canvas.width=width;canvas.height=height}
   c.clearRect(0,0,width,height);c.drawImage(renderer.domElement,0,0);
  }
- return {paint,dispose(){free(scene);env.dispose();renderer.dispose()}};
+ return {renderer,paint,dispose(){free(scene);env.dispose();renderer.dispose()}};
 }
