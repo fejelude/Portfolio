@@ -7,6 +7,8 @@ on:
       - assets/digital-workshop/**
       - css/digital-workshop.css
       - js/digital-workshop*.mjs
+      - js/language-*.mjs
+      - js/atelier.mjs
       - js/workshop-board.mjs
       - js/home-atmosphere.mjs
       - js/chapter-art.mjs

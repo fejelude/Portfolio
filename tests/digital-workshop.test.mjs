@@ -288,7 +288,7 @@ test('city time starts on presentation, excludes initialization and suspends wit
  assert.ok(Math.abs(clock.sample(100000,false)-.3)<1e-9);
 });
 
-import {LANGUAGES,LANGUAGE_SECONDS,languagePhase,drawLanguage,tokenize} from '../js/digital-workshop-languages.mjs';
+import {LANGUAGES,LANGUAGE_SECONDS,languagePhase,drawLanguage,tokenize,sourceFor} from '../js/digital-workshop-languages.mjs';
 
 test('programming studies preserve timing and their complete readable source',()=>{
  assert.equal(STUDY_SECONDS,4.8);
@@ -299,9 +299,15 @@ test('programming studies preserve timing and their complete readable source',()
  for(const [i,l] of LANGUAGES.entries()){
    assert.equal(studyFrame((i+.25)*LANGUAGE_SECONDS,8,LANGUAGE_SECONDS).index,i);
    assert.ok(html.includes(l.file));
+   const [,min,max,initial]=l.control;
+   assert.equal(sourceFor(i,initial),l.code);
+   assert.notEqual(sourceFor(i,min),sourceFor(i,max));
+   assert.doesNotMatch(l.code,/@/);
    for(const line of l.code.split('\n'))assert.equal(tokenize(line).map(t=>t.text).join(''),line);
  }
  assert.equal(studyFrame(8*LANGUAGE_SECONDS+.01,8,LANGUAGE_SECONDS).index,0);
+ assert.match(sourceFor(2,8,true),/kind: "daisy",\n  petals: 8/);
+ assert.equal(languagePhase(18).t,18);
  assert.equal(languagePhase(0).typing,0);
  assert.equal(languagePhase(0,true).typing,1);
  assert.equal(languagePhase(0,true).reveal,1);
@@ -312,7 +318,7 @@ test('all eight language output timelines draw finite, distinct deterministic ar
  const rests=new Set();
  const sketch=(i,time,resting)=>{
    const ops=[];
-   const ctx=new Proxy({}, {get:(_,key)=>key==='createRadialGradient'
+   const ctx=new Proxy({}, {get:(_,key)=>(key==='createRadialGradient'||key==='createLinearGradient')
      ?(...args)=>({addColorStop:(...values)=>ops.push(['stop',...args,...values])})
      :(...args)=>{assert.ok(args.every(a=>typeof a!=='number'||Number.isFinite(a)));ops.push([key,...args]);},
      set:(_,key,value)=>{ops.push([key,value]);return true;}});

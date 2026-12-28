@@ -1,7 +1,8 @@
 import {loading} from './reveal.mjs';
 import {mountBoard} from './workshop-board.mjs';
 import {STUDIES,drawStudy,interactStudy} from './digital-workshop-art.mjs';
-import {LANGUAGES,LANGUAGE_SECONDS,drawLanguage,updateLanguageEditor} from './digital-workshop-languages.mjs';
+import {LANGUAGES,LANGUAGE_SECONDS} from './digital-workshop-languages.mjs';
+import {mountLanguagePlayer} from './language-player.mjs';
 
 export const STUDY_SECONDS=4.8;
 export const PALETTES=['#263763','#164b76','#403678','#62406d'];
@@ -50,9 +51,9 @@ export function mountWorkshop(section){
   let visible=false,departing=false,frame=0,previous=null,drawAt=-Infinity;
   let budget=16.7,slowFor=0,fastFor=0,economy=false,maskValue='';
   let scene=null,needsMeasure=true,intersection,resize;
-  let boardTime=0,atelier,pending,unavailable=false;
+  let boardTime=0,atelier,pending,unavailable=false,languageGPU,languagePending;
   function prepare(entry){
-    entry.veil??=loading(entry.canvas.parentElement);
+    if(entry)entry.veil??=loading(entry.canvas.parentElement);
     if(pending)return;
     const fallback=()=>{unavailable=true;for(const e of entries)if(e.veil){e.veil.cancel();e.veil=null;draw(e,e.index,3.2,true)}invalidate()};
     pending=import('./atelier.mjs').then(({createAtelier})=>{
@@ -61,6 +62,24 @@ export function mountWorkshop(section){
       for(const e of entries)if(e.veil){draw(e,e.index,e.seconds,motionPreference.matches)}
       invalidate();
     }).catch(fallback);
+  }
+  function prepareLanguage(entry){
+    if(languagePending||unavailable||!entry.ctx)return;
+    if(!pending)prepare();
+    const veil=loading(entry.canvas.parentElement);
+    const cancel=()=>veil.cancel();
+    signal.addEventListener('abort',cancel,{once:true});
+    languagePending=Promise.all([pending,import('./language-space.mjs')]).then(([,module])=>{
+      if(!signal.aborted&&atelier)languageGPU=module.languageSpace(atelier.renderer);
+    }).catch(()=>{/* Keep the interactive canvas projections if the graphics module fails. */})
+      .finally(()=>{
+        signal.removeEventListener('abort',cancel);
+        if(signal.aborted)return;
+        if(languageGPU&&(entry.index===0||entry.index===7)){
+          draw(entry,entry.index,entry.demo.last,motionPreference.matches);
+        }
+        veil.ready();
+      });
   }
   const board=mountBoard(section.querySelector('.dw-board'),signal,request);
   function draw(entry,index,time,resting){
@@ -79,11 +98,8 @@ export function mountWorkshop(section){
       entry.count.textContent=String(index+1).padStart(2,'0')+' / '+String(entry.buttons.length).padStart(2,'0');
     }
     if(entry.key==='languages'){
-      updateLanguageEditor(entry,index,time,resting);
-      if(entry.ctx){
-        if(entry.canvas.width===216){entry.canvas.width=864;entry.canvas.height=448;entry.ctx.scale(4,4)}
-        drawLanguage(entry.ctx,index,time,resting);
-      }
+      if(index===0||index===7)prepareLanguage(entry);
+      entry.paint(index,time,resting,languageGPU,economy);
     }else if(!atelier&&!unavailable){prepare(entry);return}
     if(entry.spring&&!resting){
       const m=entry.spring,now=performance.now(),h=Math.min(.045,(now-(m.last||now-16))*.001);
@@ -95,7 +111,7 @@ export function mountWorkshop(section){
     if(entry.spring){
       if(atelier&&!unavailable){
         try{atelier.paint(entry,index,time,resting);entry.veil?.ready();entry.veil=null}
-        catch{unavailable=true;for(const e of entries){e.veil?.cancel();e.veil=null}atelier.dispose();atelier=null}
+        catch{unavailable=true;languageGPU?.dispose();languageGPU=null;for(const e of entries){e.veil?.cancel();e.veil=null}atelier.dispose();atelier=null}
       }
       if(unavailable){
         if(entry.canvas.width!==864){entry.canvas.width=864;entry.canvas.height=448;entry.ctx.scale(4,4)}
@@ -106,6 +122,7 @@ export function mountWorkshop(section){
     if(entry.ctx)entry.canvas.hidden=false;
   }
   function refreshMotion(){
+    for(const item of entries)item.lastTime=-1;
     previous=null;drawAt=-Infinity;request();
   }
   function measure(){
@@ -124,8 +141,8 @@ export function mountWorkshop(section){
       if(choices.bottom>0&&choices.top<viewport){const gap=Math.abs((choices.top+choices.bottom)*.5-viewport*.53);if(gap<choiceDistance){choiceNearest=entry;choiceDistance=gap;}}
       const stage=(entry.key==='languages'?entry.el.querySelector('.dw-display'):entry.canvas.parentElement).getBoundingClientRect();
       if(stage.bottom<=0||stage.top>=viewport)continue;
-      if(entry.index<0&&!entry.manual&&entry.spring)draw(entry,0,3.2,true);
-      const gap=Math.abs(anchors[i+1]-viewport*.53);
+      if(entry.index<0&&!entry.manual)draw(entry,0,entry.spring?3.2:0,!!entry.spring||motionPreference.matches);
+      const gap=Math.abs((entry.spring?anchors[i+1]:(stage.top+stage.bottom)*.5)-viewport*.53);
       if(gap<distance){nearest=entry;distance=gap;}
     }
     const header=entrance.getBoundingClientRect();
@@ -184,11 +201,9 @@ export function mountWorkshop(section){
       if(entry && (animate||entry.index<0||(entry.key==='languages'&&entry.lastTime!==LANGUAGE_SECONDS))){
         const count=entry.buttons.length;
         const language=entry.key==='languages',duration=language?LANGUAGE_SECONDS:STUDY_SECONDS;
-        const current=entry.manual?{index:entry.index,time:Math.min(language?duration:3.6,entry.seconds)}:studyFrame(entry.seconds,count,duration);
-        if(!language||!entry.manual||current.time<duration||entry.lastTime!==current.time||!animate){
-          draw(entry,current.index,animate?current.time:(language?duration:3.2),!animate);
-          entry.lastTime=animate?current.time:duration;
-        }
+        const current=entry.manual?{index:entry.index,time:language?entry.seconds:Math.min(3.6,entry.seconds)}:studyFrame(entry.seconds,count,duration);
+        draw(entry,current.index,animate?current.time:(language?duration:3.2),!animate);
+        entry.lastTime=animate?current.time:duration;
         const fade=animate&&!entry.manual&&!language
           ? .42+.58*smooth(Math.min(current.time,STUDY_SECONDS-current.time)/.24) : 1;
         entry.canvas.style.opacity=fade.toFixed(3);
@@ -200,13 +215,11 @@ export function mountWorkshop(section){
     const language=entry.key==='languages';
     if(!entry.ctx&&!language)continue;
     if(language){
-      draw(entry,0,LANGUAGE_SECONDS,true);
-      const replay=entry.el.querySelector('[data-lang-replay]');replay.hidden=false;
-      replay.addEventListener('click',()=>{entry.manual=true;entry.seconds=0;entry.lastTime=-1;draw(entry,entry.index,0,motionPreference.matches||!entry.ctx);request();},{signal});
-      const inspector=entry.el.querySelector('details');
-      inspector.addEventListener('toggle',()=>{if(inspector.open){entry.manual=true;entry.seconds=LANGUAGE_SECONDS;entry.lastTime=-1;draw(entry,entry.index,LANGUAGE_SECONDS,true);}invalidate();},{signal});
-    }
-    if(!language){
+      entry.paint=mountLanguagePlayer(entry,signal,motionPreference,()=>{
+        draw(entry,Math.max(0,entry.index),entry.seconds,motionPreference.matches||!entry.ctx);
+        request();
+      });
+    }else{
       const stage=entry.canvas.parentElement;
       const m=entry.spring={x:108,y:56,u:108,v:56,vx:0,vy:0,energy:0};
       stage.removeAttribute('aria-hidden');stage.tabIndex=0;stage.setAttribute('role','button');
@@ -240,12 +253,16 @@ export function mountWorkshop(section){
           section.style.setProperty('--tool-hue',STUDIES[entry.key][index][1]);
         }
         entry.manual=true;
-        const play=scene?.nearest===entry&&!motionPreference.matches&&!!entry.ctx;
+        if(language){entry.restart=true;section.style.setProperty('--tool-hue',LANGUAGES[index].tone)}
+        const play=(language||scene?.nearest===entry)&&!motionPreference.matches&&!!entry.ctx;
         entry.seconds=play ? (language?0:.3) : (language?LANGUAGE_SECONDS:3.2);
         entry.lastTime=-1;
         draw(entry,index,entry.seconds,!play);
         request();
         entry.canvas.style.opacity='1';
+        if(language&&entry.canvas.getBoundingClientRect().top<74){
+          entry.canvas.parentElement.scrollIntoView({block:'center',behavior:motionPreference.matches?'instant':'smooth'});
+        }
       },{signal});
     });
   }
@@ -279,7 +296,7 @@ export function mountWorkshop(section){
   win.addEventListener('pageshow',()=>{departing=false;invalidate();},{signal});
   motionPreference.addEventListener('change',refreshMotion,{signal});
   function dispose(){
-    life.abort();atelier?.dispose();stop();intersection?.disconnect();resize?.disconnect();
+    life.abort();languageGPU?.dispose();atelier?.dispose();stop();intersection?.disconnect();resize?.disconnect();
     delete section.dataset.dwEnhanced;
     backdrop.style.removeProperty('mask-image');
   }
