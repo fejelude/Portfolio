@@ -14,7 +14,7 @@
 .feje-world-home #roblox-creations .rc-chapter>span{font-variant-numeric:tabular-nums}
 .feje-world-home #roblox-creations .rc-entry h3{font:700 clamp(1.65rem,3.1vw,2.55rem)/1.05 'Space Grotesk',sans-serif;letter-spacing:-.045em;color:var(--rc-ink);margin:0;overflow-wrap:break-word}
 .feje-world-home #roblox-creations .rc-genre{color:var(--rc-muted);font-size:.78rem;line-height:1.4;margin:9px 0 0}
-.feje-world-home #roblox-creations .rc-motif{display:block;flex:0 0 clamp(82px,11vw,142px);width:clamp(82px,11vw,142px);height:auto;overflow:visible;shape-rendering:crispEdges;image-rendering:pixelated}
+.feje-world-home #roblox-creations .rc-motif{display:block;flex:0 0 clamp(82px,11vw,142px);width:clamp(82px,11vw,142px);height:auto;overflow:visible;shape-rendering:geometricPrecision;image-rendering:auto}
 .feje-world-home #roblox-creations .rc-media{grid-area:media;margin:0;min-width:0;align-self:center;max-width:520px;justify-self:center;width:100%}
 .feje-world-home #roblox-creations .rc-image-frame{border:1px solid var(--rc-line);background:#17131e;padding:4px;position:relative;border-radius:12px;overflow:hidden}
 .feje-world-home #roblox-creations .rc-image-frame::before{position:absolute;content:"";top:0;left:10px;width:44px;height:2px;background:var(--rc-accent)}
@@ -61,17 +61,17 @@
  .feje-world-home #roblox-creations .rc-motif{flex-basis:82px;width:82px}
 }
 @media(prefers-reduced-motion:no-preference){
- .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-shutter{animation:rc-shutter 6s steps(1,end) infinite}
- .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-car{animation:rc-car-roll 6s steps(1,end) infinite}
- .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-wheel-spin{animation:rc-wheel-turn 6s steps(1,end) infinite}
- .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-headlight{animation:rc-headlight 6s steps(1,end) infinite}
- .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-coin{animation:rc-coin 6s steps(1,end) infinite}
- .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-garage-lamp{animation:rc-lamp 6s steps(1,end) infinite}
- .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-house-lower{animation:rc-build-lower 6s steps(1,end) infinite}
- .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-house-upper{animation:rc-build-upper 6s steps(1,end) infinite}
- .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-garden{animation:rc-garden 6s steps(1,end) infinite}
- .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-pool-wave{animation:rc-water 3s steps(1,end) infinite}
- .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-spark{animation:rc-spark 3s steps(1,end) infinite}
+ .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-shutter{animation:rc-shutter 6s ease-in-out infinite}
+ .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-car{animation:rc-car-roll 6s ease-in-out infinite}
+ .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-wheel-spin{animation:rc-wheel-turn 6s ease-in-out infinite}
+ .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-headlight{animation:rc-headlight 6s ease-in-out infinite}
+ .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-coin{animation:rc-coin 6s ease-in-out infinite}
+ .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-garage-lamp{animation:rc-lamp 6s ease-in-out infinite}
+ .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-house-lower{animation:rc-build-lower 6s ease-in-out infinite}
+ .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-house-upper{animation:rc-build-upper 6s ease-in-out infinite}
+ .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-garden{animation:rc-garden 6s ease-in-out infinite}
+ .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-pool-wave{animation:rc-water 3s ease-in-out infinite}
+ .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-spark{animation:rc-spark 3s ease-in-out infinite}
  .feje-world-home #roblox-creations .rc-entry[data-animate] .rc-spark-two{animation-delay:-1.35s}
  .feje-world-home #roblox-creations .rc-entry[data-animation-paused] .rc-motif *{animation-play-state:paused}
 }
@@ -106,7 +106,7 @@
 /* Use a quiet stepped loop rather than a fast spin or flashing text. */
 @media(prefers-reduced-motion:no-preference){
  .feje-world-home #roblox-creations .rc-header[data-animate] .rc-roblox-logo-body{
-  animation:rc-logo-idle 4s steps(8,end) infinite
+  animation:rc-logo-idle 4s ease-in-out infinite
  }
  .feje-world-home #roblox-creations .rc-header[data-animate] .rc-roblox-glint{
   animation:rc-logo-glint 4s ease-in-out infinite
@@ -155,16 +155,16 @@ body.feje-world-home .premium-nav{background-color:var(--rc-nav);border-bottom-c
 .feje-world-home #roblox-creations .rc-image-frame::after{content:"";position:absolute;bottom:0;right:10px;width:44px;height:2px;background:var(--rc-accent);opacity:.12;pointer-events:none}
 .feje-world-home #roblox-creations .rc-entry[data-rc-current] .rc-image-frame::after{opacity:1}
 .feje-world-home #roblox-creations .rc-note{border-left-color:#c7a9ff;background:linear-gradient(90deg,#c7a9ff0b,transparent 72%)}
-.feje-world-home #roblox-creations .rc-note-mark{display:block;width:100%;max-width:36px;height:auto;shape-rendering:crispEdges;overflow:visible;margin-top:3px}
+.feje-world-home #roblox-creations .rc-note-mark{display:block;width:100%;max-width:36px;height:auto;shape-rendering:geometricPrecision;overflow:visible;margin-top:3px}
 .feje-world-home #roblox-creations .rc-heart-beat{opacity:0}
 @media(prefers-reduced-motion:no-preference){
  body.feje-world-home:not([data-rc-motion="paused"]){transition:background-color .78s cubic-bezier(.22,.61,.36,1)}
  body.feje-world-home:not([data-rc-motion="paused"]) .premium-nav{transition:background-color .78s cubic-bezier(.22,.61,.36,1),border-bottom-color .78s ease}
  .feje-world-home #roblox-creations:not([data-rc-paused]) .rc-image-frame{transition:border-color .65s ease,box-shadow .65s ease}
  .feje-world-home #roblox-creations:not([data-rc-paused]) .rc-image-frame::after{transition:opacity .65s ease}
- .feje-world-home #roblox-creations:not([data-rc-paused]) [data-rc-current] .rc-particles i{animation:rc-pixel-drift 5.6s steps(1,end) infinite;animation-delay:var(--pd)}
- .feje-world-home #roblox-creations .rc-note[data-animate] .rc-heart-rest{animation:rc-heart-rest 2.4s steps(1,end) infinite}
- .feje-world-home #roblox-creations .rc-note[data-animate] .rc-heart-beat{animation:rc-heart-beat 2.4s steps(1,end) infinite}
+ .feje-world-home #roblox-creations:not([data-rc-paused]) [data-rc-current] .rc-particles i{animation:rc-pixel-drift 5.6s ease-in-out infinite;animation-delay:var(--pd)}
+ .feje-world-home #roblox-creations .rc-note[data-animate] .rc-heart-rest{animation:rc-heart-rest 2.4s ease-in-out infinite}
+ .feje-world-home #roblox-creations .rc-note[data-animate] .rc-heart-beat{animation:rc-heart-beat 2.4s ease-in-out infinite}
  .feje-world-home #roblox-creations .rc-note[data-animation-paused] .rc-note-mark *{animation-play-state:paused}
 }
 @keyframes rc-pixel-drift{0%,100%{transform:translateY(0);opacity:.23}25%{transform:translateY(-3px);opacity:.42}50%{transform:translateY(-6px);opacity:.23}75%{transform:translateY(-3px);opacity:.13}}

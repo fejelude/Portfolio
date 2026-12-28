@@ -99,7 +99,7 @@ function initialQuality(g) {
 }
 async function enter(nextRegion,nextCharacter,nextSeed) {
   const token = ++generation;
-  loading=true; ui.setLoading(true,'Preparing renderer…'); setPaused(true);
+  loading=true; ui.setLoading(true,'Loading a little something ♡'); setPaused(true);
   // A new animation frame gives the launch transition time to paint before GPU startup.
   await frameAfter();
   try {
@@ -113,7 +113,7 @@ async function enter(nextRegion,nextCharacter,nextSeed) {
     seed=Number.isFinite(Number(nextSeed)) ? Number(nextSeed)>>>0 : seed;
     if (!graphics) { graphics=engineModules[0].createGraphics(ui.canvas);if(!qualitySelected)quality=initialQuality(graphics); }
     graphics.setRegion(region); graphics.setQuality(quality); graphics.setWeather(weather,{immediate:true}); graphics.setTime(hour);
-    ui.setLoading(true,'Assembling the district…');
+    ui.setLoading(true,'Building the streets…');
     world=engineModules[1].createWorld(graphics.scene, graphics.materials, region, seed);
     graphics.setLightOccluders?.(world.lightOccluders||null);world.setConditions?.(hour,weather);
     world.update(world.spawn,quality,0);
@@ -126,7 +126,7 @@ async function enter(nextRegion,nextCharacter,nextSeed) {
       if(i%3===2)await frameAfter();
     }
     player=engineModules[2].createPlayer(graphics.scene, graphics.camera, world, {region,character});
-    ui.setLoading(true,'Loading photographic materials…');
+    ui.setLoading(true,'Adding the details ♡');
     const waitFor=(value)=>typeof value==='function'?value():value;
     const assetWarmup=Promise.all([waitFor(graphics.ready),waitFor(player.ready),waitFor(world.ready)]);
     let warmupTimer;
@@ -141,10 +141,10 @@ async function enter(nextRegion,nextCharacter,nextSeed) {
     if(!fullyLoaded)assetWarmup.then(()=>{if(!disposed&&token===generation&&active)notify('Optional material loading finished');}).catch(()=>{});
     if (sound) sound.setRegion(region);
     active=true; loading=false; economyShown=false;fps=0;frameMean=0; elapsed=0; lastHUD=0; lastClock=0;
-    ui.setLoading(false); refreshFieldGuide(); hud();
+    refreshFieldGuide(); hud();
     await frameAfter();
     if (disposed || token!==generation) return;
-    drawStill(); setPaused(false);
+    drawStill(); ui.setLoading(false);setPaused(false);
   } catch (error) { if (token===generation) fail(error); throw error; }
 }
 function refreshFieldGuide(force=false){

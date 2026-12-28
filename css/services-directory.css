@@ -23,7 +23,7 @@
 .feje-world-home #services h2 span{color:var(--svc-lilac)}
 .feje-world-home #services .svc-intro{max-width:58ch;color:var(--svc-muted);font:400 clamp(.92rem,1.4vw,1.06rem)/1.7 Inter,system-ui,sans-serif;margin:0}
 .feje-world-home #services .svc-creator-wizard{min-width:0;pointer-events:none;align-self:center;justify-self:end;width:min(100%,160px)}
-.feje-world-home #services .svc-creator-wizard svg{display:block;width:100%;height:auto;aspect-ratio:4/3;image-rendering:pixelated;overflow:hidden}
+.feje-world-home #services .svc-creator-wizard svg{display:block;width:100%;height:auto;aspect-ratio:4/3;image-rendering:auto;overflow:hidden}
 .feje-world-home #services .svc-wizard-pose{opacity:0}
 .feje-world-home #services .svc-wizard-pose[data-svc-wizard-frame="0"]{opacity:1}
 .feje-world-home #services .svc-list{display:grid;gap:12px;list-style:none;padding:0;margin:0}
@@ -43,7 +43,7 @@
  border:1px solid var(--svc-border);background:linear-gradient(145deg,var(--svc-deep),var(--svc-tint));box-shadow:inset 0 0 0 3px var(--svc-deep);
  clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 8px) calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 8px),0 calc(100% - 8px));
 }
-.feje-world-home #services .svc-icon{display:block;width:60px;height:60px;overflow:visible;image-rendering:pixelated}
+.feje-world-home #services .svc-icon{display:block;width:60px;height:60px;overflow:visible;image-rendering:auto}
 .feje-world-home #services .svc-row-copy{min-width:0}
 .feje-world-home #services .svc-row-index{font:600 .66rem/1.45 'Space Grotesk',system-ui,sans-serif;letter-spacing:.10em;color:var(--svc-accent);margin:0 0 5px}
 .feje-world-home #services .svc-row-index span{opacity:.6}
@@ -112,10 +112,10 @@
 .feje-world-home #services .svc-embers i{position:absolute;left:var(--x);top:var(--y);width:7px;height:7px;background:#b9cfff;clip-path:polygon(42% 0,58% 0,58% 42%,100% 42%,100% 58%,58% 58%,58% 100%,42% 100%,42% 58%,0 58%,0 42%,42% 42%);opacity:.65}
 .feje-world-home #services .svc-embers i:nth-child(3n){background:#f5cf97}
 .feje-world-home #services .svc-embers i:nth-child(3n + 1){background:#c6a5f6}
-.feje-world-home #services .svc-maker-emblem{width:24px;height:24px;flex:0 0 24px;display:block;image-rendering:pixelated}
+.feje-world-home #services .svc-maker-emblem{width:24px;height:24px;flex:0 0 24px;display:block;image-rendering:auto}
 .feje-world-home #services .svc-list{gap:15px}
 .feje-world-home #services .svc-sample{min-width:0;position:relative;display:grid;gap:3px;padding:5px;border:1px solid var(--svc-border);background:var(--svc-deep);box-shadow:inset 0 0 0 2px #0d1020}
-.feje-world-home #services .svc-sample svg{display:block;width:100%;height:auto;aspect-ratio:12/7;image-rendering:pixelated}
+.feje-world-home #services .svc-sample svg{display:block;width:100%;height:auto;aspect-ratio:12/7;image-rendering:auto}
 .feje-world-home #services .svc-sample-caption{font:600 .56rem/1.3 ui-monospace,monospace;color:var(--svc-accent);letter-spacing:.06em;text-align:center}
 .feje-world-home #services .svc-frame-step{opacity:0}
 .feje-world-home #services .svc-frame-step[data-frame="0"]{opacity:1}

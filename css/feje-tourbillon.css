@@ -19,19 +19,19 @@
 .feje-world-home .ft-kicker>span:first-child{color:#f5d195;font:700 1.26rem/1 Georgia,serif}
 .feje-world-home .ft-slash{color:#a19ac5}
 
-/* Custom 8-bit maker's insignia, not a selectable font glyph. */
+/* Maker's insignia. */
 .feje-world-home .ft-kicker>.ft-maker-seal{
  display:inline-grid;place-items:center;flex:0 0 32px;width:32px;height:32px;
  line-height:0;margin-right:3px;pointer-events:none;user-select:none;-webkit-user-select:none;
 }
-.feje-world-home .ft-maker-seal-art{display:block;width:32px;height:32px;overflow:visible;image-rendering:pixelated}
+.feje-world-home .ft-maker-seal-art{display:block;width:32px;height:32px;overflow:visible;image-rendering:auto}
 .feje-world-home .ft-maker-seal-wheel{transform-origin:16px 16px}
 .feje-world-home .ft-maker-seal-jewel{transform-origin:16px 17px}
 .feje-world-home .ft-maker-seal-glint{opacity:.75}
 @media(prefers-reduced-motion:no-preference){
- .feje-world-home #tourbillon[data-ft-card-motion] .ft-maker-seal-wheel{animation:ft-maker-wheel 16s steps(12,end) infinite}
- .feje-world-home #tourbillon[data-ft-card-motion] .ft-maker-seal-jewel{animation:ft-maker-jewel 4s steps(2,end) infinite}
- .feje-world-home #tourbillon[data-ft-card-motion] .ft-maker-seal-glint{animation:ft-maker-glint 4s steps(2,end) infinite}
+ .feje-world-home #tourbillon[data-ft-card-motion] .ft-maker-seal-wheel{animation:ft-maker-wheel 16s linear infinite}
+ .feje-world-home #tourbillon[data-ft-card-motion] .ft-maker-seal-jewel{animation:ft-maker-jewel 4s linear infinite}
+ .feje-world-home #tourbillon[data-ft-card-motion] .ft-maker-seal-glint{animation:ft-maker-glint 4s linear infinite}
 }
 @keyframes ft-maker-wheel{to{transform:rotate(360deg)}}
 @keyframes ft-maker-jewel{0%,100%{opacity:1}45%,55%{opacity:.7}}
@@ -59,7 +59,7 @@
  min-width:0;font:600 .57rem/1.25 ui-monospace,monospace;letter-spacing:.065em;text-align:center;color:#b9cee9
 }
 .feje-world-home .ft-astrolabe canvas{
- display:block;width:clamp(64px,19vw,87px);height:auto;aspect-ratio:1;image-rendering:pixelated
+ display:block;width:clamp(64px,19vw,87px);height:auto;aspect-ratio:1;image-rendering:auto
 }
 .feje-world-home .ft-settings{
  display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));align-items:center;
@@ -230,7 +230,7 @@
   animation:ft-atelier-streak 14s ease-in-out infinite;
  }
  .feje-world-home #tourbillon[data-ft-card-motion] .ft-title-echo{
-  animation:ft-atelier-zodiac-signal 14s steps(1,end) infinite;
+  animation:ft-atelier-zodiac-signal 14s linear infinite;
  }
 }
 @keyframes ft-atelier-aura{
@@ -373,7 +373,7 @@
 .feje-world-home #tourbillon .ft-pixel-label{display:block;width:104px;height:auto;flex:none}
 .feje-world-home #tourbillon .ft-pixel-exit .ft-pixel-label{width:65px}
 .feje-world-home #tourbillon .ft-pixel-end-star{width:9px;height:9px;flex:none;color:#a2d9d5}
-.feje-world-home #tourbillon .ft-pixel-star{animation:ft-pixel-star-idle 3.6s steps(3,end) infinite paused}
+.feje-world-home #tourbillon .ft-pixel-star{animation:ft-pixel-star-idle 3.6s linear infinite paused}
 .feje-world-home #tourbillon [data-ft-preview-motion] .ft-pixel-explore :is(.ft-pixel-trace,.ft-pixel-star),
 .feje-world-home #tourbillon[data-ft-card-motion] [data-ft-stage][data-ft-live] + .ft-footer .ft-pixel-exit .ft-pixel-trace{animation-play-state:running}
 @media(hover:hover){

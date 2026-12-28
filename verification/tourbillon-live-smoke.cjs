@@ -53,7 +53,7 @@ async function verifyPixelControl(page,mode,device){
   return {color:getComputedStyle(el).color,animation:getComputedStyle(trace).animationName,dash:getComputedStyle(trace).strokeDasharray,pixel:label.getAttribute('shape-rendering'),labelWidth:label.getBoundingClientRect().width};
  });
  assert.equal(visual.animation,'ft-pixel-border-travel');
- assert.equal(visual.pixel,'crispEdges');assert.ok(visual.labelWidth>=60);
+ assert.equal(visual.pixel,null);assert.ok(visual.labelWidth>=60);
  await button.scrollIntoViewIfNeeded();
  const capture=async suffix=>page.screenshot({path:path.join(out,'daedalus-pixel-'+mode+'-'+suffix+'.png'),clip:await button.boundingBox()});
  await capture(device);
@@ -194,7 +194,7 @@ async function recordSky(browser,url){
   await verifyPixelControl(page,'exit','desktop');
   const time=await page.locator('#ft-time').evaluate(el=>Number(el.textContent.slice(0,2)));
   assert.equal(await astro.locator('figcaption').textContent(),time>=6&&time<18?'Manila day':'Manila night');
-  assert.equal(await astro.locator('canvas').evaluate(c=>getComputedStyle(c).imageRendering),'pixelated');
+  assert.equal(await astro.locator('canvas').evaluate(c=>getComputedStyle(c).imageRendering),'auto');
   // Capture the running mechanism and its independent astrolabe.
   await page.waitForTimeout(20800);
   await astro.screenshot({path:path.join(out,'daedalus-pixel-astrolabe.png'),timeout:60000});

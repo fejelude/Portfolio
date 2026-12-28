@@ -99,11 +99,9 @@
 .dw-stage {
   position: relative;
   aspect-ratio: 216/112;
-  background: center / cover no-repeat url('../assets/digital-workshop/engines.webp'), #0c1729;
+  background:radial-gradient(ellipse,#293352,#0c1729);
 }
-[data-dw-exhibit="workflow"] .dw-stage { background-image: url('../assets/digital-workshop/workflow.webp'); }
-[data-dw-exhibit="experiments"] .dw-stage { background-image: url('../assets/digital-workshop/experiments.webp'); }
-.dw-stage canvas { position:absolute; inset:0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events:none; }
+.dw-stage canvas { position:absolute; inset:0; width: 100%; height: 100%; image-rendering: auto; pointer-events:none; }
 .dw-stage:has(canvas:not([hidden])) { background-image:none; }
 .dw-display figcaption {
   display: flex;
@@ -203,7 +201,7 @@
 .dw-choices button:not(:disabled):hover,.dw-choices button[aria-pressed="true"]{border-color:var(--dw-identity);background:linear-gradient(145deg,color-mix(in srgb,var(--dw-identity),#152136 80%),#121a2e);box-shadow:inset 0 0 0 2px #111c2c,inset 3px 0 var(--dw-identity),0 2px #070e1c}
 .dw-choices button[aria-pressed="true"]::before,.dw-choices button[aria-pressed="true"]::after{opacity:1}
 .dw-choices button span{min-width:0;overflow-wrap:normal;line-height:1.24}
-.dw-choice-art{width:36px;height:36px;display:block;pointer-events:none;image-rendering:pixelated;flex:none}
+.dw-choice-art{width:36px;height:36px;display:block;pointer-events:none;image-rendering:auto;flex:none}
 .dw-choices button:has(.dw-reference-mark){grid-template-columns:36px minmax(0,1fr) 18px}
 .dw-choices img.dw-reference-mark{width:16px;height:16px;object-fit:contain;justify-self:center;margin:0;opacity:1;pointer-events:none}
 .dw-choices button:focus-visible{outline:2px solid var(--dw-identity,var(--dw-cyan));outline-offset:3px;z-index:2}
@@ -211,12 +209,12 @@
 .dw-credit{margin:-12px 0 0;padding-top:8px;border-top:1px solid #3c4c65;color:#aebbd0;font-size:.76rem}
 .dw-icon-move,.dw-spark{transform-box:view-box;transform-origin:50% 50%}
 @media(prefers-reduced-motion:no-preference){
- .dw-workshop[data-dw-running] .dw-exhibit[data-dw-active] button[aria-pressed="true"] .dw-rise{animation:dw-pixel-rise 2.4s steps(4,end) infinite}
- .dw-workshop[data-dw-running] .dw-exhibit[data-dw-active] button[aria-pressed="true"] .dw-turn{animation:dw-pixel-turn 6s steps(24,end) infinite}
- .dw-workshop[data-dw-running] .dw-exhibit[data-dw-active] button[aria-pressed="true"] .dw-blink{animation:dw-pixel-blink 1.6s steps(1,end) infinite}
- .dw-workshop[data-dw-running] .dw-exhibit[data-dw-active] button[aria-pressed="true"] .dw-branch{animation:dw-pixel-branch 2.4s steps(5,end) infinite}
- .dw-workshop[data-dw-running] .dw-exhibit[data-dw-active] button[aria-pressed="true"] .dw-sync{animation:dw-pixel-sync 1.6s steps(4,end) infinite}
- .dw-workshop[data-dw-running] .dw-exhibit[data-dw-active] button[aria-pressed="true"] .dw-spark{animation:dw-pixel-blink 2.2s steps(1,end) infinite}
+ .dw-workshop[data-dw-running] .dw-exhibit[data-dw-active] button[aria-pressed="true"] .dw-rise{animation:dw-pixel-rise 2.4s ease-in-out infinite}
+ .dw-workshop[data-dw-running] .dw-exhibit[data-dw-active] button[aria-pressed="true"] .dw-turn{animation:dw-pixel-turn 6s ease-in-out infinite}
+ .dw-workshop[data-dw-running] .dw-exhibit[data-dw-active] button[aria-pressed="true"] .dw-blink{animation:dw-pixel-blink 1.6s ease-in-out infinite}
+ .dw-workshop[data-dw-running] .dw-exhibit[data-dw-active] button[aria-pressed="true"] .dw-branch{animation:dw-pixel-branch 2.4s ease-in-out infinite}
+ .dw-workshop[data-dw-running] .dw-exhibit[data-dw-active] button[aria-pressed="true"] .dw-sync{animation:dw-pixel-sync 1.6s ease-in-out infinite}
+ .dw-workshop[data-dw-running] .dw-exhibit[data-dw-active] button[aria-pressed="true"] .dw-spark{animation:dw-pixel-blink 2.2s ease-in-out infinite}
 }
 @keyframes dw-pixel-rise{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes dw-pixel-turn{to{transform:rotate(360deg)}}
@@ -327,3 +325,17 @@
 .dw-exhibit:where(#dw-engines,#dw-workflow) .dw-stage{cursor:crosshair;box-shadow:inset 0 0 24px #0e183280,0 0 32px color-mix(in srgb,var(--dw-accent) 13%,transparent)}
 #learning .dw-choices button[aria-pressed=true]{border-color:var(--dw-identity);box-shadow:inset 0 -2px var(--dw-identity),0 0 16px color-mix(in srgb,var(--dw-identity) 22%,transparent)}
 @media(prefers-reduced-motion:no-preference){#learning .dw-choices button[aria-pressed=true] svg{animation:tool-click .46s ease-out}@keyframes tool-click{0%{scale:.72}55%{scale:1.12}100%{scale:1}}}
+
+.dw-exhibits .dw-stage[role=button]{
+ cursor:grab;touch-action:pan-y;isolation:isolate;
+ background:radial-gradient(ellipse at 50% 64%,color-mix(in srgb,var(--dw-accent) 22%,#131a30),transparent 67%),linear-gradient(#11152a,#192235);
+}
+.dw-exhibits .dw-stage[role=button]:active{cursor:grabbing}
+.dw-exhibits .dw-stage[role=button]:focus-visible{outline:2px solid var(--dw-accent);outline-offset:-3px}
+.dw-exhibits .dw-stage[role=button] canvas{filter:drop-shadow(0 8px 12px #060a1988)}
+.dw-exhibits .dw-choices button{border-radius:13px;clip-path:none;overflow:hidden;min-height:60px}
+.dw-exhibits .dw-choices button:before,.dw-exhibits .dw-choices button:after{content:none}
+.dw-choices button .dw-choice-art{color:var(--dw-identity);transition:transform .42s cubic-bezier(.18,.89,.31,1.42)}
+@media(prefers-reduced-motion:no-preference){
+ .dw-choices button:is(:hover,[aria-pressed=true]) .dw-choice-art{transform:translateY(-2px) rotate(-6deg);filter:drop-shadow(0 3px 6px color-mix(in srgb,var(--dw-identity) 40%,transparent))}
+}

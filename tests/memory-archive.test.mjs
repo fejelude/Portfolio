@@ -46,7 +46,7 @@ function fixture(){
  const host=Object.assign(target(),{dataset:{},classList:{add(){},remove(){}},setAttribute(){},getBoundingClientRect:()=>({left:0,width:192})});
  const canvas=(w=96,h=72)=>{
   const x={width:w,height:h,clientWidth:390,clientHeight:844,parentElement:host,toDataURL:()=>'',getContext:()=>ctx};
-  const ctx={canvas:x,fillRect(){},clearRect(){},translate(){},save(){},restore(){},drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(x.width*x.height*4)})};
+  const ctx={canvas:x,scale(){},beginPath(){},roundRect(){},ellipse(){},moveTo(){},lineTo(){},quadraticCurveTo(){},bezierCurveTo(){},closePath(){},stroke(){},fill(){},fillRect(){},clearRect(){},translate(){},save(){},restore(){},drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(x.width*x.height*4)})};
   return x;
  };
  const control=Object.assign(target(),{attrs:{},hidden:true,disabled:false,setAttribute(k,v){this.attrs[k]=v;}});

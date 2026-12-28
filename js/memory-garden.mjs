@@ -17,13 +17,7 @@ const crowns = [
   [.61,.475,.20,.06],[.43,.625,.21,.058]
 ];
 const pinks = ['#ad789d','#c48bb0','#dda2bf','#efb5cf','#f6c7d9','#ffdeeb','#fff0ec'];
-const petals = [
-  ['...hh...','..hpph..','hhpppphh','hppcppph','.hpppph.','..hpph..','...hh...'],
-  ['.hh....','hpph...','hppph..','.hppph.','..hppph','...hhh.'],
-];
-const heart = ['.oo.oo.','oppoppo','opphppo','.opppo.','..opo..','...o...'];
-const rose = ['..ooo..','.opppo.','ophhppo','ophohpo','opphppo','.opppo.','..gog..','...g...'];
-const sparkle = ['..h..','..h..','hhhhh','..h..','..h..'];
+const petals=['bloom','petal'],heart='heart',rose='rose',sparkle='spark';
 const inks = {o:'#ad527b',p:'#dd83aa',h:'#fff2ee',c:'#f4c383',g:'#82a18b'};
 
 function seeded(seed) {
@@ -38,15 +32,24 @@ function rect(ctx,x,y,w,h,color) {
   ctx.fillRect(Math.round(x),Math.round(y),w,h);
 }
 
-function sprite(ctx,pattern,x,y,colors,scale=1) {
-  pattern.forEach((row,j) => {
-    for (let i=0;i<row.length;i++) {
-      const color=colors[row[i]];
-      if (color) rect(ctx,x+i*scale,y+j*scale,scale,scale,color);
-    }
-  });
+function bloom(ctx,pattern,x,y,colors,scale=1){
+ ctx.save();ctx.translate(x+4*scale,y+4*scale);ctx.scale(scale,scale);
+ const dot=(a,b,w,h,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(a,b,w,h,r,0,Math.PI*2);ctx.fill()};
+ if(pattern===heart){
+  ctx.beginPath();ctx.moveTo(0,3);ctx.bezierCurveTo(-9,-3,-1,-5,0,-2);ctx.bezierCurveTo(1,-5,9,-3,0,3);ctx.fillStyle=colors.p;ctx.fill();
+ }else if(pattern===sparkle){
+  dot(0,0,.51,3.1,0,colors.h);dot(0,0,2.9,.57,0,colors.h);
+ }else if(pattern==='petal')dot(0,0,1.7,3.5,-.67,colors.p);
+ else{
+  for(let j=0;j<5;j++){
+   const a=j*Math.PI*.4;
+   dot(Math.sin(a)*1.98,-Math.cos(a)*1.98,1.48,1.97,a,colors.p);
+   dot(Math.sin(a)*2.31,-Math.cos(a)*2.31,.77,1.14,a,colors.h);
+  }
+  dot(0,0,1.09,1.09,0,pattern===rose?colors.o:colors.c);
+ }
+ ctx.restore();
 }
-
 function silhouette(ctx,points,shade,shift=0,thin=1) {
   for(let j=1;j<points.length;j++){
     const [ax,ay,aw]=points[j-1], [bx,by,bw]=points[j];
@@ -184,7 +187,7 @@ function paintLivingGrove(ctx,cache,t,wind,still=false){
     }
     for(const b of tree.highlights){
       const dx=sway(b.phase,1.5);
-      sprite(ctx,petals[0],b.x+dx,b.y,{h:'#fff4ec',p:'#efb4ce',c:'#d995ad'});
+      bloom(ctx,petals[0],b.x+dx,b.y,{h:'#fff4ec',p:'#efb4ce',c:'#d995ad'});
       if(!still&&sin(t*.95+b.phase)>.97)rect(ctx,b.x+dx+2,b.y+1,2,1,'#fff9f1');
     }
   }
@@ -195,13 +198,14 @@ function paintDetails(doc) {
   const emblem=doc.getElementById('blossom').getContext('2d');
   const garden=doc.getElementById('garden').getContext('2d');
   if(emblem){
-    const crest=['.......oo.......','......oppo......','.....ophhpo.....','..oo.oppppo.oo..','.oppooppppooppo.','ophhpppppppphhpo','opppppccccpppppo','.opppccYYccpppo.','..ooppccccppoo..','...oppppppppo...','..ophpppppphpo..','..oppppooppppo..','...oppo..oppo...','....oo....oo....'];
-    sprite(emblem,crest,8,8,{...inks,Y:'#fff8d2'});
-    sprite(emblem,sparkle,2,7,{h:'#bb90c2'});
-    sprite(emblem,sparkle,25,22,{h:'#cb9dbf'});
+    emblem.canvas.width=emblem.canvas.height=128;emblem.scale(4,4);
+    bloom(emblem,petals[0],6,6,inks,2.5);
+    bloom(emblem,sparkle,2,7,{h:'#bb90c2'});
+    bloom(emblem,sparkle,25,22,{h:'#cb9dbf'});
     doc.getElementById('blossom').parentElement?.setAttribute('data-garden-painted','');
   }
   if(garden){
+    garden.canvas.width=640;garden.canvas.height=96;garden.scale(4,4);
     rect(garden,0,23,160,1,'#e0bbcc');
     const heights=[4,10,7,2,10,4,8,5,11,6,3];
     heights.forEach((y,i)=>{
@@ -209,7 +213,7 @@ function paintDetails(doc) {
       rect(garden,x,y+5,1,18-y,'#789b83');
       rect(garden,x-2,19,3,1,'#a2b196');
       rect(garden,x+1,16,3,1,'#8eac90');
-      sprite(garden,i%3===0?rose:petals[0],x-3,y,
+      bloom(garden,i%3===0?rose:petals[0],x-3,y,
         i%3===1?{...inks,o:'#af89bb',p:'#d9bfdc'}:inks);
     });
   }
@@ -227,14 +231,14 @@ export function mountMemoryGarden(doc=document,win=window) {
   let story=null,bursts=[],manualPaused=false;
   const motionButton=doc.getElementById('garden-motion'),motionOrnament=doc.getElementById('motion-ornament');
   const make=(w,h)=>{const a=doc.createElement('canvas');a.width=w;a.height=h;return a;};
-  // Reusable pixel sprites. CSS moves the small tiles independently of the grove.
+  // Cache curved petals at a higher resolution than their CSS size.
   const kinds=[petals[0],petals[1],heart,rose,sparkle];
   const images=kinds.map(pattern=>{
     const stamp=doc.createElement('canvas');
-    stamp.width=stamp.height=9;
+    stamp.width=stamp.height=45;
     const tile=stamp.getContext('2d');
     if(!tile)return '';
-    sprite(tile,pattern,0,0,inks);
+    bloom(tile,pattern,0,0,inks,5);
     return stamp.toDataURL();
   });
   const fragments=doc.createDocumentFragment();
@@ -262,7 +266,7 @@ export function mountMemoryGarden(doc=document,win=window) {
     const width=Math.max(1,grove.clientWidth),height=Math.max(1,grove.clientHeight);
     if(!ctx||(width===lastWidth&&height===lastHeight))return false;
     lastWidth=width;lastHeight=height;
-    const cell=Math.max(2.5,Math.sqrt(width*height/165000));
+    const cell=Math.max(1.35,Math.sqrt(width*height/540000));
     grove.width=Math.ceil(width/cell);grove.height=Math.ceil(height/cell);
     const base=make(grove.width,grove.height);
     cache={base,make,trees:[]};
@@ -303,7 +307,7 @@ export function mountMemoryGarden(doc=document,win=window) {
       p.x+=(p.dx+wind*2)*dt;p.y+=(p.kind===2?-p.dy:p.dy)*dt;
       if(p.age>=p.life)continue;
       ctx.globalAlpha=Math.min(.7,p.age*2,(p.life-p.age)*.45);
-      sprite(ctx,p.kind===2?heart:p.kind===3?rose:petals[1],p.x+sin(p.age*2+p.phase)*2,p.y,inks);
+      bloom(ctx,p.kind===2?heart:p.kind===3?rose:petals[1],p.x+sin(p.age*2+p.phase)*2,p.y,inks);
     }
     ctx.globalAlpha=1;bursts=bursts.filter(p=>p.age<p.life);
   }

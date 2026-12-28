@@ -3,13 +3,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {mountAboutPassengers} from '../js/about-passengers.mjs';
 
-test('passenger atlas is confined to the motto row and uses matching pixel cells', () => {
+test('passenger rig is confined to the motto row', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const atlas = readFileSync(new URL('../assets/about/tokyo-passengers.png', import.meta.url));
+  const rig = readFileSync(new URL('../js/figures.mjs', import.meta.url),'utf8');
   assert.match(html, /class="about-motto-row"[\s\S]*?data-about-passengers aria-hidden="true"[\s\S]*?class="about-particle-portrait"/);
-  assert.equal(atlas.readUInt32BE(16), 40 * 9);
-  assert.equal(atlas.readUInt32BE(20), 48 * 3);
-  assert.ok(atlas.length < 24_000);
+  assert.match(html,/data-figure="passenger"/);assert.match(rig,/passengerRow/);assert.match(rig,/passengerCel/);
 });
 
 test('animation suspends offscreen and resets to the static pose for reduced motion', async () => {

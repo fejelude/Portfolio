@@ -10,7 +10,7 @@ test('interactives entry follows collectible controls and precedes Sofra',()=>{
  assert.match(block,/<a class="ix-cta" href="\/interactives">/);
  assert.match(block,/<span>View interactives<\/span>/);
  assert.match(block,/<details class="ix-details">\s*<summary>how does this work\? hehe<\/summary>/);
- assert.match(block,/shape-rendering="crispEdges"/);
+ assert.match(block,/class="ix-star-body"/);assert.doesNotMatch(block,/crispEdges/);
  assert.match(html,/href="\/css\/interactives\.css"/);
 });
 test('clean URL resolves to the six-world hub, with a return link',()=>{

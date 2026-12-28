@@ -36,11 +36,9 @@ async function check(browser,profile,label,url,after,expected){
   for(let i=1;i<boxes.length;i++){assert.ok(boxes[i][2]>boxes[i-1][3]&&Math.abs(boxes[i][4]-boxes[0][4])<=1,JSON.stringify(boxes));}
   assert.ok(Math.abs((boxes[1][2]-boxes[0][3])-(boxes[2][2]-boxes[1][3]))<=1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  const states=()=>links.evaluateAll(els=>els.map(e=>[...e.querySelectorAll('[data-shortcut-frame]')].map(f=>Number(getComputedStyle(f).opacity))));
+  const states=()=>links.evaluateAll(els=>els.map(e=>getComputedStyle(e.querySelector('svg')).animationName));
   await page.waitForFunction(()=>document.querySelectorAll('[data-shortcut-active]').length===3);
-  const a=await states();assert.ok(a.every(s=>s.filter(n=>n===1).length===1));await page.waitForTimeout(1250);
-  const b=await states();assert.ok(b.every(s=>s.filter(n=>n===1).length===1));assert.ok(b.every((s,i)=>s.join()!==a[i].join()));
-  await page.waitForTimeout(3500);
+  assert.deepEqual(await states(),Array(3).fill('shortcut-drift'));
   if(profile.hasTouch){
    await page.waitForSelector('body[data-living-mobile]',{state:'attached'});
    // Prevent only test navigation while checking the existing tap echo.
@@ -63,7 +61,7 @@ async function check(browser,profile,label,url,after,expected){
   await links.nth(2).focus();assert.equal(await links.nth(2).evaluate(e=>document.activeElement===e),true);
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForFunction(()=>!document.querySelector('[data-shortcut-active]'));
-  assert.deepEqual(await states(),[[1,0,0,0],[1,0,0,0],[1,0,0,0]]);
+  assert.deepEqual(await states(),Array(3).fill('none'));
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.evaluate(()=>scrollTo({top:document.body.scrollHeight,behavior:'instant'}));
   await page.waitForFunction(()=>!document.querySelector('[data-shortcut-active]'));
@@ -75,7 +73,7 @@ async function check(browser,profile,label,url,after,expected){
   await links.nth(2).focus();const igPromise=page.waitForEvent('popup');await links.nth(2).press('Enter');const ig=await igPromise;await ig.waitForLoadState();assert.equal(ig.url(),hrefs[2][0]);await ig.close();
   await Promise.all([page.waitForURL('**/admin'),links.nth(1).click()]);
   assert.equal(new URL(page.url()).pathname,'/admin');
-  console.log(label,JSON.stringify({boxes,frames:4,reducedMotion:true,offscreen:true,originalDestinations:true,instagramDestination:true,interaction:profile.hasTouch?'touch':'mouse',pageErrors:errors}));
+  console.log(label,JSON.stringify({boxes,scalableIcons:3,reducedMotion:true,offscreen:true,originalDestinations:true,instagramDestination:true,interaction:profile.hasTouch?'touch':'mouse',pageErrors:errors}));
   return hrefs;
  }finally{await context.close();await video?.saveAs(path.join(out,label+'.webm'));}
 }

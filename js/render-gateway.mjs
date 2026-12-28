@@ -1,3 +1,4 @@
+import {loading} from './reveal.mjs';
 // Poster-first cinematic playback follows Daedalus's decoded-frame handoff.
 // One observer, no continuous JS animation scheduler or graphics engine.
 export function renderMotionAllowed({visible,hidden,suspended,reduced,paused}){
@@ -10,6 +11,7 @@ export function mountRenderGateway(root,win=root?.ownerDocument?.defaultView){
  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)'),fine=win.matchMedia('(hover: hover) and (pointer: fine)');
  const life=new win.AbortController(),{signal}=life;
  let visible=!win.IntersectionObserver,onStage=!win.IntersectionObserver,suspended=false,paused=false;
+ let waiting;
  let wanted=false,requested=false,failed=false,attempt=0,frame=null,observer=null,rect=null,lastPointer=-Infinity;
  const on=(el,type,fn,opts)=>el?.addEventListener(type,fn,{...opts,signal});
  const active=()=>!signal.aborted&&renderMotionAllowed({visible,hidden:doc.hidden,suspended,reduced:reduced.matches,paused});
@@ -26,13 +28,13 @@ export function mountRenderGateway(root,win=root?.ownerDocument?.defaultView){
   const token=attempt;
   const present=()=>{
    frame=null;
-   if(token===attempt&&wanted&&canPlay()&&!video.paused&&video.readyState>=2&&video.videoWidth&&video.videoHeight)stage.setAttribute('data-render-playing','');
+   if(token===attempt&&wanted&&canPlay()&&!video.paused&&video.readyState>=2&&video.videoWidth&&video.videoHeight){stage.setAttribute('data-render-playing','');waiting?.ready();waiting=null;}
   };
   if(typeof video.requestVideoFrameCallback==='function')frame={kind:'video',id:video.requestVideoFrameCallback(present)};
   else frame={kind:'raf',id:win.requestAnimationFrame(present)};
  }
  function stopVideo(showPoster=false){
-  wanted=false;++attempt;cancelFrame();video?.pause();
+  waiting?.cancel();waiting=null;wanted=false;++attempt;cancelFrame();video?.pause();
   if(showPoster)hideVideo();
  }
  function sync(){
@@ -50,9 +52,12 @@ export function mountRenderGateway(root,win=root?.ownerDocument?.defaultView){
   if(wanted){queueFrame();return;}
   wanted=true;const token=++attempt;
   video.muted=true;video.defaultMuted=true;video.loop=true;video.playsInline=true;
-  if(!requested){video.src=video.dataset.src;requested=true;}
+  if(!requested){
+   if(stage?.ownerDocument&&video.readyState<2)waiting=loading(stage);
+   video.src=video.dataset.src;requested=true;
+  }
   const reject=()=>{
-   if(token===attempt&&wanted){wanted=false;cancelFrame();hideVideo();}
+   if(token===attempt&&wanted){wanted=false;waiting?.cancel();waiting=null;cancelFrame();hideVideo();}
   };
   try{const p=video.play();p?.then(()=>{if(token===attempt)queueFrame();}).catch(reject);}catch{reject();}
  }
@@ -68,7 +73,10 @@ export function mountRenderGateway(root,win=root?.ownerDocument?.defaultView){
   if(stage.hasAttribute('data-render-loop-tail')!==tail)stage.toggleAttribute('data-render-loop-tail',tail);
  });
  on(video,'emptied',()=>{cancelFrame();hideVideo();});
- on(video,'error',()=>{failed=true;stopVideo(true);});
+ on(video,'error',()=>{
+  failed=true;stopVideo(true);
+  if(stage?.ownerDocument)loading(stage).fail(()=>{failed=false;requested=false;sync()});
+ });
  on(win,'online',()=>{if(failed){failed=false;requested=false;sync();}});
  on(control,'click',()=>{paused=!paused;sync();});
  if(win.IntersectionObserver){

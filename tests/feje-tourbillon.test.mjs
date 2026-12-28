@@ -295,17 +295,17 @@ test('nebula sampling, constellation edges and star cores use independent live g
  assert.doesNotMatch(sky,/putImageData|shadowBlur|drawImage/);
 });
 
-test('the maker mark is pixel clockwork, not a selectable Delta character',()=>{
+test('the maker mark uses curved clockwork',()=>{
  const html=read('index.html'),css=read('css/feje-tourbillon.css');
  const kickerStart=html.indexOf('<p class="ft-kicker">',html.indexOf('id="tourbillon"'));
  assert.ok(kickerStart>0,'Daedalus maker label is present');
  const head=html.slice(kickerStart,html.indexOf('</p>',kickerStart)+4);
  assert.match(head,/class="ft-maker-seal" aria-hidden="true"/);
- assert.match(head,/shape-rendering="crispEdges"/);
+ assert.match(head,/<ellipse/);
  assert.match(head,/class="ft-maker-seal-jewel"/);
  assert.match(head,/ΔΑΙΔΑΛΟΣ/);
  assert.doesNotMatch(head,/<span aria-hidden="true">Δ<\/span>/);
- assert.match(css,/\.ft-maker-seal-art\{[^}]*image-rendering:pixelated/);
+ assert.match(css,/\.ft-maker-seal-art\{[^}]*image-rendering:auto/);
  assert.match(css,/pointer-events:none;user-select:none/);
  assert.match(css,/@keyframes ft-maker-wheel/);
  assert.match(css,/@media\(prefers-reduced-motion:no-preference\)/);
@@ -408,13 +408,13 @@ test('cinematic preview has no video or movement controls and gates WebGL behind
  assert.match(renderer,/renderer\.forceContextLoss\(\)/);
 });
 
-test('Daedalus mode controls share a compact pixel bezel without changing the mode hooks',()=>{
+test('Daedalus mode controls share a rounded bezel without changing the mode hooks',()=>{
  const html=read('index.html'),css=read('css/feje-tourbillon.css');
  for(const [mode,name] of [['explore','Explore in 3D'],['exit','Exit 3D']]){
   const button=html.match(new RegExp('<button[^>]*data-ft-'+mode+'[^>]*>[\\s\\S]*?<\\/button>'))?.[0];
   assert.ok(button);assert.ok(button.includes('aria-label="'+name+'"'));
   for(const cls of ['ft-pixel-control','ft-pixel-frame','ft-pixel-icon','ft-pixel-label','ft-pixel-trace'])assert.ok(button.includes(cls),cls);
-  assert.match(button,/pathLength="100"/);assert.match(button,/shape-rendering="crispEdges"/);
+  assert.match(button,/pathLength="100"/);assert.match(button,/rx="14"/);assert.ok(button.includes(">"+name+"<"));
  }
  assert.doesNotMatch(html,/class="ft-celestial-seal"/);
  assert.match(css,/stroke-dasharray:9 91/);assert.match(css,/stroke-dashoffset:-100/);

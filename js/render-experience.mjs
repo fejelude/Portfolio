@@ -6,11 +6,11 @@ if(root){
  const observer=upstreamLoader?new MutationObserver(()=>{if(started&&!ready&&!failed&&upstreamLoader.textContent.trim())status.textContent=upstreamLoader.textContent.trim();}):null;
  observer?.observe(upstreamLoader,{subtree:true,childList:true,characterData:true});
  const send=(type,detail)=>window.dispatchEvent(new CustomEvent(type,{detail}));
- function fail(message){failed=true;ready=false;clearTimeout(timeout);observer?.disconnect();doc.removeAttribute('data-feje-ready');doc.setAttribute('data-feje-paused','');root.removeAttribute('data-feje-live');status.textContent=message;retry.hidden=false;start.hidden=true;}
- window.addEventListener('feje-ready',()=>{if(failed)return;ready=true;clearTimeout(timeout);observer?.disconnect();root.setAttribute('data-feje-live','');status.textContent='Renderer ready';});
+ function fail(message){root.removeAttribute('data-feje-starting');failed=true;ready=false;clearTimeout(timeout);observer?.disconnect();doc.removeAttribute('data-feje-ready');doc.setAttribute('data-feje-paused','');root.removeAttribute('data-feje-live');status.textContent=message;retry.hidden=false;start.hidden=true;}
+ window.addEventListener('feje-ready',()=>{if(failed)return;root.removeAttribute('data-feje-starting');ready=true;clearTimeout(timeout);observer?.disconnect();root.setAttribute('data-feje-live','');status.textContent='Renderer ready';});
  window.addEventListener('feje-failed',()=>fail('The renderer could not start or lost its graphics device. You can retry or return to Render.'));
  async function boot(){
-  if(started)return;started=true;start.hidden=true;status.textContent='Preparing city and compiling shaders';
+  if(started)return;started=true;root.setAttribute('data-feje-starting','');start.hidden=true;status.textContent='Loading a little something ♡';
   if(engine==='cyber-web-city'&&!navigator.gpu){fail('This city requires WebGPU. Try a compatible browser or device.');return;}
   timeout=setTimeout(()=>{if(!ready)fail('The city did not finish starting. Retry or return to Render.');},180000);
   try{await import(root.dataset.entry);}catch(e){console.error(e);fail('The rendering module could not load.');}

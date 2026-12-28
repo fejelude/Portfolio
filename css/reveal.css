@@ -1,0 +1,31 @@
+/* An indeterminate shimmer for work whose duration is unknown. */
+.fj-loading,body #loading:not([hidden]),[data-feje-starting] [data-feje-status]{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;
+ color:#f9deff;text-align:center;font:600 clamp(12px,1vw,15px)/1.5 'Space Grotesk',system-ui,sans-serif;
+ letter-spacing:.012em;white-space:normal;text-transform:none;
+}
+.fj-loading,body #loading:not([hidden]){
+ position:absolute;inset:0;z-index:9;overflow:hidden;isolation:isolate;border:0;
+ background:radial-gradient(ellipse at 52% 48%,#432b54 0%,#23192f 42%,#100f20 85%);
+}
+body #loading:not([hidden]){position:fixed;z-index:50;transform:none}
+#loading .inkdot{display:none}
+.fj-loading::before,body #loading::before,[data-feje-starting] [data-feje-status]::before{
+ content:"✦";display:block;font:normal 29px/1.15 system-ui;color:#ffbadb;
+ text-shadow:27px -8px 0 #caafff,-25px 4px 0 #ffbee66b,0 0 17px #ff72cd;transform:scale(.8);
+}
+.fj-loading::after,body #loading::after,[data-feje-starting] [data-feje-status]::after{
+ content:"";width:min(145px,50%);height:3px;border-radius:2em;
+ background:linear-gradient(100deg,#9877c744 22%,#d5abff 43%,#ffcfdf 51%,#9877c744 73%) 50%/300% 100%;
+}
+.fj-loading.fj-retry::after{display:none}
+.fj-loading button{border:1px solid #d8bafe60;border-radius:12px;padding:9px 16px;color:white;background:#483255;cursor:pointer}
+.fj-view .fj-loading,.iw-dragon-space .fj-loading{background:radial-gradient(ellipse closest-side,#46234877,transparent)}
+.iw-art-stage .fj-loading{font-size:12px;gap:6px}
+#fj-road>.fj-loading{inset:auto 10% 12%;background:transparent;pointer-events:none;text-shadow:0 1px 4px #170c31}
+@media(prefers-reduced-motion:no-preference){
+ .fj-loading::before,body #loading::before,[data-feje-starting] [data-feje-status]::before{animation:fj-starlight 1.7s ease-in-out infinite alternate}
+ .fj-loading::after,body #loading::after,[data-feje-starting] [data-feje-status]::after{animation:fj-sheen 1.45s linear infinite}
+ @keyframes fj-starlight{to{transform:translateY(-3px) rotate(15deg);filter:drop-shadow(0 0 6px #f687ce)}}
+ @keyframes fj-sheen{from{background-position:100%}to{background-position:0}}
+}

@@ -4,7 +4,7 @@ const wrap=(n,m)=>((n%m)+m)%m;
 export function normalizePointer(x,y,w,h){return {x:clamp(x/Math.max(w,1)*2-1,-1,1),y:clamp(y/Math.max(h,1)*2-1,-1,1)};}
 export function parallaxTarget(pointer,scroll,depth){return {x:clamp(pointer.x,-1,1)*depth*12,y:clamp(pointer.y,-1,1)*depth*8+clamp(scroll,0,1)*depth*9};}
 export function motionAllowed({hidden=false,paused=false,reduced=false,suspended=false,visible=true}){return visible&&!hidden&&!paused&&!reduced&&!suspended;}
-export function weatherSize(w,h){const scale=Math.min(.5,Math.sqrt(170000/Math.max(1,w*h)));return {w:Math.max(1,Math.round(w*scale)),h:Math.max(1,Math.round(h*scale))};}
+export function weatherSize(w,h){const scale=Math.min(1.28,Math.sqrt(1150000/Math.max(1,w*h)));return {w:Math.max(1,Math.round(w*scale)),h:Math.max(1,Math.round(h*scale))};}
 export function approach(current,target,dt){return current+(target-current)*(1-Math.exp(-Math.max(0,Math.min(dt,.1))*7));}
 function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
 function particles(){const rand=rng(81829);return Array.from({length:112},(_,i)=>({x:rand(),y:rand(),v:45+rand()*82,z:i%3,phase:rand()*6.28}));}
@@ -26,11 +26,11 @@ export function mountCityAtmosphere(root,win=root?.ownerDocument?.defaultView){
   // Mobile browsers can throttle animation frames during a touch scroll.
   if(allowed()){updateLayers();dirty=true;}
  }
- function resize(){width=Math.max(1,root.clientWidth);height=Math.max(1,root.clientHeight);updateScroll();if(ctx){const size=weatherSize(width,height);if(canvas.width!==size.w||canvas.height!==size.h){canvas.width=size.w;canvas.height=size.h;scene=street(size.w,size.h);}ctx.imageSmoothingEnabled=false;}dirty=true;}
+ function resize(){width=Math.max(1,root.clientWidth);height=Math.max(1,root.clientHeight);updateScroll();if(ctx){const size=weatherSize(width,height);if(canvas.width!==size.w||canvas.height!==size.h){canvas.width=size.w;canvas.height=size.h;scene=street(size.w,size.h);}ctx.imageSmoothingEnabled=true;}dirty=true;}
  function updateLayers(still=false){for(const layer of layers){const p=parallaxTarget(still?{x:0,y:0}:current,still?0:scroll,Number(layer.dataset.cityDepth));layer.style.setProperty('--alley-x',p.x.toFixed(2)+'px');layer.style.setProperty('--alley-y',p.y.toFixed(2)+'px');}}
  function paint(t,staticOnly=false){
   if(!ctx)return;
-  const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=false;
+  const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=true;
   scene?.(ctx,t,current.x,current.y,staticOnly?0:scroll);
   const portrait=width/height<=.8,viewW=portrait?152:480,viewX=portrait?164:0;
   const scale=Math.max(w*1.06/viewW,h*1.06/270),offsetX=(w-viewW*scale)/2,offsetY=(h-270*scale)/2;
@@ -52,9 +52,9 @@ export function mountCityAtmosphere(root,win=root?.ownerDocument?.defaultView){
   for(let i=0;i<8;i++){const [x,y]=pos(200+(i%4)*23,79+Math.floor(i/4)*18);ctx.globalAlpha=.2+.17*(staticOnly?.5:Math.sin(t*.45+i*2.1)+1)/2;ctx.fillStyle=i%3?'#85d8d7':'#ffcf82';ctx.fillRect(x,y,pixel,pixel*2);}
   if(!staticOnly){
    // Three rain depths in one bounded batch, responsive quality based on rAF
-   // intervals. A low-resolution raster keeps work proportional to the viewport.
+   // intervals. Cap resolution on large displays.
    for(let i=0;i<quality;i++){const p=rain[i],z=p.z,speed=p.v*(.4+z*.38),x=wrap(p.x*w-t*(5+z*3)+current.x*z*2,w),y=wrap(p.y*h+t*speed,h+10)-5;
-    ctx.globalAlpha=.13+z*.10;ctx.fillStyle=x<w*.43?'#e1b37e':'#91dfe5';const length=2+z*2;for(let k=0;k<length;k++)ctx.fillRect(Math.round(x-Math.floor(k/3)),Math.round(y+k),1,1);
+    ctx.globalAlpha=.13+z*.10;ctx.strokeStyle=x<w*.43?'#e1b37e':'#91dfe5';ctx.lineWidth=.61+z*.24;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-2-z,y+5+z*4);ctx.stroke();
     if(z===2&&y>h*.83&&Math.sin(t*2+p.phase)>.85){ctx.globalAlpha=.25;ctx.fillRect(Math.round(x)-2,Math.round(y),5,1);}
    }
   }

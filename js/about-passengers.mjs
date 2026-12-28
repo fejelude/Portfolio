@@ -1,4 +1,4 @@
-// [atlas column, hold time in ms]. Long holds cost no frames or timers between cels.
+// Gesture cues and durations for the character rig.
 const blink = [[0, 1800], [1, 110], [0, 1500]];
 const courier = [[2, 115], [3, 210], [4, 130]];
 const archivist = [[2, 130], [3, 240], [4, 145], [3, 175], [2, 140]];
@@ -19,7 +19,6 @@ export function mountAboutPassengers(root, win = root?.ownerDocument.defaultView
   let remaining = 0, deadline = 0;
 
   function paint(column) {
-    root.style.backgroundPosition = `${column * 12.5}% ${row * 50}%`;
     root.dataset.passengerRow = String(row);
     root.dataset.passengerCel = String(column);
   }
@@ -76,16 +75,10 @@ export function mountAboutPassengers(root, win = root?.ownerDocument.defaultView
     if (!event.isIntersecting || near) return;
     near = true;
     preload.disconnect();
-    const image = new win.Image();
-    image.src = new URL('../assets/about/tokyo-passengers.png', import.meta.url).href;
-    image.decode().then(() => {
-      if (life.signal.aborted) return;
-      loaded = true;
-      // Set the first cell before showing the background.
-      paint(motion.matches ? 0 : 8);
-      root.setAttribute('data-passenger-ready', '');
-      sync();
-    }, () => {});
+    loaded=true;
+    paint(motion.matches?0:8);
+    root.setAttribute('data-passenger-ready', '');
+    sync();
   }, { rootMargin: '240px 0px' });
   preload.observe(root);
   const visibility = new win.IntersectionObserver(([event]) => {

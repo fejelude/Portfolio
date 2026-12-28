@@ -11,7 +11,7 @@ test('bounded input and time-independent easing',()=>{
  assert.ok(approach(0,1,.016)>0&&approach(0,1,.016)<1);
  for(const key of ['hidden','paused','reduced','suspended'])assert.equal(motionAllowed({[key]:true}),false);
  assert.equal(motionAllowed({visible:false}),false);assert.equal(motionAllowed({}),true);
- for(const [w,h] of [[390,844],[3840,2160],[844,390]]){const s=weatherSize(w,h);assert.ok(s.w*s.h<171000);assert.ok(s.w<=w*.5+1);}
+ for(const [w,h] of [[390,844],[3840,2160],[844,390]]){const s=weatherSize(w,h);assert.ok(s.w*s.h<1152000);assert.ok(s.w<=w*1.28+1);}
 });
 test('art is original, static, responsive and scoped to the directory',()=>{
  const html=read('render.html');assert.match(html,/Just some cool stuff running in your browser\./);assert.match(html,/A whole cyberpunk city you can fly around in\./);assert.match(html,/Flying around futuristic Hong Kong in the rain\./);
