@@ -208,6 +208,9 @@ function tick(now){
     const dx=rect.left+rect.width/2-view.clientWidth/2,dy=rect.top+rect.height/2-view.clientHeight/2;
     // Scale a single live canvas into the dialog. No switch to a poster.
     view.style.transform=k?'translate('+dx*k+'px,'+dy*k+'px) scale('+(1+(w-1)*k)+','+(1+(h-1)*k)+')':'';
+    // Feather the edge of the new sky until the moving canvas fills the window.
+    const edge=104-43*k;
+    view.style.maskImage=flight>0&&flight<1?'radial-gradient(ellipse at center, black '+edge+'%, transparent '+(edge+11)+'%)':'';
     dialog.style.setProperty('--arrival',String(1-k));
     if(leaving&&flight===0){finishClose();return}
   }
@@ -282,7 +285,7 @@ function close(instant=false){
   finishClose();
 }
 function finishClose(){
-  leaving=false;flight=0;view.style.transform='';
+  leaving=false;flight=0;view.style.transform='';view.style.maskImage='';
   driving=false;paused=false;clear();stop();
   stage.prepend(view);stage.style.minHeight='';menu.hidden=true;$('meters').hidden=true;delete document.body.dataset.cityActive;
   if(dialog.open)dialog.close();

@@ -75,6 +75,7 @@ export async function stage3d(id,api){
    if(play.point){local(e);play.point(pick.ray,false);app.invalidate()}
    else if(!e.buttons&&e.pointerType==='mouse')surface.style.cursor=action(e)?'pointer':'grab';
   });
+  surface.addEventListener('pointercancel',()=>{press=null;play.leave?.()});
   surface.addEventListener('pointerleave',()=>play.leave?.());
   surface.addEventListener('pointerup',e=>{
    if(press&&Math.hypot(e.clientX-press[0],e.clientY-press[1])<6){

@@ -59,7 +59,7 @@ export function build({scene,root,camera,state,set,rand,api,preview}){
    api.select('Palette',Object.keys(palettes),palette).value='Cosmic';
    api.button('Two magnets',b=>{twin=!twin;b.setAttribute('aria-pressed',twin)},false);
    api.button('Scatter',()=>{for(let i=0;i<v.length;i++)v[i]=p[i]*2.61;api.beep()});
-   api.button('Burst',()=>{for(let i=0;i<v.length;i++)v[i]+=9*(rand()-.5);api.beep()});
+   api.button('Burst',()=>{for(let i=0;i<v.length;i++)v[i]+=9*(rand()-.5);api.say('Particle burst!');api.beep()});
    api.range('Gravity',.2,3,power,.1,n=>power=n);
    api.range('Speed',.25,2,1,.25,n=>speed=n);
    api.range('Particles',250,2400,density,50,n=>density=n);
