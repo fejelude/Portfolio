@@ -361,7 +361,7 @@ h1 {
 .section-header p { color: var(--text-muted); font-size: 1.1rem; }
 
 /* CARDS */
-.glass-panel, .bento-card, .goal-item, .contact-box {
+.glass-panel, .bento-card, .contact-box {
   background: rgba(15, 23, 42, 0.4);
   border: 1px solid var(--border-light);
   border-radius: var(--radius);
@@ -415,13 +415,6 @@ h1 {
 }
 .stat strong { display: block; font-size: 2rem; margin-bottom: 8px; font-weight: 700; color: white; }
 .stat span { font-size: 0.8rem; letter-spacing: 2px; color: var(--text-muted); text-transform: uppercase; }
-
-/* GOALS */
-.goals-wrapper { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
-.goal-item { padding: 32px; display: flex; flex-direction: column; gap: 16px; }
-.goal-icon { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 4px rgba(255,255,255,0.05); }
-.goal-icon.pending { background: #fbbf24; box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.1); }
-.goal-content h3 { font-size: 1.2rem; margin-bottom: 8px; color: white; }
 
 /* CONTACT */
 .contact-box {
@@ -626,7 +619,7 @@ button.method-card {
   
   /* Fix Grid Overlap */
   .stats-row { grid-template-columns: 1fr; gap: 24px; }
-  .bento-grid, .goals-wrapper { grid-template-columns: 1fr; gap: 20px; }
+  .bento-grid { grid-template-columns: 1fr; gap: 20px; }
   .bento-card { min-height: 260px; padding: 24px; }
   
   /* Fix Navigation Overlap, Stacking & Accessibility */

@@ -27,9 +27,11 @@ async function check(browser,profile,name,url){
   const overlaps=(a,b)=>Math.min(a.x+a.width,b.x+b.width)>Math.max(a.x,b.x)+1&&Math.min(a.y+a.height,b.y+b.height)>Math.max(a.y,b.y)+1;
   assert.ok(!overlaps(wizardBox,titleBox)&&!overlaps(wizardBox,introBox),'wizard must not cover title or intro');
   assert.equal(await wizard.getAttribute('aria-hidden'),'true');
-  const rig=wizard.locator('canvas');await rig.waitFor();
-  const poseState=()=>rig.evaluate(c=>c.toDataURL());
-  await page.waitForFunction(first=>document.querySelector('[data-svc-wizard] canvas').toDataURL()!==first,await poseState());
+  const webgl=await page.evaluate(()=>['webgl2','webgl'].some(type=>!!document.createElement('canvas').getContext(type)));
+  if(name.endsWith('chromium'))assert.ok(webgl,'Chromium must exercise the 3D path');
+  const rig=wizard.locator(webgl?'canvas':'.keepsake > svg');await rig.waitFor();
+  const poseState=()=>rig.evaluate(c=>c instanceof HTMLCanvasElement?c.toDataURL():c.outerHTML);
+  if(webgl)await page.waitForFunction(first=>document.querySelector('[data-svc-wizard] canvas').toDataURL()!==first,await poseState());
   await header.screenshot({path:path.join(out,name+'-wizard.png'),animations:'disabled'});
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForFunction(()=>!document.querySelector('[data-svc-wizard-active]'),null,{polling:100});
@@ -53,6 +55,7 @@ async function check(browser,profile,name,url){
   for(let i=0;i<3;i++){
    const row=rows.nth(i),sample=samples.nth(i);await row.scrollIntoViewIfNeeded();
    await page.waitForFunction(i=>document.querySelectorAll('[data-svc-row]')[i].hasAttribute('data-svc-row-active'),i);
+   if(!webgl){assert.ok(await sample.locator('.keepsake > svg').isVisible());continue;}
    const canvas=sample.locator('canvas');await canvas.waitFor();
    await page.waitForFunction(([i,first])=>document.querySelectorAll('.svc-sample')[i].querySelector('canvas').toDataURL()!==first,[i,await canvas.evaluate(c=>c.toDataURL())]);
   }
@@ -69,14 +72,14 @@ async function check(browser,profile,name,url){
   await cta.focus();assert.equal(await cta.evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForFunction(()=>!document.querySelector('[data-svc-row-active]'),null,{polling:100});
-  assert.equal(await samples.locator('canvas').count(),3);
+  assert.equal(await samples.locator(webgl?'canvas':'.keepsake > svg').count(),3);
   await page.locator('#services[data-svc-ambient-active]').waitFor({state:'detached'});
   assert.equal(await page.locator('#services').getAttribute('data-svc-ambient-active'),null);
   await cta.click();assert.equal(new URL(page.url()).hash,'#contact');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.waitForFunction(()=>!document.querySelector('[data-svc-row-active]'),null,{polling:100});
   assert.deepEqual(errors,[]);
-  console.log(name,JSON.stringify({palettes,overflow:false,threeIcons:true,wizard3D:true,wizardNoOverlap:true,wizardOffscreen:true,reducedMotion:true,contactLink:true,offscreenPaused:true}));
+  console.log(name,JSON.stringify({palettes,overflow:false,threeIcons:true,wizard3D:webgl,wizardNoOverlap:true,wizardOffscreen:true,reducedMotion:true,contactLink:true,offscreenPaused:true}));
  }finally{await page.close()}
 }
 (async()=>{await mkdir(out,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;

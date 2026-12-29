@@ -84,7 +84,7 @@
 .feje-world-home main>.section-padding .reveal,.feje-world-home .scroll-reveal{opacity:1!important;transform:none!important;filter:none!important;animation:none!important;will-change:auto!important}
 .feje-world-home .section-header{text-align:left;margin-bottom:32px}
 .feje-world-home .section-header h2,.feje-world-home .profile-header h2,.feje-world-home .contact-box h2,.feje-world-home .sofra-project-card h2{font-family:'Space Grotesk',sans-serif;letter-spacing:-.045em;color:#f2ecfa;font-size:clamp(2rem,4.5vw,3.8rem)!important}
-.feje-world-home .glass-panel,.feje-world-home .bento-card,.feje-world-home .goal-item,.feje-world-home .contact-box{border:0;border-radius:0;background:transparent;box-shadow:none;will-change:auto;overflow:visible}
+.feje-world-home .glass-panel,.feje-world-home .bento-card,.feje-world-home .contact-box{border:0;border-radius:0;background:transparent;box-shadow:none;will-change:auto;overflow:visible}
 .feje-world-home .glass-panel,.feje-world-home .contact-box{padding:0;text-align:left;max-width:none}
 .feje-world-home .profile-header{text-align:left}
 .feje-world-home .spotlight-card::before,.feje-world-home .card-bg{display:none}
@@ -94,8 +94,6 @@
 .feje-world-home .bento-grid .bento-card{height:100%;min-height:255px;padding:26px;transform:none!important}
 .feje-world-home .bento-grid .card-content{padding:0;position:relative;transform:none!important}
 .feje-world-home .bento-grid .card-icon{opacity:.7}
-.feje-world-home .goals-wrapper{max-width:none;gap:0;border-top:1px solid var(--world-line)}
-.feje-world-home .goal-item{border-bottom:1px solid var(--world-line);padding:26px 0}
 .feje-world-home .project-kicker{display:block;color:var(--world-accent);letter-spacing:.12em}
 .feje-world-home .contact-box .method-card,.feje-world-home .sofra-project-card .btn-primary{border-radius:0;background:#17121f;border:1px solid var(--world-line)}
 .feje-world-home #surprise{scroll-margin-top:calc(var(--nav-height) + 20px)}
@@ -113,43 +111,10 @@
 .feje-world-home .sofra-project-card::before,.feje-world-home .sofra-project-card::after{display:none}
 .feje-world-home .sofra-project-card:hover{transform:none;box-shadow:none}
 .feje-world-home .profile-panel{backdrop-filter:none}
-.feje-world-home .goals-wrapper{grid-template-columns:1fr}
-.feje-world-home .goal-item:hover,.feje-world-home .bento-card:hover,.feje-world-home .contact-box .method-card:hover{transform:none}
+.feje-world-home .bento-card:hover,.feje-world-home .contact-box .method-card:hover{transform:none}
 .feje-world-home .world-title .blur-text{will-change:auto!important}
 .feje-world-home #main-content{scroll-margin-top:var(--nav-height)}
 @media(max-width:600px){.feje-world-home .world-marker{font-size:.54rem;padding:2px 3px}}
-
-/* Achievement states are scoped to public homepage goals. */
-.feje-world-home #goals .goal-achieved {
-  --achievement-ink: #a3efb9;
-  --achievement-edge: #32764c;
-  --achievement-background: #13251d;
-  --achievement-glow: #22c55e20;
-}
-.feje-world-home #goals .goal-mastered {
-  --achievement-ink: #ffafbf;
-  --achievement-edge: #e66a82;
-  --achievement-background: #331822;
-  --achievement-glow: #ff456a38;
-}
-.feje-world-home #goals .goal-title-row {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 9px 14px;
-  margin-bottom: 10px;
-}
-.feje-world-home #goals .goal-title-row h3 { margin: 0; min-width: 0; line-height: 1.35; }
-.feje-world-home #goals .goal-achievement {
-  display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
-  color: var(--achievement-ink); background: var(--achievement-background);
-  border: 1px solid var(--achievement-edge); border-radius: 6px;
-  padding: 5px 8px; font: 700 .67rem/1.25 'Space Grotesk', sans-serif;
-  letter-spacing: .07em; white-space: nowrap;
-  box-shadow: 0 0 12px var(--achievement-glow);
-}
-.feje-world-home #goals .goal-achievement svg { display: block; width: 14px; height: 14px; flex-shrink: 0; }
-.feje-world-home #goals .goal-mastered .goal-achievement {
-  box-shadow: 0 0 14px var(--achievement-glow), inset 0 0 8px #e65a7824;
-}
-.feje-world-home #goals .goal-achieved .goal-content p { margin: 0; }
 
 .feje-world-home .world-view-label{z-index:2}
 .feje-world-home .world-instructions{z-index:2}

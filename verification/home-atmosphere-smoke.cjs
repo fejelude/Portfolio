@@ -24,14 +24,20 @@ async function inspect(browser,profile,label,url,enhanced,record){
  page.on('pageerror',e=>errors.push(e.message));
  await context.route('**/*',route=>route.request().url().startsWith(url)?route.continue():route.abort());
  try{
+  // Keep the same entrance preference for both captures. This test jumps
+  // straight to chapter boundaries and must not record the opening overlay.
+  await page.addInitScript(()=>localStorage.setItem('portfolio.entrance.disabled','1'));
   await page.goto(url,{waitUntil:'domcontentloaded'});await page.evaluate(()=>document.documentElement.style.scrollBehavior='auto');
-  if(enhanced)await page.waitForFunction(()=>document.body.hasAttribute('data-home-atmosphere'));
+  if(enhanced){
+   await page.waitForFunction(()=>document.body.hasAttribute('data-home-atmosphere'));
+   await page.locator('#goals .rm-node[aria-pressed=true]').waitFor({state:'attached'});
+  }
   await page.waitForTimeout(350);
   const get=()=>page.evaluate(selectors=>selectors.map(s=>{
    const e=document.querySelector(s),r=e.getBoundingClientRect();
    const height=selector=>e.querySelector(selector)?.getBoundingClientRect().height??0;
    return {s,y:r.top+scrollY,h:r.height,intro:height('.fj-intro'),garage:height('#garage'),
-    slots:height('.collection-slots'),workshop:e.classList.contains('dw-workshop'),
+    tree:height('.rm-window'),story:height('.rm-focus'),slots:height('.collection-slots'),workshop:e.classList.contains('dw-workshop'),
     copy:height('#dw-engines .dw-copy')+height('#dw-workflow .dw-copy')};
   }),sections);
   // Compare the final natural geometry. The baseline does not reserve height
@@ -51,7 +57,7 @@ async function inspect(browser,profile,label,url,enhanced,record){
    const gap=(a,b)=>(sel(a).bottom+sel(b).top)/2+y-innerHeight*.52;
    return {hero:gap('#interactives-entry','#tourbillon .ft-card'),sofra:gap('#tourbillon .ft-card','#sofra-project .sofra-feature'),about:gap('#sofra-project .sofra-feature','#about .profile-header')};});
   const jump=async y=>{await page.evaluate(y=>scrollTo({top:Math.max(0,y),behavior:'instant'}),y);await page.waitForTimeout(180);};
-  for(const [name,y] of Object.entries(targets)){await jump(y);await page.screenshot({path:path.join(out,label+'-'+name+'.png')});}
+  for(const [name,y] of Object.entries(targets)){await jump(y);await page.screenshot({path:path.join(out,label+'-'+name+'.png'),timeout:60000,scale:'css'});}
   // Traverse every chapter in both directions, using both slow and fast jumps.
   const stops=boxes.slice(1).map(b=>Math.max(0,b.y- profile.viewport.height*.48));
   for(const y of stops)await jump(y);
@@ -63,6 +69,7 @@ async function inspect(browser,profile,label,url,enhanced,record){
    const after=await sample();assert.equal(after.gradient,first.gradient,'document backdrop must not change simply because of scroll direction');
    await jump(targets.hero);const atGap=await sample();await jump(targets.sofra);await jump(targets.hero);
    assert.equal((await sample()).gradient,atGap.gradient);
+   assert.equal(await page.locator('#goals .rm-list li').count(),await page.locator('#goals .rm-node').count());
    const sky=await page.evaluate(()=>[...document.querySelectorAll('.daedalus-scroll-sky,.sofra-sakura-sky')].map(el=>({pointer:getComputedStyle(el).pointerEvents,canvases:[...el.querySelectorAll('canvas')].every(c=>getComputedStyle(c).pointerEvents==='none')})));
    assert.equal(sky.length,2);assert.ok(sky.every(s=>s.pointer==='none'&&s.canvases));
    assert.equal(await page.locator('#interactives-entry a.ix-cta').getAttribute('href'),'/interactives');
@@ -105,6 +112,12 @@ async function inspect(browser,profile,label,url,enhanced,record){
       const a=after[i],b=before[i];
       assert.ok(a.slots>=44&&a.slots<=200,'car preview rows should fit within 200px');
       assert.ok(Math.abs((a.h-a.slots)-(b.h-b.slots))<=2,'home layout changed outside the preview rows');
+     }else if(before[i].s==='#goals'&&after[i].tree&&!before[i].tree){
+      // A scrollable map and story replace the old trio of static cards.
+      // Check their combined footprint and keep all other heights matched.
+      const {tree,story,h}=after[i];
+      assert.ok(tree>=258&&tree<=372&&story>=180,'missing path or goal details');
+      assert.ok(h>=tree+story&&h<=tree+story+580,'unexpected roadmap spacing');
      }else if(before[i].s==='#learning'&&after[i].workshop&&before[i].workshop){
       // A shorter paragraph may shrink the row, but only down to the illustration height.
       const shrink=before[i].h-after[i].h;

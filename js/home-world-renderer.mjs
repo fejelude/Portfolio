@@ -22,7 +22,7 @@ export const STATIONS = Object.freeze({
   arrival:{label:"01 / MY CAR",description:"hehe, look at my car XD",link:"#about",action:"Get to know me XD ↗",target:[0,.65,0],yaw:.56,pitch:.173,radius:8.8,marker:[0,1.8,0]},
   sofra:{label:"02 / SOFRA",description:"Sofra runs this little night counter and both of my Discord servers :3",link:"#sofra-project",action:"Meet Sofra ↗",target:[-6,1.4,-3.4],yaw:.43,pitch:.17,radius:7.3,marker:[-6,3.65,-3.4]},
   workshop:{label:"03 / WORKSHOP",description:"One floating chip, three boards. This is where I figure out how stuff works.",link:"#learning",action:"Visit my workshop ↗",target:[6,1.4,-3.4],yaw:-.43,pitch:.17,radius:7.3,marker:[6,3.52,-3.4]},
-  roadmap:{label:"04 / MY GOALS",description:"Still climbing. Here’s what I’m working towards.",link:"#goals",action:"See my Goals ↗",target:[0,1.5,-8],yaw:.26,pitch:.16,radius:8,marker:[0,4,-8]},
+  roadmap:{label:"04 / MY GOALS",description:"Stuff I’ve done and what I wanna do next.",link:"#goals",action:"See my Goals ↗",target:[0,1.5,-8],yaw:.26,pitch:.16,radius:8,marker:[0,4,-8]},
   relay:{label:"05 / CONTACT",description:"The rooftop relay is open. Come say hi!",link:"#contact",action:"Contact me ↗",target:[7,1.4,4.5],yaw:.9,pitch:.24,radius:7.6,marker:[7,3,4.5]},
   gallery:{label:"06 / GALLERY",description:"Three arcade cabinets and a whole lot of Roblox memories.",link:"Gallery.html",action:"My game Gallery ↗",target:[-7,1.4,4.5],yaw:-.9,pitch:.24,radius:7.6,marker:[-7,3,4.5]}
 });
