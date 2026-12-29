@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import type { Orientation, PieceCode, PieceMap } from "../types";
 import { coords, fenToMap, squareAt } from "../chess/position";
@@ -15,6 +15,7 @@ export function Board({
   unknown = [],
   lastMove,
   selectedSquare,
+  resetKey,
 }: {
   fen?: string;
   map?: PieceMap;
@@ -25,9 +26,10 @@ export function Board({
   unknown?: Square[];
   lastMove?: string;
   selectedSquare?: Square;
+  resetKey?: number;
 }) {
   const [selected, setSelected] = useState<Square>();
-  useEffect(() => setSelected(undefined), [fen, orientation]);
+  useLayoutEffect(() => setSelected(undefined), [fen, orientation, resetKey]);
   const chess = fen ? new Chess(fen) : undefined,
     map = custom || (fen ? fenToMap(fen) : {});
   const legal =

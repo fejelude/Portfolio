@@ -79,3 +79,35 @@ test("cancelled and retired workers cannot publish a move", async t => {
   send("bestmove d2d4");
   assert.equal(results.length, 0);
 });
+
+test("Ultra-Fast interrupts a longer search and commits only the new bestmove", async t => {
+  const { engine, commands, results, send } = await setup(t);
+  const ultra = { ...settings, preset: "ultra-fast" };
+  const id = await engine.analyze(initial, ultra);
+  assert.equal(commands.at(-1), "stop");
+  send("bestmove e2e4");
+  assert.equal(commands.at(-3), "setoption name MultiPV value 1");
+  assert.equal(commands.at(-1), "go depth 10 movetime 100");
+  send("info depth 6 score cp 20 pv g1f3");
+  send("info depth 9 score cp 31 pv d2d4");
+  assert.equal(results.length, 0);
+  send("bestmove d2d4");
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, id);
+  assert.equal(results[0].lines[0].pv[0], "d2d4");
+  await engine.analyze(initial, settings);
+  assert.equal(commands.at(-3), "setoption name MultiPV value 2");
+  assert.equal(commands.at(-1), "go depth 22 movetime 3000");
+  assert.equal(results.length, 1, "a quick result must not replace a deeper search");
+});
+
+test("Ultra-Fast caps practice depth without overriding beginner strength", async t => {
+  const { engine, commands, send } = await setup(t);
+  const practice = { ...settings, preset: "ultra-fast", configuration: "legit" };
+  for (const [playingStrength, depth] of [["elite-gm", 10], ["beginner", 3]]) {
+    await engine.analyze(initial, { ...practice, playingStrength });
+    send("bestmove e2e4");
+    assert.ok(commands.at(-1).startsWith("go depth " + depth + " nodes "));
+    assert.ok(commands.at(-1).endsWith("movetime 100"));
+  }
+});

@@ -3,6 +3,7 @@ import { validatePosition } from "../chess/position";
 import { selectTrainingMove, strengthProfile } from "./legit";
 import {
   defaults,
+  ultraFast,
   type Candidate,
   type SearchResult,
   type Settings,
@@ -182,6 +183,11 @@ export class Engine {
       depth: bounded(settings.depth, 1, 60, defaults.depth),
       time: bounded(settings.time, 100, 120000, defaults.time),
     };
+    // One principal variation maximizes depth within the short budget.
+    // Training profiles still need their candidate pool to model strength.
+    if (settings.preset === "ultra-fast") {
+      Object.assign(settings, ultraFast);
+    }
     const id = ++this.serial,
       request = { id, fen, settings: { ...settings }, attempt: 0 };
     this.pending = request;
@@ -319,7 +325,7 @@ export class Engine {
     if (profile) this.worker.postMessage("setoption name Clear Hash");
     this.worker.postMessage(`position fen ${request.fen}`);
     const ms = Math.max(100, Math.min(120000, s.time)),
-      depth = profile?.depth ?? Math.max(1, Math.min(60, s.depth));
+      depth = s.preset === 'ultra-fast' ? Math.min(profile?.depth ?? s.depth, s.depth) : profile?.depth ?? s.depth;
     this.worker.postMessage(
       `go ${profile ? `depth ${depth} nodes ${profile.nodes} movetime ${ms}` : s.preset === "infinite" ? "infinite" : `depth ${depth} movetime ${ms}`}`,
     );
