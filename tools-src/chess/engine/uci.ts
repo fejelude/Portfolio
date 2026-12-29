@@ -46,10 +46,13 @@ export class Engine {
   private rejectReady?: (e: Error) => void;
   private generation = 0;
   private serial = 0;
+  private hashSize?: number;
   private active?: {
     request: Request;
     lines: Map<number, Candidate>;
     candidateCount: number;
+    legal: Set<string>;
+    exact: Map<string, Candidate>;
     completedLines?: Candidate[];
   };
   private pending?: Request;
@@ -109,6 +112,7 @@ export class Engine {
     clearTimeout(this.stopTimer);
     this.worker?.terminate();
     this.worker = undefined;
+    this.hashSize = undefined;
     this.ready = undefined;
     this.resolveReady = undefined;
     this.rejectReady = undefined;
@@ -159,6 +163,7 @@ export class Engine {
     } else this.startPending();
   }
   async analyze(fen: string, settings: Settings): Promise<number> {
+    fen = fen.trim().replace(/\s+/g, ' ');
     const invalid = validatePosition(fen);
     if (invalid) throw new Error(`Check the position: ${invalid}`);
     const bounded = (
@@ -212,19 +217,6 @@ export class Engine {
       2500,
     );
   }
-  private legal(fen: string, move: string) {
-    if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move)) return false;
-    try {
-      new Chess(fen).move({
-        from: move.slice(0, 2),
-        to: move.slice(2, 4),
-        promotion: move[4],
-      });
-      return true;
-    } catch {
-      return false;
-    }
-  }
   private receive(line: string) {
     if (line === "uciok") {
       this.worker?.postMessage("isready");
@@ -248,32 +240,31 @@ export class Engine {
       this.stopping = false;
       if (active && !wasStopping && active.request.id === this.serial) {
         const { id, fen, settings } = active.request;
-        let lines = [...active.lines.values()].sort((a, b) => a.rank - b.rank);
         const move = line.split(/\s+/)[1];
-        const profile = strengthProfile(settings);
-        if (profile) {
-          // A completed older frame must not hide a mate that the final
-          // bestmove has since proved (including a newly discovered forced loss).
-          const finalMate = lines.find(
-            (l) => l.pv[0] === move && l.mate !== undefined && !l.bound,
-          );
-          lines = selectTrainingMove(
-            fen,
-            finalMate ? [finalMate] : (active.completedLines ?? []),
-            profile,
-          );
-        }
-        // Some valid UCI searches only emit bestmove; make that visible too.
-        if (!lines.length && this.legal(fen, move))
-          lines = [
-            { rank: 1, depth: 0, pv: [move], nodes: 0, time: 0, nps: 0 },
-          ];
-        if (!lines.length) {
-          void this.recover(
-            active.request,
-            new Error("The engine returned no legal move."),
-          );
+        if (!active.legal.has(move)) {
+          void this.recover(active.request, new Error("Invalid bestmove."));
           return;
+        }
+
+        // A cutoff can interrupt MultiPV or revise the order of the last frame.
+        // Trust bestmove, and never attach a different move's score to it.
+        const profile = strengthProfile(settings);
+        const best = active.exact.get(move);
+        const frame = active.completedLines ?? [];
+        let lines: Candidate[];
+        if (profile) {
+          lines = selectTrainingMove(fen, best?.mate !== undefined ? [best] : frame, profile);
+        } else {
+          // A partial final iteration can deepen only the winning move.
+          // Keep the other lines from the last complete depth for comparison.
+          const alternatives = frame
+            .filter(l => l.pv[0] !== move)
+            .slice(0, active.candidateCount - 1)
+            .map((l, i) => ({ ...l, rank: i + 2 }));
+          lines = best ? [{ ...best, rank: 1 }, ...alternatives] : [];
+        }
+        if (!lines.length) {
+          lines = [{ rank: 1, depth: 0, pv: [move], nodes: 0, time: 0, nps: 0 }];
         }
         if (!profile && settings.preset !== "infinite") {
           this.cache.set(this.key(fen, settings), lines);
@@ -291,28 +282,20 @@ export class Engine {
       !this.stopping &&
       this.active.request.id === this.serial
     ) {
-      const info = parseInfo(line),
-        { id, fen } = this.active.request;
-      if (info && this.legal(fen, info.pv[0])) {
-        this.active.lines.set(info.rank, info);
-        if (strengthProfile(this.active.request.settings)) {
-          const lines = [...this.active.lines.values()];
-          if (
-            lines.length === this.active.candidateCount &&
-            lines.every((l) => l.depth === info.depth && !l.bound)
-          )
-            this.active.completedLines = lines.sort((a, b) => a.rank - b.rank);
-          return;
+      const info = parseInfo(line);
+      const active = this.active;
+      if (!info || info.bound || info.rank < 1 || info.rank > active.candidateCount ||
+          !active.legal.has(info.pv[0])) return;
+      active.lines.set(info.rank, info);
+      active.exact.set(info.pv[0], info);
+      if (active.lines.size === active.candidateCount && info.rank === active.candidateCount) {
+        const frame = [...active.lines.values()];
+        if (frame.every(l => l.depth === info.depth) &&
+            new Set(frame.map(l => l.pv[0])).size === frame.length) {
+          active.completedLines = frame.sort((a,b) => a.rank - b.rank);
         }
-        this.onResult({
-          id,
-          fen,
-          lines: [...this.active.lines.values()].sort(
-            (a, b) => a.rank - b.rank,
-          ),
-          finished: false,
-        });
       }
+      // No UI updates for provisional PVs. Only bestmove commits a result.
     }
   }
   private startPending() {
@@ -321,13 +304,15 @@ export class Engine {
     if (!request || request.id !== this.serial || !this.worker) return;
     const s = request.settings;
     const profile = strengthProfile(s);
-    const candidateCount = profile
-      ? Math.min(profile.candidates, new Chess(request.fen).moves().length)
-      : Math.max(1, Math.min(3, s.multiPV));
-    this.active = { request, lines: new Map(), candidateCount };
-    this.worker.postMessage(
-      `setoption name Hash value ${Math.max(8, Math.min(128, s.hash))}`,
-    );
+    const legal = new Set(new Chess(request.fen).moves({verbose:true}).map(m => m.lan));
+    if (!legal.size) { this.onStatus("Game over"); return; }
+    const candidateCount = Math.min(profile?.candidates ?? s.multiPV, legal.size);
+    this.active = { request, lines: new Map(), candidateCount, legal, exact: new Map() };
+    // Reassigning Hash can reallocate the table and discard useful search work.
+    if (this.hashSize !== s.hash) {
+      this.worker.postMessage(`setoption name Hash value ${s.hash}`);
+      this.hashSize = s.hash;
+    }
     this.worker.postMessage(`setoption name MultiPV value ${candidateCount}`);
     // Prevent deeper analysis or stronger presets from supplying cached
     // tactical knowledge to a weaker training search at this position.
@@ -338,7 +323,7 @@ export class Engine {
     this.worker.postMessage(
       `go ${profile ? `depth ${depth} nodes ${profile.nodes} movetime ${ms}` : s.preset === "infinite" ? "infinite" : `depth ${depth} movetime ${ms}`}`,
     );
-    this.onStatus("Thinking…");
+    this.onStatus("Analyzing…");
     if (profile || s.preset !== "infinite")
       this.searchTimer = setTimeout(
         () => this.failure(new Error("The engine did not finish this search.")),
@@ -372,6 +357,7 @@ export function whiteScore(line: Candidate, fen: string): number {
   );
 }
 export function scoreText(line: Candidate, fen: string): string {
+  if (line.cp === undefined && line.mate === undefined) return "…";
   if (line.mate !== undefined) {
     const white = whiteScore(line, fen) > 0;
     return `${white ? "+" : "−"}M${Math.abs(line.mate)}`;

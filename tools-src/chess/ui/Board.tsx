@@ -114,6 +114,7 @@ export function Board({
         })}
         {arrow && (
           <svg
+            key={fen+arrow}
             className="move-arrow"
             viewBox="0 0 800 800"
             aria-label={`Suggested move ${arrow.slice(0, 2)} to ${arrow.slice(2, 4)}`}

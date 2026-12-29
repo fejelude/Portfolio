@@ -29,13 +29,13 @@ function App(){
  const [message,say]=useState(''),[status,report]=useState(''),[error,fail]=useState('');
  const [running,run]=useState(true),[visible,show]=useState(!document.hidden),[hint,hints]=useState(true);
  const [player,play]=useState('both'),[level,choose]=useState('stockfish'),[elo,rate]=useState(1650);
- const [speed,setSpeed]=useState(1800),[retry,reset]=useState(0),[result,update]=useState(null);
+ const [speed,setSpeed]=useState(defaults.time),[revision,refresh]=useState(0),[result,update]=useState(null);
  const engine=useMemo(()=>new Engine(),[]),previous=useRef(null),[draft,setDraft]=useState('');
  const game=useMemo(()=>new Chess(fen),[fen]),turn=game.turn(),orientation=flip?'b':'w';
  const repetition=history.filter(f=>f.split(' ').slice(0,4).join(' ')===fen.split(' ').slice(0,4).join(' ')).length>=3;
  const end=terminalMessage(fen)||(repetition?'Draw · threefold repetition':'');
  const auto=player!=='both'&&player!==turn;
- const lines=result?.fen===fen?result.lines:[],top=lines[0];
+ const lines=result?.finished&&result.fen===fen?result.lines:[],top=lines[0];
  const percentile=game.isCheckmate()?(turn==='w'?0:100):end||!top?50:50+49*Math.tanh(whiteScore(top,fen)/440);
  const moves=useMemo(()=>history.slice(1).map((after,i)=>transition(history[i],after)),[history]);
  const last=moves.at(-1),active=visible&&running&&!editing&&!end;
@@ -53,26 +53,26 @@ function App(){
   const size=board.current?.querySelector('.chessboard')?.clientWidth/8;
   piece?.animate([{transform:'translate('+(x-a)*size+'px,'+(y-b)*size+'px) scale(1.12)'},{transform:'none'}],{duration:225,easing:'cubic-bezier(.18,.8,.3,1)'});
  },[last]);
- useEffect(()=>{
+ useLayoutEffect(()=>{
   let disposed=false,timer;
-  update(null);fail('');
+  update(null);fail('');report('');
   if(!active)return;
   engine.onError=s=>{if(!disposed)fail(s)};
   engine.onStatus=s=>{if(!disposed)report(s)};
   engine.onResult=r=>{
-   if(disposed||r.fen!==fen)return;
+   if(disposed||!r.finished||r.fen!==fen)return;
    update(r);
-   if(r.finished&&auto&&r.lines[0]){
+   if(auto&&r.lines[0]){
     timer=setTimeout(()=>{if(!disposed&&!document.hidden)apply(r.lines[0].pv[0],true)},230);
    }
   };
   const training=level!=='stockfish'&&(auto||player==='both');
-  engine.analyze(fen,{...defaults,hash:16,time:speed,depth:speed>3000?28:21,
+  engine.analyze(fen,{...defaults,hash:16,time:speed,depth:speed>3000?28:22,multiPV:auto?1:defaults.multiPV,
     configuration:training?'legit':'stockfish',playingStrength:training?level:'default',customElo:elo})
     .catch(e=>{if(!disposed)fail(e.message)});
   return ()=>{disposed=true;clearTimeout(timer);engine.cancel()};
- },[fen,active,player,level,elo,speed,retry]);
- function clear(){engine.cancel();previous.current=null;setPromotion('');say('');update(null)}
+ },[fen,active,player,level,elo,speed,revision]);
+ function clear(){refresh(n=>n+1);engine.cancel();previous.current=null;setPromotion('');say('');update(null)}
  function replace(fen){
   clear();redo([]);play('both');dispatch({type:'replace',manual:true,fen});
  }
@@ -107,9 +107,13 @@ function App(){
   }catch(e){say(e.message)}
  }
  const base=previous.current;
+ const analyzing=active&&!top&&!error;
+ const analysisStatus=error?'Offline':!running?'Paused':end?'':analyzing
+   ? (status.startsWith('Loading')||status.startsWith('Restart')?status:'Analyzing…')
+   : 'Ready'+(top?.depth?' · Depth '+top.depth:'');
  const label=end||((turn==='w'?'White':'Black')+' to move'+(game.inCheck()?' · Check':''));
  return <>
- <div className="game-title"><div><p className="eyebrow">Chess / Stockfish 19</p><h1>ChessAssist<span>.</span></h1></div>
+ <div className="game-title"><div><p className="eyebrow">Chess / Stockfish 19<span role="status" className="chess-thinking">{analyzing?"Analyzing…":""}</span></p><h1>ChessAssist<span>.</span></h1></div>
  <strong role="status">{editing?'Editing':label}</strong></div>
  {editing?<PositionEditor embedded detection={{fen,orientation}} onClose={()=>dispatch({type:'play'})} onConfirm={(f,o)=>{setFlip(o==='b');replace(f)}}/>:
  <div className="game">
@@ -125,15 +129,15 @@ function App(){
  <div className="moves">{moves.map((m,i)=>m&&<span key={i}>{m.color==='w'?m.before.split(' ')[5]+'. ':''}{m.san} </span>)}</div>
  </section>
  <section className="card analysis">
- <div className="score"><strong>{end?label:top?scoreText(top,fen):'Stockfish'}</strong><span className={status.startsWith('Loading')?'busy':''}>{error?'Offline':!running?'Paused':end?'':status+(top?' · Depth '+top.depth:'')}</span></div>
- {error&&<p role="alert">{error} <button onClick={()=>{engine.reset();reset(retry+1)}}>Retry</button></p>}
+ <div className="score"><strong>{end?label:top?scoreText(top,fen):'Stockfish'}</strong><span className={status.startsWith('Loading')?'busy':''}>{analysisStatus}</span></div>
+ {error&&<p role="alert">{error} <button onClick={()=>{engine.reset();refresh(n=>n+1)}}>Retry</button></p>}
  <div className="fields"><label>Play as<select value={player} onChange={e=>{run(true);play(e.target.value);setPromotion('')}}><option value="both">Both sides</option><option value="w">White</option><option value="b">Black</option></select></label>
  <label>Strength<select value={level} onChange={e=>choose(e.target.value)}><option value="stockfish">Stockfish</option>{strengthPresets.filter(p=>p.id!=='default').map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label></div>
  {level==='custom'&&<label>Practice rating · {elo}<input type="range" min="400" max="2800" step="50" value={elo} onChange={e=>rate(+e.target.value)}/></label>}
- <label>Think time<select value={speed} onChange={e=>setSpeed(+e.target.value)}><option value="450">Quick · 0.45 s</option><option value="1800">Normal · 1.8 s</option><option value="6500">Deep · 6.5 s</option><option value="18000">Extra · 18 s</option></select></label>
+ <label>Think time<select value={speed} onChange={e=>setSpeed(+e.target.value)}><option value="450">Quick · 0.45 s</option><option value="3000">Normal · 3 s</option><option value="6500">Deep · 6.5 s</option><option value="18000">Extra · 18 s</option></select></label>
  <div className="row"><button onClick={()=>run(!running)}>{running?'Stop analysis':'Resume analysis'}</button><button onClick={()=>hints(!hint)}>{hint?'Hide hints':'Show hints'}</button></div>
- {hint&&!auto&&lines.map(l=><button className="line" key={l.rank} onClick={()=>apply(l.pv[0])} disabled={!!promotion}><b>{scoreText(l,fen)}</b><span>{pvSan(fen,l.pv.slice(0,6)).join(' ')}</span></button>)}
- {base&&top&&result.finished&&<p>{assessMove(base.fen,fen,base.top,top)}</p>}
+ {hint&&!auto&&lines.map(l=><button className="line" key={l.rank} onClick={()=>apply(l.pv[0])} disabled={!!promotion}><b>{scoreText(l,fen)}{l.depth!==top.depth&&<small> · D{l.depth}</small>}</b><span>{pvSan(fen,l.pv.slice(0,6)).join(' ')}</span></button>)}
+ {base?.top.depth>0&&top?.depth>0&&result.finished&&<p>{assessMove(base.fen,fen,base.top,top)}</p>}
  <button className="primary" onClick={()=>{clear();dispatch({type:'edit'})}}>Edit position</button>
  <details><summary>FEN &amp; PGN</summary><label>Current position<input readOnly value={fen} onFocus={e=>e.target.select()}/></label>
  <textarea aria-label="FEN or PGN" placeholder="Paste a position or a game here" value={draft} onChange={e=>setDraft(e.target.value)}/>
