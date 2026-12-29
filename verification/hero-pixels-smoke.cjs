@@ -26,7 +26,7 @@ const server=createServer(async(req,res)=>{
         const context=await browser.newContext({viewport:{width,height},hasTouch:width<900,reducedMotion:mode==='reduced'?'reduce':'no-preference',javaScriptEnabled:mode!=='no-js'});
         try{
           const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-          // This isolated layout test does not need a GPU or remote icon/font assets.
+          await page.addInitScript(()=>localStorage.setItem('portfolio.entrance.disabled','1'));
           await page.route('**/*',route=>route.request().url().startsWith(url)?route.continue():route.abort());
           await page.goto(url,{waitUntil:'domcontentloaded'});
           const skip=page.locator('a.skip-link');
@@ -80,7 +80,9 @@ const server=createServer(async(req,res)=>{
           assert.ok(bounds.headingRight<=bounds.rowRight+1&&bounds.textRight<=bounds.artLeft+1,JSON.stringify(bounds));
           assert.ok(bounds.artRight<=bounds.rowRight+1&&bounds.rowRight<=width+1,JSON.stringify(bounds));
           assert.equal(await sprite.getAttribute('aria-hidden'),'true');
-          if(mode==='no-js')assert.ok(await sprite.locator('svg').isVisible());
+          const webgl=mode!=='no-js' && await page.evaluate(()=>['webgl2','webgl'].some(type=>!!document.createElement('canvas').getContext(type)));
+          if(name==='chromium'&&mode!=='no-js')assert.ok(webgl,'Chromium must exercise the 3D companion');
+          if(!webgl)assert.ok(await sprite.locator('.keepsake > svg').isVisible());
           else {
             const art=sprite.locator('canvas');await art.waitFor();
             const first=await art.evaluate(c=>c.toDataURL());

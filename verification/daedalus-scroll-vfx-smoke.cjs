@@ -108,8 +108,8 @@ async function verify(browser, url, engine, mobile, capture) {
     await position('top',.115);
     await page.waitForFunction(upper=>document.querySelector('.daedalus-scroll-sky').children[2].height === upper,upper);
 
+    await page.locator('[data-ft-stage][data-ft-painted]').waitFor({timeout:45000});
     if (capture) {
-      await page.waitForFunction(()=>document.querySelector('[data-ft-stage]').hasAttribute('data-ft-painted'),null,{timeout:45000});
       const type = mobile ? 'phone' : 'desktop';
       const shots = phase => page.screenshot({path:path.join(output,type+'-'+phase+'.png'),scale:'css'});
       await shots('celestial');
@@ -167,7 +167,7 @@ async function verify(browser, url, engine, mobile, capture) {
     await page.evaluate(()=>dispatchEvent(new PageTransitionEvent('pagehide')));
     await surface.waitFor({state:'detached'});
     assert.deepEqual(exceptions,[]);
-    return {engine,mobile,...stage,backingPixels,approach,liveWatch,cadence};
+    return {engine,mobile,...stage,backingPixels,approach,showcasePainted:true,cadence};
   } finally {
     await context.close();
   }

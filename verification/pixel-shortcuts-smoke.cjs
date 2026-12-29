@@ -22,6 +22,7 @@ async function check(browser,profile,label,url,after,expected){
  page.on('pageerror',e=>errors.push(e.message));
  await context.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
  try{
+  await page.addInitScript(()=>localStorage.setItem('portfolio.entrance.disabled','1'));
   await page.goto(url,{waitUntil:'domcontentloaded'});
   const group=page.locator('.profile-action-cluster'),links=group.locator('a.pixel-shortcut');
   await group.scrollIntoViewIfNeeded();await page.waitForTimeout(650);
@@ -32,9 +33,17 @@ async function check(browser,profile,label,url,after,expected){
   await page.screenshot({path:path.join(out,label+'-viewport.png'),animations:'disabled'});
   if(!after){await page.waitForTimeout(4500);return hrefs;}
   const boxes=await links.evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height,r.left,r.right,r.top]}));
-  for(const b of boxes)assert.ok(Math.abs(b[0]-52)<=1&&Math.abs(b[1]-52)<=1,JSON.stringify(b));
+  // The Tools shortcut shares this row. All four controls use the compact
+  // sizing in tool-links.css when the viewport is at most 580 CSS pixels.
+  const width=await page.evaluate(()=>innerWidth);
+  const size=width<=580?[Math.max(34,Math.min(47,.11*width)),44]:[52,52];
+  const toolbox=group.locator('a.toolbox[href="/tools"]');
+  assert.ok(await toolbox.isVisible());
+  const tool=await toolbox.boundingBox();
+  boxes.push([tool.width,tool.height,tool.x,tool.x+tool.width,tool.y]);
+  for(const b of boxes)assert.ok(Math.abs(b[0]-size[0])<=1&&Math.abs(b[1]-size[1])<=1,JSON.stringify(b));
   for(let i=1;i<boxes.length;i++){assert.ok(boxes[i][2]>boxes[i-1][3]&&Math.abs(boxes[i][4]-boxes[0][4])<=1,JSON.stringify(boxes));}
-  assert.ok(Math.abs((boxes[1][2]-boxes[0][3])-(boxes[2][2]-boxes[1][3]))<=1);
+  for(let i=2;i<boxes.length;i++)assert.ok(Math.abs((boxes[1][2]-boxes[0][3])-(boxes[i][2]-boxes[i-1][3]))<=1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   const states=()=>links.evaluateAll(els=>els.map(e=>getComputedStyle(e.querySelector('svg')).animationName));
   await page.waitForFunction(()=>document.querySelectorAll('[data-shortcut-active]').length===3);

@@ -4,7 +4,7 @@
 /* The map lives between the workshop and contact. Only the path scrolls. */
 .feje-world-home main>#goals{
  --mint:#95f9df;--rose:#ffc1da;--violet:#ceb2ff;
- position:relative;isolation:isolate;overflow:clip;border:0;
+ position:relative;isolation:isolate;overflow:clip;border:0 solid transparent;
  background:radial-gradient(ellipse 80% 50% at 50% 52%,#48306066,transparent);
  padding-block:clamp(67px,6vw,98px);
  color:#f7f2ff;
