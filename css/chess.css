@@ -53,3 +53,17 @@ details label{margin-top:13px}
  .play-area{gap:6px}.meter{width:9px}
  .actions{gap:5px}.actions button{font-size:.8rem;padding:6px;gap:4px}
 }
+.chess-thinking:not(:empty){
+ display:inline-flex;align-items:center;gap:6px;margin-left:12px;
+ color:#efbbeb;font:500 .79rem/1 system-ui;letter-spacing:0;text-transform:none
+}
+.chess-thinking:not(:empty)::before{
+ content:"";width:6px;height:6px;background:#f4b4ff;border-radius:50%;
+ box-shadow:0 0 8px #df86ff99
+}
+@media(prefers-reduced-motion:no-preference){
+ .chess-thinking:not(:empty)::before{animation:chess-pulse 1.25s ease-in-out infinite alternate}
+ .move-arrow{animation:chess-reveal .22s ease-out both}
+}
+@keyframes chess-pulse{from{opacity:.45}to{opacity:1;transform:scale(1.25)}}
+@keyframes chess-reveal{from{opacity:0}to{opacity:1}}
