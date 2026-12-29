@@ -64,6 +64,7 @@ details label{margin-top:13px}
 @media(prefers-reduced-motion:no-preference){
  .chess-thinking:not(:empty)::before{animation:chess-pulse 1.25s ease-in-out infinite alternate}
  .move-arrow{animation:chess-reveal .22s ease-out both}
+ .game[data-ultra] .move-arrow{animation-duration:80ms}
 }
 @keyframes chess-pulse{from{opacity:.45}to{opacity:1;transform:scale(1.25)}}
 @keyframes chess-reveal{from{opacity:0}to{opacity:1}}

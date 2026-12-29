@@ -4,12 +4,27 @@ import {Chess} from 'chess.js';
 import {Board} from './ui/Board';
 import {PositionEditor} from './ui/PositionEditor';
 import {Engine,scoreText,whiteScore} from './engine/uci';
-import {defaults} from './types';
+import {defaults,ultraFast} from './types';
 import {strengthPresets} from './engine/legit';
 import {initialWorkspace,workspaceReducer} from './chess/workspace';
 import {pvSan,playUci,terminalMessage,validatePosition,coords} from './chess/position';
 import {assessMove} from './chess/review';
 import {RotateCcw,ArrowLeftRight,Undo2,Redo2} from 'lucide-react';
+
+const thinkTimes = [
+ {value:ultraFast.time,label:'Ultra-Fast · 0.1 s'},
+ {value:450,label:'Quick · 0.45 s'},
+ {value:3000,label:'Normal · 3 s'},
+ {value:6500,label:'Deep · 6.5 s'},
+ {value:18000,label:'Extra · 18 s'},
+];
+function savedTime(){
+ try{
+  const saved=Number(localStorage.getItem('feje.chess.time'));
+  if(thinkTimes.some(t=>t.value===saved))return saved;
+ }catch{}
+ return defaults.time;
+}
 
 function restore(){
  try{
@@ -29,7 +44,8 @@ function App(){
  const [message,say]=useState(''),[status,report]=useState(''),[error,fail]=useState('');
  const [running,run]=useState(true),[visible,show]=useState(!document.hidden),[hint,hints]=useState(true);
  const [player,play]=useState('both'),[level,choose]=useState('stockfish'),[elo,rate]=useState(1650);
- const [speed,setSpeed]=useState(defaults.time),[revision,refresh]=useState(0),[result,update]=useState(null);
+ const [speed,setSpeed]=useState(savedTime),[revision,refresh]=useState(0),[result,update]=useState(null);
+ const ultra=speed===ultraFast.time;
  const engine=useMemo(()=>new Engine(),[]),previous=useRef(null),[draft,setDraft]=useState('');
  const game=useMemo(()=>new Chess(fen),[fen]),turn=game.turn(),orientation=flip?'b':'w';
  const repetition=history.filter(f=>f.split(' ').slice(0,4).join(' ')===fen.split(' ').slice(0,4).join(' ')).length>=3;
@@ -45,6 +61,7 @@ function App(){
   document.addEventListener('visibilitychange',change);
   return ()=>{document.removeEventListener('visibilitychange',change);engine.dispose()};
  },[]);
+ useEffect(()=>{try{localStorage.setItem('feje.chess.time',String(speed))}catch{}},[speed]);
  useEffect(()=>{try{localStorage.setItem('feje.chess.game',JSON.stringify(history))}catch{}},[history]);
  useLayoutEffect(()=>{
   if(!last||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -63,11 +80,11 @@ function App(){
    if(disposed||!r.finished||r.fen!==fen)return;
    update(r);
    if(auto&&r.lines[0]){
-    timer=setTimeout(()=>{if(!disposed&&!document.hidden)apply(r.lines[0].pv[0],true)},230);
+    timer=setTimeout(()=>{if(!disposed&&!document.hidden)apply(r.lines[0].pv[0],true)},ultra?0:230);
    }
   };
   const training=level!=='stockfish'&&(auto||player==='both');
-  engine.analyze(fen,{...defaults,hash:16,time:speed,depth:speed>3000?28:22,multiPV:auto?1:defaults.multiPV,
+  engine.analyze(fen,{...defaults,preset:ultra?'ultra-fast':defaults.preset,hash:16,time:speed,depth:speed>3000?28:22,multiPV:auto?1:defaults.multiPV,
     configuration:training?'legit':'stockfish',playingStrength:training?level:'default',customElo:elo})
     .catch(e=>{if(!disposed)fail(e.message)});
   return ()=>{disposed=true;clearTimeout(timer);engine.cancel()};
@@ -116,7 +133,7 @@ function App(){
  <div className="game-title"><div><p className="eyebrow">Chess / Stockfish 19<span role="status" className="chess-thinking">{analyzing?"Analyzing…":""}</span></p><h1>ChessAssist<span>.</span></h1></div>
  <strong role="status">{editing?'Editing':label}</strong></div>
  {editing?<PositionEditor embedded detection={{fen,orientation}} onClose={()=>dispatch({type:'play'})} onConfirm={(f,o)=>{setFlip(o==='b');replace(f)}}/>:
- <div className="game">
+ <div className="game" data-ultra={ultra||undefined}>
  <section ref={board}>
  <div className="play-area"><div className="meter" role="meter" aria-label="White's advantage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percentile)} aria-valuetext={top?scoreText(top,fen):label}><div style={{height:percentile+'%',...(flip?{top:0}:{bottom:0})}}/></div>
  <Board fen={fen} orientation={orientation} onMove={!auto&&!end?move:undefined} arrow={hint&&!auto?top?.pv[0]:undefined} lastMove={last?last.from+last.to:undefined}/>
@@ -134,7 +151,7 @@ function App(){
  <div className="fields"><label>Play as<select value={player} onChange={e=>{run(true);play(e.target.value);setPromotion('')}}><option value="both">Both sides</option><option value="w">White</option><option value="b">Black</option></select></label>
  <label>Strength<select value={level} onChange={e=>choose(e.target.value)}><option value="stockfish">Stockfish</option>{strengthPresets.filter(p=>p.id!=='default').map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label></div>
  {level==='custom'&&<label>Practice rating · {elo}<input type="range" min="400" max="2800" step="50" value={elo} onChange={e=>rate(+e.target.value)}/></label>}
- <label>Think time<select value={speed} onChange={e=>setSpeed(+e.target.value)}><option value="450">Quick · 0.45 s</option><option value="3000">Normal · 3 s</option><option value="6500">Deep · 6.5 s</option><option value="18000">Extra · 18 s</option></select></label>
+ <label>Think time<select value={speed} onChange={e=>setSpeed(+e.target.value)}>{thinkTimes.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}</select></label>
  <div className="row"><button onClick={()=>run(!running)}>{running?'Stop analysis':'Resume analysis'}</button><button onClick={()=>hints(!hint)}>{hint?'Hide hints':'Show hints'}</button></div>
  {hint&&!auto&&lines.map(l=><button className="line" key={l.rank} onClick={()=>apply(l.pv[0])} disabled={!!promotion}><b>{scoreText(l,fen)}{l.depth!==top.depth&&<small> · D{l.depth}</small>}</b><span>{pvSan(fen,l.pv.slice(0,6)).join(' ')}</span></button>)}
  {base?.top.depth>0&&top?.depth>0&&result.finished&&<p>{assessMove(base.fen,fen,base.top,top)}</p>}

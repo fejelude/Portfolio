@@ -60,7 +60,7 @@ export interface Settings {
   configuration?: "stockfish" | "legit";
   playingStrength?: StrengthPreset;
   customElo?: number;
-  preset: "fast" | "balanced" | "deep" | "infinite";
+  preset: "ultra-fast" | "fast" | "balanced" | "deep" | "infinite";
   depth: number;
   time: number;
   multiPV: number;
@@ -71,6 +71,7 @@ export interface Settings {
   orientation: Orientation;
   authorized: boolean;
 }
+export const ultraFast = { time: 100, depth: 10, multiPV: 1 } as const;
 export const defaults: Settings = {
   configuration: "stockfish",
   playingStrength: "default",
