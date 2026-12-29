@@ -51,9 +51,24 @@ function App(){
  const repetition=history.filter(f=>f.split(' ').slice(0,4).join(' ')===fen.split(' ').slice(0,4).join(' ')).length>=3;
  const end=terminalMessage(fen)||(repetition?'Draw · threefold repetition':'');
  const auto=player!=='both'&&player!==turn;
- const lines=result?.finished&&result.fen===fen?result.lines:[],top=lines[0];
+ // Visibility pauses work but doesn't change the identity of a completed search.
+ const search=useMemo(()=>{
+  const training=level!=='stockfish'&&(auto||player==='both');
+  return {fen,revision,settings:{...defaults,preset:ultra?'ultra-fast':defaults.preset,
+   hash:16,time:speed,depth:speed>3000?28:22,multiPV:auto?1:defaults.multiPV,
+   configuration:training?'legit':'stockfish',playingStrength:training?level:'default',customElo:elo}};
+ },[fen,revision,player,auto,level,elo,speed,ultra]);
+ const lines=running&&result?.search===search?result.lines:[],top=lines[0];
  const percentile=game.isCheckmate()?(turn==='w'?0:100):end||!top?50:50+49*Math.tanh(whiteScore(top,fen)/440);
- const moves=useMemo(()=>history.slice(1).map((after,i)=>transition(history[i],after)),[history]);
+ // Only reconstruct new moves. Replaying a long game on every click delays the worker.
+ const prior=useRef({history:[],moves:[]});
+ const moves=useMemo(()=>{
+  const old=prior.current;
+  return history.slice(1).map((after,i)=>
+   old.history[i]===history[i]&&old.history[i+1]===after
+    ? old.moves[i] : transition(history[i],after));
+ },[history]);
+ useLayoutEffect(()=>{prior.current={history,moves}},[history,moves]);
  const last=moves.at(-1),active=visible&&running&&!editing&&!end;
  const board=useRef(null);
  useEffect(()=>{
@@ -71,24 +86,24 @@ function App(){
   piece?.animate([{transform:'translate('+(x-a)*size+'px,'+(y-b)*size+'px) scale(1.12)'},{transform:'none'}],{duration:225,easing:'cubic-bezier(.18,.8,.3,1)'});
  },[last]);
  useLayoutEffect(()=>{
-  let disposed=false,timer;
-  update(null);fail('');report('');
+  if(top)return;
+  let disposed=false;
+  fail('');report('');
   if(!active)return;
   engine.onError=s=>{if(!disposed)fail(s)};
   engine.onStatus=s=>{if(!disposed)report(s)};
   engine.onResult=r=>{
-   if(disposed||!r.finished||r.fen!==fen)return;
-   update(r);
-   if(auto&&r.lines[0]){
-    timer=setTimeout(()=>{if(!disposed&&!document.hidden)apply(r.lines[0].pv[0],true)},ultra?0:230);
-   }
+   if(!disposed&&r.finished&&r.fen===search.fen)update({...r,search});
   };
-  const training=level!=='stockfish'&&(auto||player==='both');
-  engine.analyze(fen,{...defaults,preset:ultra?'ultra-fast':defaults.preset,hash:16,time:speed,depth:speed>3000?28:22,multiPV:auto?1:defaults.multiPV,
-    configuration:training?'legit':'stockfish',playingStrength:training?level:'default',customElo:elo})
-    .catch(e=>{if(!disposed)fail(e.message)});
-  return ()=>{disposed=true;clearTimeout(timer);engine.cancel()};
- },[fen,active,player,level,elo,speed,revision]);
+  engine.analyze(search.fen,search.settings).catch(e=>{if(!disposed)fail(e.message)});
+  return ()=>{disposed=true;engine.cancel()};
+ },[engine,search,active,top]);
+ // A reply waiting for its animation can resume without sampling a new practice move.
+ useLayoutEffect(()=>{
+  if(!active||!auto||!top)return;
+  const timer=setTimeout(()=>{if(!document.hidden)apply(top.pv[0],true)},ultra?0:230);
+  return ()=>clearTimeout(timer);
+ },[active,auto,top,ultra]);
  function clear(){refresh(n=>n+1);engine.cancel();previous.current=null;setPromotion('');say('');update(null)}
  function replace(fen){
   clear();redo([]);play('both');dispatch({type:'replace',manual:true,fen});
@@ -97,7 +112,7 @@ function App(){
   const move=playUci(fen,uci);
   if(!move||end){say('That move isn’t legal.');return}
   clear();redo([]);
-  if(!computer&&top&&result?.finished&&level==='stockfish')previous.current={fen,top};
+  if(!computer&&top&&result?.finished&&level==='stockfish')previous.current={fen,top,speed};
   dispatch({type:'move',fen:move.fen});
  }
  function move(from,to){
@@ -123,7 +138,7 @@ function App(){
    setDraft('');
   }catch(e){say(e.message)}
  }
- const base=previous.current;
+ const base=level==='stockfish'&&previous.current?.speed===speed?previous.current:null;
  const analyzing=active&&!top&&!error;
  const analysisStatus=error?'Offline':!running?'Paused':end?'':analyzing
    ? (status.startsWith('Loading')||status.startsWith('Restart')?status:'Analyzing…')
@@ -136,7 +151,7 @@ function App(){
  <div className="game" data-ultra={ultra||undefined}>
  <section ref={board}>
  <div className="play-area"><div className="meter" role="meter" aria-label="White's advantage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percentile)} aria-valuetext={top?scoreText(top,fen):label}><div style={{height:percentile+'%',...(flip?{top:0}:{bottom:0})}}/></div>
- <Board fen={fen} orientation={orientation} onMove={!auto&&!end?move:undefined} arrow={hint&&!auto?top?.pv[0]:undefined} lastMove={last?last.from+last.to:undefined}/>
+ <Board resetKey={revision} fen={fen} orientation={orientation} onMove={!auto&&!end?move:undefined} arrow={hint&&!auto?top?.pv[0]:undefined} lastMove={last?last.from+last.to:undefined}/>
  {promotion&&<div className="promote" role="group" aria-label="Promote pawn">{['q','r','b','n'].map((p,i)=><button key={p} onClick={()=>apply(promotion+p)}>{['Queen','Rook','Bishop','Knight'][i]}</button>)}<button onClick={()=>setPromotion('')}>Cancel</button></div>}</div>
  <div className="actions">
  <button disabled={!last} onClick={()=>{clear();play('both');redo([fen,...future]);dispatch({type:'undo'})}}><Undo2/>Undo</button>
