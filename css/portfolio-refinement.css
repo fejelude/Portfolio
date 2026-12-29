@@ -173,79 +173,16 @@
   text-decoration-thickness: 1px;
 }
 
-/* Completed milestones become a restrained exhibition timeline; the existing
- * status badges and exact copy make every result legible without relying on hue. */
-.feje-world-home #goals .section-header {
-  margin-bottom: clamp(24px, 4vw, 46px);
-  /* Shared legacy Gallery reveal defaults otherwise hide this heading on home. */
-  visibility: visible;
-}
-.feje-world-home #goals .section-header h2,
 .feje-world-home #contact .contact-box > h2 {
   line-height: 1.08;
   text-wrap: balance;
 }
-.feje-world-home #goals .section-header p,
 .feje-world-home #contact .contact-box > p {
   max-width: 66ch;
   color: var(--finish-muted);
   line-height: 1.65;
   text-wrap: pretty;
 }
-.feje-world-home #goals .goals-wrapper {
-  border-top: 1px solid var(--finish-edge);
-}
-.feje-world-home #goals .goal-item {
-  position: relative;
-  padding: 26px 16px 26px 34px;
-  border-bottom: 1px solid var(--finish-edge);
-  background: linear-gradient(90deg, #2c1e394d, #2118290d);
-  gap: 0;
-}
-.feje-world-home #goals .goal-item::after {
-  content: "";
-  position: absolute;
-  inset: 31px auto auto 12px;
-  width: 7px;
-  height: 7px;
-  border: 1px solid var(--achievement-ink, #d9baff);
-  background: #21182e;
-  box-shadow: inset 0 0 0 1px #0e0a15;
-  transform: rotate(45deg);
-  pointer-events: none;
-}
-.feje-world-home #goals .goal-content h3 {
-  color: var(--finish-ink);
-  font-family: var(--font-display);
-  font-size: 1.28rem;
-  letter-spacing: -.025em;
-}
-.feje-world-home #goals .goal-achieved .goal-content p {
-  color: #ddd2e9;
-  line-height: 1.6;
-  max-width: 52ch;
-}
-@media (min-width: 1040px) {
-  .feje-world-home #goals .goals-wrapper {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .feje-world-home #goals .goal-item {
-    padding: 29px 25px 31px;
-    background: linear-gradient(180deg, #2b203b66, #2118290d);
-    border-inline-end: 1px solid var(--finish-edge);
-  }
-  .feje-world-home #goals .goal-item:last-child { border-inline-end: 0; }
-  .feje-world-home #goals .goal-item::after {
-    inset: -5px auto auto 25px;
-    box-shadow: 0 0 0 3px #181221;
-  }
-  .feje-world-home #goals .goal-title-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-}
-
 /* The signoff echoes the header's materials, with dedicated label/value rhythm.
  * Copy feedback and the original surprise card remain in their own styles. */
 .feje-world-home #contact .contact-box > h2 { margin-bottom: 16px; }
@@ -334,7 +271,6 @@
 }
 @media (forced-colors: active) {
   .feje-world-home #home .world-viewport::after,
-  .feje-world-home #goals .goal-item::after { display: none; }
   .feje-world-home #home .collection-slots button[aria-pressed="true"] {
     border: 2px solid Highlight;
   }

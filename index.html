@@ -38,6 +38,7 @@
   <link rel="stylesheet" href="css/about-philosophy.css">
   <link rel="stylesheet" href="css/portfolio-refinement.css">
   <link rel="stylesheet" href="css/portfolio-motion.css">
+  <link rel="stylesheet" href="css/roadmap.css">
   <link rel="stylesheet" href="css/portfolio-accessibility.css">
   <link rel="stylesheet" href="/css/district.css">
 <link rel="stylesheet" href="/css/controls.css"><link rel="stylesheet" href="/css/reveal.css"></head>
@@ -955,43 +956,220 @@ void main() {
       </div>
     </section>
 
-    <section id="goals" class="section-padding scroll-reveal" aria-labelledby="goals-title">
+    <section id="goals" class="section-padding" aria-labelledby="goals-title">
       <div class="container">
-        <div class="section-header reveal">
-          <h2 id="goals-title">The Roadmap</h2>
-          <p>My Goals that I've already accomplished hehe.</p>
+        <div class="rm-heading">
+          <div>
+            <h2 id="goals-title">The Roadmap<span>.</span></h2>
+            <p>Stuff I’ve done, what I’m working on and a few very expensive ideas :)</p>
+          </div>
+          <button type="button" class="rm-mode" hidden>List view</button>
         </div>
-
-        <div class="goals-wrapper reveal">
-          <div class="goal-item spotlight-card goal-achieved goal-mastered" data-goal-status="mastered">
-            <div class="goal-content">
-              <div class="goal-title-row">
-                <h3>Fully Learn LuaU</h3>
-                <span class="goal-achievement"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none"><path d="m8 1.5 5.5 3v6L8 14l-5.5-3.5v-6L8 1.5Z" stroke="currentColor" stroke-width="1.3"/><path d="m5.5 8 1.7 1.7L10.8 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>MASTERED</span>
-              </div>
-              <p>I've finally learned most of LuaU! now I can make epic games ALONE hehe.</p>
+        <div class="rm-map" hidden>
+          <div class="rm-chapters" role="group" aria-label="Jump to a group of goals"></div>
+          <div class="rm-window" role="group" aria-label="Milestones" aria-describedby="rm-hint">
+            <div class="rm-trail"></div>
+          </div>
+          <div class="rm-seek">
+            <p id="rm-hint">Slide across or pick a goal</p>
+            <input type="range" min="1" value="1" aria-label="Browse goals">
+            <span class="rm-count" aria-hidden="true"></span>
+          </div>
+          <div class="rm-focus">
+            <button type="button" class="rm-object" aria-label="Spin the 3D model" title="Spin the model" disabled>
+              <span aria-hidden="true"></span>
+            </button>
+            <div class="rm-story" aria-live="polite" aria-atomic="true"></div>
+            <div class="rm-step">
+              <button type="button" aria-label="Previous goal"></button>
+              <button type="button" aria-label="Next goal"></button>
             </div>
           </div>
-
-          <div class="goal-item spotlight-card goal-achieved goal-complete" data-goal-status="complete">
-            <div class="goal-content">
-              <div class="goal-title-row">
-                <h3>Build a Game Prototype</h3>
-                <span class="goal-achievement"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none"><path d="m3.2 8 3.1 3.1 6.5-6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>COMPLETE</span>
-              </div>
-              <p>I already made my own game prototype! one of my Goals finally complete XD.</p>
-            </div>
-          </div>
-
-          <div class="goal-item spotlight-card goal-achieved goal-complete" data-goal-status="complete">
-            <div class="goal-content">
-              <div class="goal-title-row">
-                <h3>Contribute to other Developers</h3>
-                <span class="goal-achievement"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none"><path d="m3.2 8 3.1 3.1 6.5-6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>COMPLETE</span>
-              </div>
-              <p>I've already helped other developers do their job too! hehe.</p>
-            </div>
-          </div>
+        </div>
+        <div class="rm-list">
+          <section data-group="done" data-icon="check" aria-labelledby="rm-done">
+            <h3 id="rm-done">Achieved</h3>
+            <ol>
+              <li data-icon="game" data-model="pad" data-label="First prototype">
+                <h4>Build a game prototype</h4>
+                <p>The first time I hit play and my own game actually worked was such a weird feeling hehe.</p>
+              </li>
+              <li data-icon="code" data-model="laptop" data-label="Learn Luau">
+                <h4>Learn to script in Luau</h4>
+                <p>I know enough Luau to make a game on my own now. I also know enough to be the reason it breaks XD.</p>
+                <a href="#dw-languages">See the code ↗</a>
+              </li>
+              <li data-icon="box" data-model="camera" data-label="3D assets">
+                <h4>Model my own game assets</h4>
+                <p>I made the blocks, the furniture and everything else you can build with in Build to Impress.</p>
+                <a href="#rc-build-title">See Build to Impress ↗</a>
+              </li>
+              <li data-icon="rocket" data-model="pad" data-label="First release">
+                <h4>Publish my own game</h4>
+                <p>Dream Garage Tycoon was my first. It didn’t get the players I hoped for, but I’m still glad I hit publish.</p>
+                <a href="#rc-garage-title">See my first game ↗</a>
+              </li>
+              <li data-icon="people" data-model="laptop" data-label="Help other devs">
+                <h4>Help other developers</h4>
+                <p>I’ve helped other devs work on their projects too. Somehow debugging is more fun when it isn’t my code.</p>
+              </li>
+              <li data-icon="web" data-model="laptop" data-label="My website">
+                <h4>Build my own website</h4>
+                <p>This was supposed to be a portfolio. Somehow you can drive around Tokyo on it now.</p>
+                <a href="#home">Back to the miniature worlds ↗</a>
+              </li>
+              <li data-icon="bot" data-model="laptop" data-label="Sofra">
+                <h4>Make my own Discord bot</h4>
+                <p>I made Sofra to help me run TwinShift Studios and Itsmefeje Studios. She’s allowed to ban people. I trust her :3</p>
+                <a href="/sofra/about">Try Sofra ↗</a>
+              </li>
+              <li data-icon="knight" data-model="laptop" data-label="ChessAssist">
+                <h4>Build a chess practice tool</h4>
+                <p>I put Stockfish on my website. Unfortunately I still have to think for myself when I play.</p>
+                <a href="/tools/chess">Try ChessAssist ↗</a>
+              </li>
+            </ol>
+          </section>
+          <section data-group="now" data-icon="pulse" aria-labelledby="rm-now">
+            <h3 id="rm-now">In progress</h3>
+            <ol>
+              <li data-icon="unity" data-model="pad" data-label="Unity">
+                <h4>Get comfortable in Unity</h4>
+                <p>I’m learning how to make games outside Roblox Studio. Starting with figuring out where everything is again.</p>
+                <a href="#dw-engines">See my engines ↗</a>
+              </li>
+              <li data-icon="unreal" data-model="pad" data-label="Unreal Engine">
+                <h4>Learn Unreal Engine</h4>
+                <p>I wanna see how far I can push the lighting in a world I build myself.</p>
+                <a href="#dw-engines">See my engines ↗</a>
+              </li>
+              <li data-icon="pen" data-model="camera" data-label="New skills">
+                <h4>Try a bit of everything</h4>
+                <p>Some days it’s code. Other days it’s Blender, animation or spending an hour deciding how a button should move.</p>
+                <a href="#dw-workflow">See what I use ↗</a>
+              </li>
+            </ol>
+          </section>
+          <section data-group="games" data-icon="game" aria-labelledby="rm-games">
+            <h3 id="rm-games">Future goals / Games</h3>
+            <ol>
+              <li data-icon="people" data-model="pad" data-label="1,000 playing">
+                <h4>Reach 1,000 concurrent players</h4>
+                <p>A thousand people playing my game at the same time. I’d probably refresh the page just to check.</p>
+              </li>
+              <li data-icon="chart" data-model="pad" data-label="10,000 playing">
+                <h4>Reach 10,000 concurrent players</h4>
+                <p>At this point I’d like to personally apologize to the servers.</p>
+              </li>
+              <li data-icon="flame" data-model="pad" data-label="100,000 playing">
+                <h4>Reach 100,000 concurrent players</h4>
+                <p>Imagine joining a random server and hearing people talk about a game I made.</p>
+              </li>
+              <li data-icon="star" data-model="pad" data-label="1B visits">
+                <h4>Reach a billion game visits</h4>
+                <p>1,000,000,000. I just wanted to see how many zeroes that was.</p>
+              </li>
+              <li data-icon="game" data-model="pad" data-label="Steam release">
+                <h4>Release an indie game on Steam</h4>
+                <p>I wanna see a game I made sitting in my Steam library next to the ones I grew up playing.</p>
+              </li>
+              <li data-icon="chip" data-model="laptop" data-label="Game engine">
+                <h4>Build my own game engine</h4>
+                <p>Mostly because I wanna know how everything works underneath the editor.</p>
+              </li>
+              <li data-icon="cup" data-model="pad" data-label="Game award">
+                <h4>Win a game development award</h4>
+                <p>I’d love to have a reason to practice an acceptance speech in the shower.</p>
+              </li>
+            </ol>
+          </section>
+          <section data-group="creative" data-icon="pen" aria-labelledby="rm-creative">
+            <h3 id="rm-creative">Future goals / Art &amp; tech</h3>
+            <ol>
+              <li data-icon="movie" data-model="camera" data-label="Short film">
+                <h4>Make an animated short film</h4>
+                <p>I wanna tell a whole story in Blender. The render time is between me and my electricity bill.</p>
+              </li>
+              <li data-icon="aperture" data-model="camera" data-label="3D cinema">
+                <h4>Create a cinematic 3D scene from scratch</h4>
+                <p>Model the set, light it, animate it and get that one camera shot I keep picturing in my head.</p>
+              </li>
+              <li data-icon="motion" data-model="camera" data-label="Motion design">
+                <h4>Master animation and motion graphics</h4>
+                <p>I want the timing to feel right even if you watch it with the sound off.</p>
+              </li>
+              <li data-icon="window" data-model="laptop" data-label="My own app">
+                <h4>Release my own standalone software</h4>
+                <p>Something I’d actually leave pinned to my taskbar.</p>
+              </li>
+              <li data-icon="cursor" data-model="laptop" data-label="Interfaces">
+                <h4>Design an interface people love using</h4>
+                <p>I wanna get the little things right. Even the way a menu closes.</p>
+              </li>
+              <li data-icon="globe" data-model="globe" data-label="Millions of users">
+                <h4>Make something millions of people use</h4>
+                <p>It’d be funny if the thing that took off was a little tool I made because I was bored.</p>
+              </li>
+            </ol>
+          </section>
+          <section data-group="business" data-icon="case" aria-labelledby="rm-business">
+            <h3 id="rm-business">Future goals / Business</h3>
+            <ol>
+              <li data-icon="studio" data-model="studio" data-label="Game studio">
+                <h4>Start my own game studio</h4>
+                <p>I wanna make a game with a team and see our studio name come up when it starts.</p>
+              </li>
+              <li data-icon="people" data-model="studio" data-label="Lead a team">
+                <h4>Lead a team of developers and artists</h4>
+                <p>I’d love to see what happens when a bunch of people who are really good at different things build the same game.</p>
+              </li>
+              <li data-icon="coin" data-model="coins" data-label="$100K">
+                <h4>Earn my first $100,000</h4>
+                <p>From things I designed, coded, animated or built myself.</p>
+              </li>
+              <li data-icon="gem" data-model="coins" data-label="$1 million">
+                <h4>Make my first $1,000,000</h4>
+                <p>Finally, a decent explanation for my screen time.</p>
+              </li>
+              <li data-icon="chart" data-model="studio" data-label="Grow a company">
+                <h4>Build a multimillion-dollar company</h4>
+                <p>It’s kinda funny how much of this started with me opening Roblox Studio.</p>
+              </li>
+              <li data-icon="sun" data-model="coins" data-label="Independence">
+                <h4>Become financially independent</h4>
+                <p>I wanna be able to work on an idea for a few months without worrying about how it’ll pay the bills.</p>
+              </li>
+            </ol>
+          </section>
+          <section data-group="life" data-icon="plane" aria-labelledby="rm-life">
+            <h3 id="rm-life">Future goals / Life</h3>
+            <ol>
+              <li data-icon="plane" data-model="globe" data-label="Travel">
+                <h4>Travel the world</h4>
+                <p>I’ve made a lot of places on my computer. I should probably go see some of the real ones.</p>
+              </li>
+              <li data-icon="globe" data-model="globe" data-label="New cultures">
+                <h4>Experience different cultures</h4>
+                <p>Stay long enough to have a favorite place to eat and know how to get there without my phone.</p>
+              </li>
+              <li data-icon="car" data-model="car" data-label="Dream car">
+                <h4>Own my dream car</h4>
+                <p>One that needs actual fuel instead of a graphics card.</p>
+              </li>
+              <li data-icon="heart" data-model="coins" data-label="Family">
+                <h4>Support my family</h4>
+                <p>I wanna be someone my family can count on, especially when things get difficult.</p>
+              </li>
+              <li data-icon="home" data-model="studio" data-label="A home">
+                <h4>Build a comfortable life</h4>
+                <p>A place that feels like home, time for my family and a desk big enough for all my stuff.</p>
+              </li>
+              <li data-icon="star" data-model="globe" data-label="Free time">
+                <h4>Have time to follow my curiosity</h4>
+                <p>I wanna be able to pick up a completely random hobby just because it looks fun. No plans to sell anything this time hehe.</p>
+              </li>
+            </ol>
+          </section>
         </div>
       </div>
     </section>
@@ -1120,6 +1298,7 @@ void main() {
   <script type="module" src="/js/interactives-entry.mjs"></script>
   <script type="module" src="/js/living-desktop-entry.mjs"></script>
   <script type="module" src="/js/living-mobile-entry.mjs"></script>
+  <script type="module" src="js/roadmap.mjs"></script>
   <script type="module" src="js/portfolio-motion.mjs"></script>
   <link rel="stylesheet" href="css/home-entrance.css">
   <script type="module" async src="/js/entrance/home.mjs"></script>
