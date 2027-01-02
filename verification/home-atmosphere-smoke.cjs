@@ -37,7 +37,7 @@ async function inspect(browser,profile,label,url,enhanced,record){
    const e=document.querySelector(s),r=e.getBoundingClientRect();
    const height=selector=>e.querySelector(selector)?.getBoundingClientRect().height??0;
    return {s,y:r.top+scrollY,h:r.height,intro:height('.fj-intro'),garage:height('#garage'),
-    tree:height('.rm-window'),story:height('.rm-focus'),slots:height('.collection-slots'),workshop:e.classList.contains('dw-workshop'),
+    feature:height('#race-your-friends'),header:height('.rc-header'),tree:height('.rm-window'),story:height('.rm-focus'),slots:height('.collection-slots'),workshop:e.classList.contains('dw-workshop'),
     copy:height('#dw-engines .dw-copy')+height('#dw-workflow .dw-copy')};
   }),sections);
   // Compare the final natural geometry. The baseline does not reserve height
@@ -112,6 +112,10 @@ async function inspect(browser,profile,label,url,enhanced,record){
       const a=after[i],b=before[i];
       assert.ok(a.slots>=44&&a.slots<=200,'car preview rows should fit within 200px');
       assert.ok(Math.abs((a.h-a.slots)-(b.h-b.slots))<=2,'home layout changed outside the preview rows');
+     }else if(before[i].s==='#roblox-creations'&&after[i].feature&&!before[i].feature){
+      const a=after[i],b=before[i];
+      assert.ok(a.feature>300,'missing featured game');
+      assert.ok(Math.abs((a.h-a.feature-a.header)-(b.h-b.header))<=2,'previous Roblox projects shifted');
      }else if(before[i].s==='#goals'&&after[i].tree&&!before[i].tree){
       // A scrollable map and story replace the old trio of static cards.
       // Check their combined footprint and keep all other heights matched.

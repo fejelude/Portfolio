@@ -24,6 +24,7 @@ export const CHAPTERS=Object.freeze([
  ['#about',.58,'#2a2a2b'],
  ['#about',.94,'#222223'],
  ['#roblox-creations [data-rc-zone="intro"]',.48,'#261936'],
+ ['#race-your-friends',.44,'#151336'],
  ['#roblox-creations [data-rc-zone="garage"]',.48,'#301c2a'],
  ['#roblox-creations [data-rc-zone="build"]',.48,'#152b25'],
  ['#roblox-creations [data-rc-zone="note"]',.48,'#251b34'],
