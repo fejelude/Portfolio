@@ -70,7 +70,10 @@ export function mountShowcase(section,doc=document,win=window){
       }
       sync();
     },{threshold:.15});
-    for(const entry of entries)observer.observe(entry.querySelector('.rc-roblox-logo, .rc-motif, .rc-note-mark'));
+    for(const entry of entries){
+      if(entry.dataset.rcZone==='race')observer.observe(entry);
+      else observer.observe(entry.querySelector('.rc-roblox-logo, .rc-motif, .rc-note-mark'));
+    }
   }else for(const entry of entries)visible.add(entry);
   if('ResizeObserver' in win){resizeObserver=new win.ResizeObserver(queueScene);resizeObserver.observe(section);}
   toggle?.addEventListener('click',()=>{paused=!paused;sync();});

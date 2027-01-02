@@ -31,7 +31,7 @@ test('Both actual screenshot previews are local WebP files with reserved dimensi
   }
 });
 test('Owner-supplied links, full screenshot proportions and continuous motion are retained',()=>{
-  assert.equal((section.match(/https?:\/\//g)||[]).length,3);
+  assert.equal((section.match(/https?:\/\//g)||[]).length,5);
   assert.match(section,/https:\/\/www\.roblox\.com\/users\/5512860740\/profile/);
   for(const [id,code,stamp] of [['garage','132634f1bcf0e6408124bc98c218b860','1795354910064'],['build','c433ab2168342e45bcbbf4eb823ab887','1795354924018']]){
     const entry=section.match(new RegExp('<article class="rc-entry rc-'+id+'"[\\s\\S]*?<\\/article>'))[0];
@@ -118,4 +118,29 @@ test('game captions keep the names without screenshot capture labels',()=>{
  assert.match(section,/<figcaption><span>01 \/ Dream Garage Tycoon<\/span><\/figcaption>/);
  assert.match(section,/<figcaption><span>02 \/ Build to Impress<\/span><\/figcaption>/);
  assert.doesNotMatch(section,/Roblox screenshot · captured earlier/);
+});
+test('Race Your Friends is live for all ages, with the original links and local artwork',()=>{
+  const feature=section.match(/<article id="race-your-friends"[\s\S]*?<\/article>/)[0];
+  assert.match(feature,/Live · All ages/);
+  assert.match(feature,/Formerly BloxKart/);
+  assert.ok(feature.includes('href="https://www.roblox.com/share?code=20faa7f7fef2fc479bff205dced7eebd&amp;type=ExperienceDetails&amp;stamp=1798911225921"'));
+  assert.ok(feature.includes('href="https://www.roblox.com/share/g/284272574"'));
+  assert.ok(section.indexOf(feature)<section.indexOf('id="rc-garage-title"'));
+  const dir='assets/roblox-creations/race-your-friends/';
+  for(const name of ['passing','first','drift','friends','worlds']){
+    for(const width of [320,960,1920]){
+      const file=dir+name+'-'+width+'.webp';
+      const image=read(file);
+      assert.equal(image.toString('ascii',8,16),'WEBPVP8 ');
+      assert.equal(image.readUInt16LE(26)&0x3fff,width);
+      assert.equal(image.readUInt16LE(28)&0x3fff,width*9/16);
+      if(width!==960)assert.ok(feature.includes('/'+file));
+    }
+  }
+  for(const extra of ['icon-160.webp','icon-512.webp','listing.webp','title.svg']){
+    assert.ok(feature.includes('/'+dir+extra));
+    assert.ok(read(dir+extra).length);
+  }
+  const achieved=html.match(/<section data-group="done"[\s\S]*?<\/section>/)[0];
+  assert.match(achieved,/href="#race-your-friends"/);
 });

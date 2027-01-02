@@ -23,7 +23,7 @@ const server=createServer(async(req,res)=>{
      console.log('Roblox smoke',name,width,height,mode);
      const page=await context.newPage();page.setDefaultTimeout(15000);await page.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());await page.goto(url,{waitUntil:'domcontentloaded'});
      const section=page.locator('#roblox-creations');await section.scrollIntoViewIfNeeded();assert.equal(await section.isVisible(),true);
-     assert.equal(await section.locator('article').count(),2);
+     assert.equal(await section.locator('article').count(),3);
      const logo=section.locator('.rc-roblox-logo');
      await logo.scrollIntoViewIfNeeded();
      assert.equal(await logo.count(),1);
@@ -34,7 +34,7 @@ const server=createServer(async(req,res)=>{
      }
      if(mode==='reduced'||mode==='no-js')assert.equal(await logo.locator('.rc-roblox-logo-body').evaluate(el=>getComputedStyle(el).animationName),'none');
      else await page.waitForFunction(()=>getComputedStyle(document.querySelector('.rc-roblox-logo-body')).animationName==='rc-logo-idle');
-     for(const img of await section.locator('img').all()){
+     for(const img of await section.locator('.rc-projects img').all()){
       await img.scrollIntoViewIfNeeded();
       // Poll actual image readiness without awaiting a page-world decode
       // promise in Firefox's JavaScript-disabled context.
@@ -49,6 +49,20 @@ const server=createServer(async(req,res)=>{
       assert.ok(await img.evaluate(el=>el.naturalWidth===Number(el.getAttribute('width'))&&el.naturalHeight===Number(el.getAttribute('height'))&&Math.abs(el.getBoundingClientRect().width/el.getBoundingClientRect().height-el.naturalWidth/el.naturalHeight)<.025));
      }
      assert.equal(await section.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1;}),true);
+     const race=section.locator('#race-your-friends');
+     await race.scrollIntoViewIfNeeded();
+     assert.equal(await race.locator('.ryf-film a').count(),5);
+     assert.equal(await race.locator('.ryf-play').getAttribute('href'),'https://www.roblox.com/share?code=20faa7f7fef2fc479bff205dced7eebd&type=ExperienceDetails&stamp=1798911225921');
+     if(mode!=='no-js'){
+      await race.locator('.ryf-film a').nth(2).click();
+      await race.locator('.ryf-screen img[alt*="drifting" i]').waitFor();
+      await race.locator('.ryf-screen').click();
+      await race.locator('dialog[open]').waitFor();
+      await page.keyboard.press('ArrowRight');
+      await race.locator('dialog img[alt*="shark" i]').waitFor();
+      await page.keyboard.press('Escape');
+      await race.locator('dialog[open]').waitFor({state:'detached'});
+     }
      const stacked=await section.locator('.rc-entry').first().evaluate(el=>getComputedStyle(el).gridTemplateAreas.startsWith('"heading"'));
      assert.equal(stacked,width<=760);
      assert.equal(await section.locator('.rc-play-link').count(),2);
